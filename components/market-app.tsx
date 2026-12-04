@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -29,7 +29,7 @@ import {
   formatWeekday,
   toneClass,
 } from "@/lib/format";
-import type { Category, Kline, Selection, Session, StockPage, StockQuote, StockSort } from "@/lib/types";
+import type { Category, EventItem, Kline, Selection, Session, StockPage, StockQuote, StockSort } from "@/lib/types";
 import {
   canNavigateTo,
   isForwardLocked,
@@ -64,6 +64,11 @@ export function MarketApp({ initialDate }: { initialDate: string }) {
   const [sort, setSort] = useState<SortKey>("pct");
   const [eventCat, setEventCat] = useState<Category | "all">("all");
   const [eventQuery, setEventQuery] = useState("");
+  const [eventItems, setEventItems] = useState<EventItem[]>([]);
+  const [eventTotal, setEventTotal] = useState(0);
+  const [eventCursor, setEventCursor] = useState<string | null>(null);
+  const [eventLoading, setEventLoading] = useState(false);
+  const [eventError, setEventError] = useState<string | null>(null);
   const [pendingJump, setPendingJump] = useState<string | null>(null);
   const [paperAccount, setPaperAccount] = useState<Account | null>(null);
   const [holdingQuotes, setHoldingQuotes] = useState<Record<string, MarkPrice>>({});
@@ -358,15 +363,102 @@ export function MarketApp({ initialDate }: { initialDate: string }) {
 
   const stocks = stockRows;
 
-  const events = useMemo(() => {
-    if (!session) return [];
-    const needle = eventQuery.trim();
-    return session.events.filter((event) => {
-      if (eventCat !== "all" && event.category !== eventCat) return false;
-      if (!needle) return true;
-      return event.title.includes(needle) || event.summary.includes(needle) || event.symbols.some((code) => code.includes(needle));
-    });
-  }, [session, eventCat, eventQuery]);
+  useEffect(() => {
+    let cancelled = false;
+    const handle = window.setTimeout(async () => {
+      setEventLoading(true);
+      setEventError(null);
+      try {
+        const stockCode = selection.kind === "stock" ? selection.code : "";
+        const needle = eventQuery.trim();
+
+        async function fetchPage(extra: Record<string, string>) {
+          const params = new URLSearchParams({ asOf, limit: "40", ...extra });
+          if (needle) params.set("q", needle);
+          const response = await fetch(`/api/events?${params.toString()}`);
+          const payload = await response.json();
+          if (!response.ok) throw new Error(payload.message || "大事记读取失败");
+          return payload as { events: EventItem[]; total: number; nextCursor: string | null };
+        }
+
+        if (eventCat === "all") {
+          const macro = await fetchPage({ scope: "macro" });
+          let merged = macro.events;
+          let total = macro.total;
+          let cursor = macro.nextCursor;
+          if (stockCode && !needle) {
+            const company = await fetchPage({ scope: "company", symbol: stockCode, limit: "20" });
+            const seen = new Set(company.events.map((item) => item.id));
+            merged = [...company.events, ...macro.events.filter((item) => !seen.has(item.id))];
+            merged.sort((a, b) => (a.eventDate === b.eventDate ? b.id - a.id : b.eventDate.localeCompare(a.eventDate)));
+            total = macro.total + company.total;
+            cursor = macro.nextCursor;
+          }
+          if (cancelled) return;
+          setEventItems(merged);
+          setEventTotal(total);
+          setEventCursor(cursor);
+        } else if (eventCat === "company" && stockCode) {
+          const page = await fetchPage({ scope: "company", category: "company", symbol: stockCode });
+          if (cancelled) return;
+          setEventItems(page.events);
+          setEventTotal(page.total);
+          setEventCursor(page.nextCursor);
+        } else {
+          const page = await fetchPage({ scope: "all", category: eventCat });
+          if (cancelled) return;
+          setEventItems(page.events);
+          setEventTotal(page.total);
+          setEventCursor(page.nextCursor);
+        }
+      } catch (error) {
+        if (cancelled) return;
+        setEventItems([]);
+        setEventTotal(0);
+        setEventCursor(null);
+        setEventError(error instanceof Error ? error.message : "大事记读取失败");
+      } finally {
+        if (!cancelled) setEventLoading(false);
+      }
+    }, 180);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(handle);
+    };
+  }, [asOf, eventCat, eventQuery, selection]);
+
+  async function loadMoreEvents() {
+    if (!eventCursor || eventLoading) return;
+    setEventLoading(true);
+    setEventError(null);
+    try {
+      const needle = eventQuery.trim();
+      const params = new URLSearchParams({ asOf, limit: "40", cursor: eventCursor });
+      if (needle) params.set("q", needle);
+      if (eventCat === "all") {
+        params.set("scope", "macro");
+      } else {
+        params.set("scope", "all");
+        params.set("category", eventCat);
+        if (eventCat === "company" && selection.kind === "stock") {
+          params.set("symbol", selection.code);
+        }
+      }
+      const response = await fetch(`/api/events?${params.toString()}`);
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.message || "大事记读取失败");
+      setEventItems((prev) => {
+        const seen = new Set(prev.map((item) => item.id));
+        return [...prev, ...(payload.events ?? []).filter((item: EventItem) => !seen.has(item.id))];
+      });
+      setEventCursor(payload.nextCursor ?? null);
+    } catch (error) {
+      setEventError(error instanceof Error ? error.message : "大事记读取失败");
+    } finally {
+      setEventLoading(false);
+    }
+  }
+
 
   const paperKline = kline && kline.kind === "stock" && kline.code === selection.code ? kline : null;
   const paperReady =
@@ -659,7 +751,7 @@ export function MarketApp({ initialDate }: { initialDate: string }) {
               <div className="border-b border-border px-3 py-2">
                 <div className="flex items-baseline justify-between">
                   <h2 className="text-sm font-medium">大事记</h2>
-                  <span className="text-xs text-muted-foreground">{events.length} 条</span>
+                  <span className="text-xs text-muted-foreground">{eventTotal} 条</span>
                 </div>
                 <Tabs value={eventCat} onValueChange={(value) => setEventCat(String(value) as Category | "all")}>
                   <TabsList className="mt-2 w-full">
@@ -680,8 +772,11 @@ export function MarketApp({ initialDate }: { initialDate: string }) {
               </div>
               <ScrollArea className="h-[340px]">
                 <div className="px-3">
-                  {events.length === 0 && <p className="py-6 text-sm text-muted-foreground">观察日之前没有符合条件的记录。</p>}
-                  {events.map((event) => (
+                  {eventError && <p className="py-3 text-sm text-red-600">{eventError}</p>}
+                  {!eventError && eventItems.length === 0 && !eventLoading && (
+                    <p className="py-6 text-sm text-muted-foreground">观察日之前没有符合条件的记录。</p>
+                  )}
+                  {eventItems.map((event) => (
                     <article key={event.id} className="border-b border-border py-3">
                       <div className="flex items-center gap-2 text-xs text-muted-foreground">
                         <time dateTime={event.eventDate}>{event.eventDate}</time>
@@ -717,6 +812,16 @@ export function MarketApp({ initialDate }: { initialDate: string }) {
                       </p>
                     </article>
                   ))}
+                  {eventCursor && (
+                    <div className="py-3">
+                      <Button variant="outline" size="sm" className="w-full" disabled={eventLoading} onClick={() => void loadMoreEvents()}>
+                        {eventLoading ? "加载中…" : "加载更多"}
+                      </Button>
+                    </div>
+                  )}
+                  {!eventCursor && eventLoading && eventItems.length === 0 && (
+                    <p className="py-6 text-sm text-muted-foreground">加载大事记…</p>
+                  )}
                 </div>
               </ScrollArea>
             </section>
@@ -874,7 +979,7 @@ function AboutDialog() {
           <li>股票池覆盖沪、深、北全部 A 股，以及 2005 年 1 月 1 日及以后退市的公司。观察日只列出当时已上市、尚未退市的股票。少数较早退市的股票，数据源没有日线，列表里能看到，打开后没有 K 线。</li>
           <li>个股的行业标签和行业涨跌，用的是现行申万一级分类。</li>
           <li>证券简称默认用现在的名称。已写入更名记录的，按观察日显示当时的简称。</li>
-          <li>大事记按公开资料整理，每条都有出处，写在 data/events.json。日期用公众能看到的那天。</li>
+          <li>大事记按公开资料整理，覆盖政策、行业、市场和重要公司公告，每条都有出处。列表按观察日分页加载，选中某只股票时会附带该公司事件。日期用公众能看到的那天。</li>
           <li>指数从各自的发布日起显示，发布日之前的回补点位已删除。</li>
         </ul>
       </DialogContent>

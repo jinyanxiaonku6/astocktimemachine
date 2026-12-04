@@ -1,0 +1,5302 @@
+[
+  {
+    "id": 1,
+    "eventDate": "2005-01-04",
+    "category": "market",
+    "title": "上证综指开年收于1242.77点",
+    "sourceName": "新浪财经日线",
+    "sourceUrl": "https://finance.sina.com.cn/realstock/company/sh000001/nc.shtml",
+    "sourceNote": "点位取自公开日线，保留两位小数。",
+    "symbols": ""
+  },
+  {
+    "id": 2,
+    "eventDate": "2005-02-01",
+    "category": "policy",
+    "title": "国务院鼓励支持和引导个体私营等非公有制经济发展",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "政策节点。",
+    "symbols": ""
+  },
+  {
+    "id": 3,
+    "eventDate": "2005-03-01",
+    "category": "policy",
+    "title": "国有股减持相关讨论再起",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "背景节点。",
+    "symbols": ""
+  },
+  {
+    "id": 4,
+    "eventDate": "2005-03-26",
+    "category": "industry",
+    "title": "国务院办公厅发出切实稳定住房价格通知",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "“国八条”前后。",
+    "symbols": ""
+  },
+  {
+    "id": 5,
+    "eventDate": "2005-04-29",
+    "category": "policy",
+    "title": "证监会启动股权分置改革试点",
+    "sourceName": "中国新闻网转载通知全文",
+    "sourceUrl": "http://www.chinanews.com.cn/news/2005/2005-04-29/26/569170.shtml",
+    "sourceNote": "新华社同日亦有报道。通知落款二〇〇五年四月二十九日。",
+    "symbols": ""
+  },
+  {
+    "id": 6,
+    "eventDate": "2005-05-09",
+    "category": "policy",
+    "title": "三一重工等首批股改试点公司公布方案",
+    "sourceName": "中国证券报专栏",
+    "sourceUrl": "https://www.cs.com.cn/zt/30year/dsj/",
+    "sourceNote": "日期取试点方案公开推进节点；细则见各公司当日公告。",
+    "symbols": "600031"
+  },
+  {
+    "id": 7,
+    "eventDate": "2005-06-01",
+    "category": "company",
+    "title": "三一重工股改方案获通过",
+    "sourceName": "巨潮资讯/公司公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "600031"
+  },
+  {
+    "id": 8,
+    "eventDate": "2005-06-01",
+    "category": "industry",
+    "title": "行业调控影响有色与资源品定价",
+    "sourceName": "国家发展改革委",
+    "sourceUrl": "https://www.ndrc.gov.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 9,
+    "eventDate": "2005-06-06",
+    "category": "market",
+    "title": "上证综指盘中跌破1000点",
+    "sourceName": "新浪财经日线",
+    "sourceUrl": "https://finance.sina.com.cn/realstock/company/sh000001/nc.shtml",
+    "sourceNote": "点位取自本库收录的不复权日线，保留两位小数。最低价低于1000，收盘价高于1000。",
+    "symbols": ""
+  },
+  {
+    "id": 10,
+    "eventDate": "2005-07-21",
+    "category": "policy",
+    "title": "人民币汇率不再盯住单一美元",
+    "sourceName": "中国人民银行",
+    "sourceUrl": "https://www.pbc.gov.cn/goutongjiaoliu/113456/113469/2025092212550968515/index.html",
+    "sourceNote": "出处是人民银行货币政策司对汇率改革进程的记述，其中写明2005年7月21日这次调整。不是当日公告原件。",
+    "symbols": ""
+  },
+  {
+    "id": 11,
+    "eventDate": "2005-08-01",
+    "category": "company",
+    "title": "宝钢股份完成股改相关安排",
+    "sourceName": "公司公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "600019"
+  },
+  {
+    "id": 12,
+    "eventDate": "2005-08-23",
+    "category": "policy",
+    "title": "五部委发布股权分置改革管理办法",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "指导意见于2005年8月发布；具体文号以证监会当日公告为准。",
+    "symbols": ""
+  },
+  {
+    "id": 13,
+    "eventDate": "2005-09-01",
+    "category": "industry",
+    "title": "纺织服装配额与贸易摩擦",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 14,
+    "eventDate": "2005-09-04",
+    "category": "policy",
+    "title": "证监会发布股权分置改革管理办法",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "管理办法于2005年9月发布并施行。",
+    "symbols": ""
+  },
+  {
+    "id": 15,
+    "eventDate": "2005-11-01",
+    "category": "policy",
+    "title": "股改全面铺开",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "全面铺开。",
+    "symbols": ""
+  },
+  {
+    "id": 16,
+    "eventDate": "2006-01-01",
+    "category": "industry",
+    "title": "股权分置改革推进提升金融地产风险偏好",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 17,
+    "eventDate": "2006-01-01",
+    "category": "policy",
+    "title": "修订后的证券法、公司法施行",
+    "sourceName": "中国人大网",
+    "sourceUrl": "http://www.npc.gov.cn/",
+    "sourceNote": "施行日期以法律文本为准。",
+    "symbols": ""
+  },
+  {
+    "id": 18,
+    "eventDate": "2006-02-01",
+    "category": "policy",
+    "title": "国务院发布若干意见推动资本市场改革",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "政策落实。",
+    "symbols": ""
+  },
+  {
+    "id": 19,
+    "eventDate": "2006-03-01",
+    "category": "industry",
+    "title": "股权分置改革提升并购活跃度",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 20,
+    "eventDate": "2006-04-01",
+    "category": "policy",
+    "title": "股权分置改革全面推进",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "政策节点。",
+    "symbols": ""
+  },
+  {
+    "id": 21,
+    "eventDate": "2006-05-01",
+    "category": "company",
+    "title": "中国银行H股上市后回归A股",
+    "sourceName": "上海证券交易所",
+    "sourceUrl": "https://www.sse.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "601988"
+  },
+  {
+    "id": 22,
+    "eventDate": "2006-05-17",
+    "category": "industry",
+    "title": "国六条出台，加强房地产调控",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "国六条。",
+    "symbols": ""
+  },
+  {
+    "id": 23,
+    "eventDate": "2006-05-17",
+    "category": "policy",
+    "title": "证监会发布IPO管理办法，重启新股发行",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "办法于2006年5月发布。",
+    "symbols": ""
+  },
+  {
+    "id": 24,
+    "eventDate": "2006-06-19",
+    "category": "company",
+    "title": "中国银行A股上市",
+    "sourceName": "上海证券交易所",
+    "sourceUrl": "https://www.sse.com.cn/",
+    "sourceNote": "上市日以交易所及公司上市公告书为准。",
+    "symbols": "601988"
+  },
+  {
+    "id": 25,
+    "eventDate": "2006-07-05",
+    "category": "company",
+    "title": "中国国航A股上市",
+    "sourceName": "上海证券交易所",
+    "sourceUrl": "https://www.sse.com.cn/",
+    "sourceNote": "上市日以上市公告书为准。",
+    "symbols": "601111"
+  },
+  {
+    "id": 26,
+    "eventDate": "2006-08-01",
+    "category": "policy",
+    "title": "新股发行重启准备",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "IPO重启准备。",
+    "symbols": ""
+  },
+  {
+    "id": 27,
+    "eventDate": "2006-10-27",
+    "category": "company",
+    "title": "工商银行A+H同步上市",
+    "sourceName": "上海证券交易所",
+    "sourceUrl": "https://www.sse.com.cn/",
+    "sourceNote": "上市日以交易所公告及公司上市公告书为准。",
+    "symbols": "601398"
+  },
+  {
+    "id": 28,
+    "eventDate": "2006-12-11",
+    "category": "industry",
+    "title": "银行业对外开放过渡期结束",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 29,
+    "eventDate": "2006-12-16",
+    "category": "market",
+    "title": "上证综指收复2500点附近并创阶段新高",
+    "sourceName": "中国证券报专栏",
+    "sourceUrl": "https://www.cs.com.cn/zt/30year/dsj/",
+    "sourceNote": "点位描述取公开行情回顾；精确开高低收以日线为准。",
+    "symbols": ""
+  },
+  {
+    "id": 30,
+    "eventDate": "2007-01-01",
+    "category": "company",
+    "title": "中国人寿投资浮亏披露受关注",
+    "sourceName": "公司公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "601628"
+  },
+  {
+    "id": 31,
+    "eventDate": "2007-01-01",
+    "category": "industry",
+    "title": "农产品价格波动影响通胀预期",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "宏观背景。",
+    "symbols": ""
+  },
+  {
+    "id": 32,
+    "eventDate": "2007-01-01",
+    "category": "market",
+    "title": "2007年牛市行情延续",
+    "sourceName": "中国证券报专栏",
+    "sourceUrl": "https://www.cs.com.cn/zt/30year/dsj/",
+    "sourceNote": "综述性记录，具体点位见日线。",
+    "symbols": ""
+  },
+  {
+    "id": 33,
+    "eventDate": "2007-01-01",
+    "category": "policy",
+    "title": "金融工作会议相关部署",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "政策节点。",
+    "symbols": ""
+  },
+  {
+    "id": 34,
+    "eventDate": "2007-02-05",
+    "category": "company",
+    "title": "中国人寿完成A股发行上市流程",
+    "sourceName": "上海证券交易所",
+    "sourceUrl": "https://www.sse.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "601628"
+  },
+  {
+    "id": 35,
+    "eventDate": "2007-02-27",
+    "category": "market",
+    "title": "A股出现单日大幅回调",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "当日涨跌幅以交易所日线为准。",
+    "symbols": ""
+  },
+  {
+    "id": 36,
+    "eventDate": "2007-03-01",
+    "category": "industry",
+    "title": "固定资产投资高增",
+    "sourceName": "国家发展改革委",
+    "sourceUrl": "https://www.ndrc.gov.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 37,
+    "eventDate": "2007-03-01",
+    "category": "policy",
+    "title": "两会期间资本市场改革讨论",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "两会。",
+    "symbols": ""
+  },
+  {
+    "id": 38,
+    "eventDate": "2007-04-27",
+    "category": "company",
+    "title": "中信银行A+H上市",
+    "sourceName": "上海证券交易所",
+    "sourceUrl": "https://www.sse.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "601998"
+  },
+  {
+    "id": 39,
+    "eventDate": "2007-05-01",
+    "category": "industry",
+    "title": "通货膨胀预期升温",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 40,
+    "eventDate": "2007-05-29",
+    "category": "policy",
+    "title": "财政部宣布印花税由1‰上调至3‰",
+    "sourceName": "财政部",
+    "sourceUrl": "https://www.mof.gov.cn/zhengwuxinxi/caizhengxinwen/200805/t20080519_26343.htm",
+    "sourceNote": "新闻稿落款2007年5月29日。税率自5月30日起执行，市场反应在下一个交易日。",
+    "symbols": ""
+  },
+  {
+    "id": 41,
+    "eventDate": "2007-05-30",
+    "category": "market",
+    "title": "印花税上调后首个交易日大幅低开",
+    "sourceName": "中国新闻网",
+    "sourceUrl": "http://www.chinanews.com.cn/",
+    "sourceNote": "执行日起算；点位以日线为准。",
+    "symbols": ""
+  },
+  {
+    "id": 42,
+    "eventDate": "2007-08-01",
+    "category": "market",
+    "title": "市场成交额持续放大",
+    "sourceName": "中国证券报专栏",
+    "sourceUrl": "https://www.cs.com.cn/zt/30year/dsj/",
+    "sourceNote": "行情。",
+    "symbols": ""
+  },
+  {
+    "id": 43,
+    "eventDate": "2007-08-01",
+    "category": "policy",
+    "title": "QDII制度改革推进",
+    "sourceName": "国家外汇管理局",
+    "sourceUrl": "https://www.safe.gov.cn/",
+    "sourceNote": "制度节点综述；具体额度与产品以当时公告为准。",
+    "symbols": ""
+  },
+  {
+    "id": 44,
+    "eventDate": "2007-09-01",
+    "category": "company",
+    "title": "建设银行A股上市",
+    "sourceName": "上海证券交易所",
+    "sourceUrl": "https://www.sse.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "601939"
+  },
+  {
+    "id": 45,
+    "eventDate": "2007-09-27",
+    "category": "industry",
+    "title": "央行银监会收紧房贷",
+    "sourceName": "中国人民银行",
+    "sourceUrl": "https://www.pbc.gov.cn/",
+    "sourceNote": "房贷收紧。",
+    "symbols": ""
+  },
+  {
+    "id": 46,
+    "eventDate": "2007-10-09",
+    "category": "company",
+    "title": "中国神华A股上市",
+    "sourceName": "中国神华",
+    "sourceUrl": "http://cn.csec.com/zgshww/zgsms/zgsms.shtml",
+    "sourceNote": "公司网站“A股IPO”一节写明2007年10月9日上市。页面上另有2008-10-09的栏目日期，上市日以正文为准。",
+    "symbols": "601088"
+  },
+  {
+    "id": 47,
+    "eventDate": "2007-10-16",
+    "category": "market",
+    "title": "上证综指盘中触及6124.04点",
+    "sourceName": "中国新闻网",
+    "sourceUrl": "http://www.chinanews.com.cn/cj/kong/news/2007/10-16/1050507.shtml",
+    "sourceNote": "报道写明最高6124.04点、收于6092.06点。本库日线与之相符（保留两位小数）。",
+    "symbols": ""
+  },
+  {
+    "id": 48,
+    "eventDate": "2007-11-05",
+    "category": "company",
+    "title": "中国石油A股上市",
+    "sourceName": "中国石油A股上市公告书",
+    "sourceUrl": "http://static.cninfo.com.cn/finalpage/2007-11-02/35040202.PDF",
+    "sourceNote": "公告书在巨潮资讯的页面日期为2007-11-02，上市日以公告书正文“上市时间：2007年11月5日”为准。",
+    "symbols": "601857"
+  },
+  {
+    "id": 49,
+    "eventDate": "2007-12-25",
+    "category": "company",
+    "title": "中国太保A股上市",
+    "sourceName": "上海证券交易所",
+    "sourceUrl": "https://www.sse.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "601601"
+  },
+  {
+    "id": 50,
+    "eventDate": "2008-01-01",
+    "category": "company",
+    "title": "中国平安投资富通亏损披露",
+    "sourceName": "公司公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "601318"
+  },
+  {
+    "id": 51,
+    "eventDate": "2008-01-01",
+    "category": "market",
+    "title": "2008年市场进入深度调整",
+    "sourceName": "中国证券报专栏",
+    "sourceUrl": "https://www.cs.com.cn/zt/30year/dsj/",
+    "sourceNote": "综述性记录。",
+    "symbols": ""
+  },
+  {
+    "id": 52,
+    "eventDate": "2008-02-01",
+    "category": "market",
+    "title": "市场延续调整",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "行情。",
+    "symbols": ""
+  },
+  {
+    "id": 53,
+    "eventDate": "2008-03-01",
+    "category": "company",
+    "title": "中国平安再融资方案引发争议",
+    "sourceName": "公司公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "601318"
+  },
+  {
+    "id": 54,
+    "eventDate": "2008-03-01",
+    "category": "industry",
+    "title": "南方雨雪冰冻灾害影响交通能源",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 55,
+    "eventDate": "2008-04-23",
+    "category": "policy",
+    "title": "财政部宣布印花税由3‰下调至1‰",
+    "sourceName": "财政部",
+    "sourceUrl": "http://www.mof.gov.cn/zhengwuxinxi/caizhengxinwen/200805/t20080519_29133.htm",
+    "sourceNote": "财政部页面正文落款2008年4月23日，并写明自4月24日起调整。网站发布日期标为2008-04-24。",
+    "symbols": ""
+  },
+  {
+    "id": 56,
+    "eventDate": "2008-04-24",
+    "category": "market",
+    "title": "印花税下调首日市场大幅高开",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "执行日行情。",
+    "symbols": ""
+  },
+  {
+    "id": 57,
+    "eventDate": "2008-05-01",
+    "category": "industry",
+    "title": "汶川地震后重建需求",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 58,
+    "eventDate": "2008-06-01",
+    "category": "industry",
+    "title": "成品油价格与税费改革酝酿",
+    "sourceName": "国家发展改革委",
+    "sourceUrl": "https://www.ndrc.gov.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 59,
+    "eventDate": "2008-06-01",
+    "category": "policy",
+    "title": "证监会窗口指导与IPO节奏调整讨论",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "政策节点。",
+    "symbols": ""
+  },
+  {
+    "id": 60,
+    "eventDate": "2008-06-10",
+    "category": "policy",
+    "title": "证监会就融资融券试点征求意见",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "征求意见稿发布时点；试点正式启动在2010年。",
+    "symbols": ""
+  },
+  {
+    "id": 61,
+    "eventDate": "2008-07-01",
+    "category": "policy",
+    "title": "汇金公司增持工行中行建行",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "增持。",
+    "symbols": ""
+  },
+  {
+    "id": 62,
+    "eventDate": "2008-09-18",
+    "category": "policy",
+    "title": "印花税改为单边征收",
+    "sourceName": "财政部转载新华社",
+    "sourceUrl": "https://www.mof.gov.cn/zhengwuxinxi/caijingshidian/xinhuanet/200809/t20080919_76514.htm",
+    "sourceNote": "新华社稿写明18日晚间宣布、9月19日起执行。另有财政部2008-09-19的政策说明页。",
+    "symbols": ""
+  },
+  {
+    "id": 63,
+    "eventDate": "2008-09-19",
+    "category": "market",
+    "title": "印花税单边征收首日主要指数涨停",
+    "sourceName": "中国新闻网",
+    "sourceUrl": "http://www.chinanews.com.cn/",
+    "sourceNote": "执行日行情以日线为准。",
+    "symbols": ""
+  },
+  {
+    "id": 64,
+    "eventDate": "2008-10-01",
+    "category": "company",
+    "title": "中信证券等券商业绩受市场影响",
+    "sourceName": "公司公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "600030"
+  },
+  {
+    "id": 65,
+    "eventDate": "2008-10-01",
+    "category": "market",
+    "title": "全球金融危机冲击加深",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "宏观背景记录；点位以日线为准。",
+    "symbols": ""
+  },
+  {
+    "id": 66,
+    "eventDate": "2008-11-01",
+    "category": "industry",
+    "title": "四万亿投资带动基建产业链",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "投资拉动。",
+    "symbols": ""
+  },
+  {
+    "id": 67,
+    "eventDate": "2008-11-09",
+    "category": "policy",
+    "title": "扩大内需十项措施公布，投资规模约4万亿元",
+    "sourceName": "财政部转载新华网",
+    "sourceUrl": "http://www.mof.gov.cn/zhengwuxinxi/caijingshidian/xinhuanet/200811/t20081110_88926.htm",
+    "sourceNote": "电头为“新华网北京11月9日电”，正文写会议在5日召开。观察日停在11月5日至8日时看不到这条。",
+    "symbols": ""
+  },
+  {
+    "id": 68,
+    "eventDate": "2008-12-01",
+    "category": "company",
+    "title": "中金岭南等公司资产重组推进",
+    "sourceName": "公司公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "000060"
+  },
+  {
+    "id": 69,
+    "eventDate": "2008-12-01",
+    "category": "industry",
+    "title": "家电下乡推进",
+    "sourceName": "财政部",
+    "sourceUrl": "https://www.mof.gov.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 70,
+    "eventDate": "2008-12-03",
+    "category": "policy",
+    "title": "国务院出台金融促进经济发展若干意见",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "文件公开日以政府网站为准。",
+    "symbols": ""
+  },
+  {
+    "id": 71,
+    "eventDate": "2008-12-20",
+    "category": "industry",
+    "title": "国务院出台促进房地产市场健康发展若干意见",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "金融危机后稳楼市。",
+    "symbols": ""
+  },
+  {
+    "id": 72,
+    "eventDate": "2009-01-01",
+    "category": "market",
+    "title": "市场自低位震荡回升",
+    "sourceName": "中国证券报专栏",
+    "sourceUrl": "https://www.cs.com.cn/zt/30year/dsj/",
+    "sourceNote": "综述性记录。",
+    "symbols": ""
+  },
+  {
+    "id": 73,
+    "eventDate": "2009-01-01",
+    "category": "policy",
+    "title": "适度宽松货币政策实施",
+    "sourceName": "中国人民银行",
+    "sourceUrl": "https://www.pbc.gov.cn/",
+    "sourceNote": "政策节点。",
+    "symbols": ""
+  },
+  {
+    "id": 74,
+    "eventDate": "2009-01-23",
+    "category": "industry",
+    "title": "汽车摩托车下乡与购置税减免",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "汽车振兴。",
+    "symbols": ""
+  },
+  {
+    "id": 75,
+    "eventDate": "2009-02-01",
+    "category": "industry",
+    "title": "十大产业调整振兴规划陆续出台",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "产业振兴。",
+    "symbols": ""
+  },
+  {
+    "id": 76,
+    "eventDate": "2009-03-01",
+    "category": "policy",
+    "title": "证监会推进创业板筹备",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "筹备。",
+    "symbols": ""
+  },
+  {
+    "id": 77,
+    "eventDate": "2009-03-31",
+    "category": "policy",
+    "title": "证监会发布创业板IPO管理办法",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "办法发布后启动申报审核。",
+    "symbols": ""
+  },
+  {
+    "id": 78,
+    "eventDate": "2009-04-01",
+    "category": "company",
+    "title": "中国南车中国北车重组预期",
+    "sourceName": "公司公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "601766"
+  },
+  {
+    "id": 79,
+    "eventDate": "2009-04-06",
+    "category": "industry",
+    "title": "深化医药卫生体制改革意见公布",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "新医改。",
+    "symbols": ""
+  },
+  {
+    "id": 80,
+    "eventDate": "2009-05-01",
+    "category": "industry",
+    "title": "基建投资加速",
+    "sourceName": "国家发展改革委",
+    "sourceUrl": "https://www.ndrc.gov.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 81,
+    "eventDate": "2009-05-01",
+    "category": "policy",
+    "title": "创业板相关规则陆续落地",
+    "sourceName": "深圳证券交易所",
+    "sourceUrl": "https://www.szse.cn/",
+    "sourceNote": "规则发布节点综述。",
+    "symbols": ""
+  },
+  {
+    "id": 82,
+    "eventDate": "2009-06-01",
+    "category": "market",
+    "title": "市场震荡上行",
+    "sourceName": "中国证券报专栏",
+    "sourceUrl": "https://www.cs.com.cn/zt/30year/dsj/",
+    "sourceNote": "行情。",
+    "symbols": ""
+  },
+  {
+    "id": 83,
+    "eventDate": "2009-07-01",
+    "category": "company",
+    "title": "中国建筑上市",
+    "sourceName": "上海证券交易所",
+    "sourceUrl": "https://www.sse.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "601668"
+  },
+  {
+    "id": 84,
+    "eventDate": "2009-07-01",
+    "category": "policy",
+    "title": "创业板发行审核工作推进",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "过程性记录。",
+    "symbols": ""
+  },
+  {
+    "id": 85,
+    "eventDate": "2009-08-01",
+    "category": "industry",
+    "title": "汽车以旧换新",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 86,
+    "eventDate": "2009-10-23",
+    "category": "policy",
+    "title": "创业板开板仪式举行",
+    "sourceName": "深圳证券交易所",
+    "sourceUrl": "https://www.szse.cn/",
+    "sourceNote": "开板与开市日期相邻。",
+    "symbols": ""
+  },
+  {
+    "id": 87,
+    "eventDate": "2009-10-30",
+    "category": "company",
+    "title": "创业板首批公司上市",
+    "sourceName": "深圳证券交易所",
+    "sourceUrl": "https://www.szse.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": ""
+  },
+  {
+    "id": 88,
+    "eventDate": "2009-10-30",
+    "category": "policy",
+    "title": "创业板开市，首批28家公司上市",
+    "sourceName": "证监会上海监管局",
+    "sourceUrl": "https://www.csrc.gov.cn/shanghai/c103850/c1068943/content.shtml",
+    "sourceNote": "《2009年10月份沪市股票市场情况》。上海金融局网站转引上海证券报的十五周年回顾也写明同一天。",
+    "symbols": ""
+  },
+  {
+    "id": 89,
+    "eventDate": "2010-01-01",
+    "category": "company",
+    "title": "中国中铁中国铁建项目亏损披露受关注",
+    "sourceName": "公司公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "601390,601186"
+  },
+  {
+    "id": 90,
+    "eventDate": "2010-01-01",
+    "category": "industry",
+    "title": "房地产调控影响银行按揭投放",
+    "sourceName": "中国人民银行",
+    "sourceUrl": "https://www.pbc.gov.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 91,
+    "eventDate": "2010-01-01",
+    "category": "policy",
+    "title": "融资融券与股指期货推出进入倒计时",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "政策节点。",
+    "symbols": ""
+  },
+  {
+    "id": 92,
+    "eventDate": "2010-01-08",
+    "category": "policy",
+    "title": "国务院原则同意推出股指期货和融资融券",
+    "sourceName": "中国证监会/新华社",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "原则同意节点；正式启动在3至4月。",
+    "symbols": ""
+  },
+  {
+    "id": 93,
+    "eventDate": "2010-01-10",
+    "category": "industry",
+    "title": "国务院通知促进房地产市场平稳健康发展",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "调控升级。",
+    "symbols": ""
+  },
+  {
+    "id": 94,
+    "eventDate": "2010-03-01",
+    "category": "company",
+    "title": "华谊兄弟等文化公司资本运作",
+    "sourceName": "公司公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "300027"
+  },
+  {
+    "id": 95,
+    "eventDate": "2010-03-31",
+    "category": "policy",
+    "title": "融资融券交易试点启动",
+    "sourceName": "上海证券交易所",
+    "sourceUrl": "http://www.sse.com.cn/aboutus/mediacenter/hotandd/c/c_20150912_3988381.shtml",
+    "sourceNote": "上交所媒体中心稿件日期2010-03-31。",
+    "symbols": ""
+  },
+  {
+    "id": 96,
+    "eventDate": "2010-04-16",
+    "category": "policy",
+    "title": "沪深300股指期货上市",
+    "sourceName": "中国证券报·中证网",
+    "sourceUrl": "https://www.cs.com.cn/zt/30year/dsj/",
+    "sourceNote": "《A股市场30年大事记》将“2010年4月16日，股指期货上市”与3月31日融资融券试点写在一起。改革大数据平台的大事记还写明首批四个合约挂盘基准价均为3399点。",
+    "symbols": ""
+  },
+  {
+    "id": 97,
+    "eventDate": "2010-04-17",
+    "category": "industry",
+    "title": "国务院发出坚决遏制部分城市房价过快上涨通知",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "限购启动关键节点。",
+    "symbols": ""
+  },
+  {
+    "id": 98,
+    "eventDate": "2010-05-01",
+    "category": "industry",
+    "title": "房地产调控抑制家电需求预期",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 99,
+    "eventDate": "2010-05-01",
+    "category": "policy",
+    "title": "房贷与资本市场资金面讨论",
+    "sourceName": "中国人民银行",
+    "sourceUrl": "https://www.pbc.gov.cn/",
+    "sourceNote": "宏观联动。",
+    "symbols": ""
+  },
+  {
+    "id": 100,
+    "eventDate": "2010-06-01",
+    "category": "industry",
+    "title": "新能源汽车补贴试点推进",
+    "sourceName": "财政部",
+    "sourceUrl": "https://www.mof.gov.cn/",
+    "sourceNote": "补贴试点。",
+    "symbols": ""
+  },
+  {
+    "id": 101,
+    "eventDate": "2010-06-19",
+    "category": "policy",
+    "title": "央行进一步推进人民币汇率形成机制改革",
+    "sourceName": "中国人民银行",
+    "sourceUrl": "https://www.pbc.gov.cn/goutongjiaoliu/113456/113469/2025092212550968515/index.html",
+    "sourceNote": "与2005年7月21日同一篇人民银行汇率改革记述。",
+    "symbols": ""
+  },
+  {
+    "id": 102,
+    "eventDate": "2010-07-15",
+    "category": "company",
+    "title": "农业银行A+H上市",
+    "sourceName": "上海证券交易所",
+    "sourceUrl": "https://www.sse.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "601288"
+  },
+  {
+    "id": 103,
+    "eventDate": "2010-08-01",
+    "category": "market",
+    "title": "市场震荡整理",
+    "sourceName": "中国证券报专栏",
+    "sourceUrl": "https://www.cs.com.cn/zt/30year/dsj/",
+    "sourceNote": "行情。",
+    "symbols": ""
+  },
+  {
+    "id": 104,
+    "eventDate": "2010-10-01",
+    "category": "industry",
+    "title": "稀土行业整顿",
+    "sourceName": "工业和信息化部",
+    "sourceUrl": "https://www.miit.gov.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 105,
+    "eventDate": "2010-11-01",
+    "category": "market",
+    "title": "2010年下半年市场震荡加剧",
+    "sourceName": "中国证券报专栏",
+    "sourceUrl": "https://www.cs.com.cn/zt/30year/dsj/",
+    "sourceNote": "综述性记录。",
+    "symbols": ""
+  },
+  {
+    "id": 106,
+    "eventDate": "2010-12-01",
+    "category": "company",
+    "title": "上海汽车等车企销量披露",
+    "sourceName": "公司公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "600104"
+  },
+  {
+    "id": 107,
+    "eventDate": "2011-01-01",
+    "category": "company",
+    "title": "重庆啤酒乙肝疫苗进展披露引发巨震",
+    "sourceName": "公司公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "600132"
+  },
+  {
+    "id": 108,
+    "eventDate": "2011-01-01",
+    "category": "industry",
+    "title": "房地产调控抑制相关产业链需求",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "调控外溢。",
+    "symbols": ""
+  },
+  {
+    "id": 109,
+    "eventDate": "2011-01-01",
+    "category": "market",
+    "title": "2011年市场整体承压",
+    "sourceName": "中国证券报专栏",
+    "sourceUrl": "https://www.cs.com.cn/zt/30year/dsj/",
+    "sourceNote": "综述性记录。",
+    "symbols": ""
+  },
+  {
+    "id": 110,
+    "eventDate": "2011-01-01",
+    "category": "policy",
+    "title": "通胀压力下货币政策收紧",
+    "sourceName": "中国人民银行",
+    "sourceUrl": "https://www.pbc.gov.cn/",
+    "sourceNote": "政策节点。",
+    "symbols": ""
+  },
+  {
+    "id": 111,
+    "eventDate": "2011-01-26",
+    "category": "industry",
+    "title": "新国八条出台，限购扩大",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "限购扩大。",
+    "symbols": ""
+  },
+  {
+    "id": 112,
+    "eventDate": "2011-03-01",
+    "category": "company",
+    "title": "双汇发展停牌核查瘦肉精",
+    "sourceName": "公司公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "000895"
+  },
+  {
+    "id": 113,
+    "eventDate": "2011-03-01",
+    "category": "industry",
+    "title": "日本地震影响电子供应链",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 114,
+    "eventDate": "2011-05-01",
+    "category": "policy",
+    "title": "通胀压力下的宏观调控",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "宏观调控。",
+    "symbols": ""
+  },
+  {
+    "id": 115,
+    "eventDate": "2011-06-01",
+    "category": "company",
+    "title": "双汇发展瘦肉精事件冲击",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "000895"
+  },
+  {
+    "id": 116,
+    "eventDate": "2011-07-01",
+    "category": "industry",
+    "title": "高铁建设短期调整",
+    "sourceName": "国家发展改革委",
+    "sourceUrl": "https://www.ndrc.gov.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 117,
+    "eventDate": "2011-08-01",
+    "category": "company",
+    "title": "中国南车动车事故后订单预期波动",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "601766"
+  },
+  {
+    "id": 118,
+    "eventDate": "2011-10-01",
+    "category": "market",
+    "title": "市场寻底",
+    "sourceName": "中国证券报专栏",
+    "sourceUrl": "https://www.cs.com.cn/zt/30year/dsj/",
+    "sourceNote": "行情。",
+    "symbols": ""
+  },
+  {
+    "id": 119,
+    "eventDate": "2011-12-01",
+    "category": "policy",
+    "title": "央行下调存款准备金率",
+    "sourceName": "中国人民银行",
+    "sourceUrl": "https://www.pbc.gov.cn/",
+    "sourceNote": "具体生效日以央行公告为准。",
+    "symbols": ""
+  },
+  {
+    "id": 120,
+    "eventDate": "2012-01-01",
+    "category": "company",
+    "title": "中国平安继续推进综合金融",
+    "sourceName": "公司公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "601318"
+  },
+  {
+    "id": 121,
+    "eventDate": "2012-01-01",
+    "category": "industry",
+    "title": "欧债危机影响出口链",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "外需冲击。",
+    "symbols": ""
+  },
+  {
+    "id": 122,
+    "eventDate": "2012-01-01",
+    "category": "market",
+    "title": "市场寻底后出现结构性机会",
+    "sourceName": "中国证券报专栏",
+    "sourceUrl": "https://www.cs.com.cn/zt/30year/dsj/",
+    "sourceNote": "综述性记录。",
+    "symbols": ""
+  },
+  {
+    "id": 123,
+    "eventDate": "2012-03-01",
+    "category": "company",
+    "title": "贵州茅台限制公务消费影响显现",
+    "sourceName": "公司公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "600519"
+  },
+  {
+    "id": 124,
+    "eventDate": "2012-03-01",
+    "category": "policy",
+    "title": "政府工作报告部署金融改革",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "两会。",
+    "symbols": ""
+  },
+  {
+    "id": 125,
+    "eventDate": "2012-04-01",
+    "category": "industry",
+    "title": "光伏“双反”冲击",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 126,
+    "eventDate": "2012-05-01",
+    "category": "policy",
+    "title": "降准降息周期开启",
+    "sourceName": "中国人民银行",
+    "sourceUrl": "https://www.pbc.gov.cn/",
+    "sourceNote": "政策节点。",
+    "symbols": ""
+  },
+  {
+    "id": 127,
+    "eventDate": "2012-07-01",
+    "category": "industry",
+    "title": "光伏产业陷入困境",
+    "sourceName": "工业和信息化部",
+    "sourceUrl": "https://www.miit.gov.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 128,
+    "eventDate": "2012-07-01",
+    "category": "policy",
+    "title": "非银行金融机构发展相关安排",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "改革。",
+    "symbols": ""
+  },
+  {
+    "id": 129,
+    "eventDate": "2012-08-02",
+    "category": "company",
+    "title": "深发展A更名为平安银行",
+    "sourceName": "深圳证券交易所",
+    "sourceUrl": "https://www.szse.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "000001"
+  },
+  {
+    "id": 130,
+    "eventDate": "2012-08-02",
+    "category": "company",
+    "title": "深发展A证券简称变更为平安银行",
+    "sourceName": "中国证券报，央视网转载",
+    "sourceUrl": "http://news.cntv.cn/20120802/100597.shtml",
+    "sourceNote": "公告写明2012年7月27日完成工商变更，证券简称变更自2012年8月2日起。",
+    "symbols": "000001"
+  },
+  {
+    "id": 131,
+    "eventDate": "2012-09-01",
+    "category": "policy",
+    "title": "转融通业务试点启动准备",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "试点启动前后节点。",
+    "symbols": ""
+  },
+  {
+    "id": 132,
+    "eventDate": "2012-11-01",
+    "category": "company",
+    "title": "洋河股份等白酒公司业绩增速放缓",
+    "sourceName": "公司公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "002304"
+  },
+  {
+    "id": 133,
+    "eventDate": "2012-12-01",
+    "category": "industry",
+    "title": "八项规定后高端白酒需求承压",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "八项规定。",
+    "symbols": ""
+  },
+  {
+    "id": 134,
+    "eventDate": "2012-12-01",
+    "category": "market",
+    "title": "年末改革预期推动指数反弹",
+    "sourceName": "中国证券报专栏",
+    "sourceUrl": "https://www.cs.com.cn/zt/30year/dsj/",
+    "sourceNote": "综述性记录。",
+    "symbols": ""
+  },
+  {
+    "id": 135,
+    "eventDate": "2013-01-01",
+    "category": "company",
+    "title": "万科销售规模继续扩张",
+    "sourceName": "公司公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "000002"
+  },
+  {
+    "id": 136,
+    "eventDate": "2013-01-01",
+    "category": "industry",
+    "title": "环保加强影响化工产能",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 137,
+    "eventDate": "2013-01-01",
+    "category": "industry",
+    "title": "白酒塑化剂事件冲击行业",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "塑化剂风波。",
+    "symbols": ""
+  },
+  {
+    "id": 138,
+    "eventDate": "2013-01-01",
+    "category": "market",
+    "title": "2013年结构性行情展开",
+    "sourceName": "中国证券报专栏",
+    "sourceUrl": "https://www.cs.com.cn/zt/30year/dsj/",
+    "sourceNote": "综述。",
+    "symbols": ""
+  },
+  {
+    "id": 139,
+    "eventDate": "2013-01-01",
+    "category": "policy",
+    "title": "新股发行体制改革继续",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "政策节点。",
+    "symbols": ""
+  },
+  {
+    "id": 140,
+    "eventDate": "2013-02-26",
+    "category": "industry",
+    "title": "国五条细则要求各地公布房价控制目标",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "国五条。",
+    "symbols": ""
+  },
+  {
+    "id": 141,
+    "eventDate": "2013-03-01",
+    "category": "industry",
+    "title": "雾霾治理推动环保产业",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 142,
+    "eventDate": "2013-04-01",
+    "category": "policy",
+    "title": "新股发行节奏与改革讨论",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "IPO改革。",
+    "symbols": ""
+  },
+  {
+    "id": 143,
+    "eventDate": "2013-06-01",
+    "category": "company",
+    "title": "银行股估值受钱荒冲击",
+    "sourceName": "行情与公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "601398,601288"
+  },
+  {
+    "id": 144,
+    "eventDate": "2013-06-01",
+    "category": "industry",
+    "title": "银行理财与流动性管理收紧讨论",
+    "sourceName": "中国人民银行",
+    "sourceUrl": "https://www.pbc.gov.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 145,
+    "eventDate": "2013-06-01",
+    "category": "market",
+    "title": "银行间市场出现流动性紧张",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "常称“钱荒”时点在6月。",
+    "symbols": ""
+  },
+  {
+    "id": 146,
+    "eventDate": "2013-06-20",
+    "category": "market",
+    "title": "银行间隔夜回购利率大幅冲高",
+    "sourceName": "人民银行公开市场相关说明",
+    "sourceUrl": "https://www.pbc.gov.cn/",
+    "sourceNote": "点位与利率以当日行情为准。",
+    "symbols": ""
+  },
+  {
+    "id": 147,
+    "eventDate": "2013-08-16",
+    "category": "company",
+    "title": "光大证券乌龙指事件",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "601788"
+  },
+  {
+    "id": 148,
+    "eventDate": "2013-08-16",
+    "category": "market",
+    "title": "光大证券乌龙指事件冲击市场",
+    "sourceName": "证监会通报",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "事件日为2013-08-16。",
+    "symbols": ""
+  },
+  {
+    "id": 149,
+    "eventDate": "2013-09-01",
+    "category": "industry",
+    "title": "上海自贸试验区挂牌",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "自贸区。",
+    "symbols": ""
+  },
+  {
+    "id": 150,
+    "eventDate": "2013-09-01",
+    "category": "market",
+    "title": "改革预期下的结构性行情",
+    "sourceName": "中国证券报专栏",
+    "sourceUrl": "https://www.cs.com.cn/zt/30year/dsj/",
+    "sourceNote": "行情。",
+    "symbols": ""
+  },
+  {
+    "id": 151,
+    "eventDate": "2013-09-13",
+    "category": "industry",
+    "title": "新能源汽车推广应用补贴政策延续",
+    "sourceName": "财政部",
+    "sourceUrl": "https://www.mof.gov.cn/",
+    "sourceNote": "补贴延续。",
+    "symbols": ""
+  },
+  {
+    "id": 152,
+    "eventDate": "2013-11-01",
+    "category": "company",
+    "title": "万科股权争夺战酝酿",
+    "sourceName": "公司公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "000002"
+  },
+  {
+    "id": 153,
+    "eventDate": "2013-11-15",
+    "category": "policy",
+    "title": "十八届三中全会决定公布",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "决定公布日。",
+    "symbols": ""
+  },
+  {
+    "id": 154,
+    "eventDate": "2013-11-30",
+    "category": "policy",
+    "title": "证监会发布新股发行改革意见",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "意见发布日附近。",
+    "symbols": ""
+  },
+  {
+    "id": 155,
+    "eventDate": "2014-01-01",
+    "category": "company",
+    "title": "阿里巴巴赴美上市预期影响A股互联网映射",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": ""
+  },
+  {
+    "id": 156,
+    "eventDate": "2014-01-01",
+    "category": "industry",
+    "title": "一带一路倡议带动基建出海主题",
+    "sourceName": "新华社",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "一带一路。",
+    "symbols": ""
+  },
+  {
+    "id": 157,
+    "eventDate": "2014-01-01",
+    "category": "market",
+    "title": "2014年上半年震荡",
+    "sourceName": "中国证券报专栏",
+    "sourceUrl": "https://www.cs.com.cn/zt/30year/dsj/",
+    "sourceNote": "综述。",
+    "symbols": ""
+  },
+  {
+    "id": 158,
+    "eventDate": "2014-01-01",
+    "category": "policy",
+    "title": "优先股管理办法发布",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "政策节点。",
+    "symbols": ""
+  },
+  {
+    "id": 159,
+    "eventDate": "2014-03-01",
+    "category": "industry",
+    "title": "优先股试点",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 160,
+    "eventDate": "2014-03-01",
+    "category": "policy",
+    "title": "优先股与并购重组松绑",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "工具扩容。",
+    "symbols": ""
+  },
+  {
+    "id": 161,
+    "eventDate": "2014-04-01",
+    "category": "company",
+    "title": "阿里概念与电商映射股活跃",
+    "sourceName": "行情与公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": ""
+  },
+  {
+    "id": 162,
+    "eventDate": "2014-05-01",
+    "category": "industry",
+    "title": "核电项目重启讨论",
+    "sourceName": "国家发展改革委",
+    "sourceUrl": "https://www.ndrc.gov.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 163,
+    "eventDate": "2014-05-09",
+    "category": "policy",
+    "title": "国务院发布“新国九条”",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "2014年版国九条。",
+    "symbols": ""
+  },
+  {
+    "id": 164,
+    "eventDate": "2014-06-01",
+    "category": "market",
+    "title": "蓝筹股开始走强",
+    "sourceName": "中国证券报专栏",
+    "sourceUrl": "https://www.cs.com.cn/zt/30year/dsj/",
+    "sourceNote": "行情。",
+    "symbols": ""
+  },
+  {
+    "id": 165,
+    "eventDate": "2014-07-01",
+    "category": "market",
+    "title": "杠杆资金推动行情升温",
+    "sourceName": "中国证券报专栏",
+    "sourceUrl": "https://www.cs.com.cn/zt/30year/dsj/",
+    "sourceNote": "过程性记录。",
+    "symbols": ""
+  },
+  {
+    "id": 166,
+    "eventDate": "2014-08-01",
+    "category": "industry",
+    "title": "沪港通预期升温",
+    "sourceName": "上海证券交易所",
+    "sourceUrl": "https://www.sse.com.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 167,
+    "eventDate": "2014-09-19",
+    "category": "company",
+    "title": "阿里巴巴纽约上市",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": ""
+  },
+  {
+    "id": 168,
+    "eventDate": "2014-09-30",
+    "category": "industry",
+    "title": "央行银监会调整房贷政策",
+    "sourceName": "中国人民银行",
+    "sourceUrl": "https://www.pbc.gov.cn/",
+    "sourceNote": "认贷不认房节点。",
+    "symbols": ""
+  },
+  {
+    "id": 169,
+    "eventDate": "2014-10-01",
+    "category": "policy",
+    "title": "沪港通预期升温",
+    "sourceName": "上海证券交易所",
+    "sourceUrl": "https://www.sse.com.cn/",
+    "sourceNote": "开通前。",
+    "symbols": ""
+  },
+  {
+    "id": 170,
+    "eventDate": "2014-11-17",
+    "category": "policy",
+    "title": "沪港通开通",
+    "sourceName": "中国证券报·中证网",
+    "sourceUrl": "https://www.cs.com.cn/zt/30year/dsj/",
+    "sourceNote": "证监会2016年8月16日深港通联合公告亦写明“沪港通于2014年11月17日正式开通”。本条记开通日，未单列更早的联合公告。",
+    "symbols": ""
+  },
+  {
+    "id": 171,
+    "eventDate": "2014-11-21",
+    "category": "policy",
+    "title": "央行下调金融机构人民币贷款和存款基准利率",
+    "sourceName": "中国人民银行",
+    "sourceUrl": "https://www.pbc.gov.cn/",
+    "sourceNote": "降息公告日。",
+    "symbols": ""
+  },
+  {
+    "id": 172,
+    "eventDate": "2014-12-01",
+    "category": "company",
+    "title": "券商股随成交额放大上涨",
+    "sourceName": "行情与公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "600030,000776"
+  },
+  {
+    "id": 173,
+    "eventDate": "2014-12-01",
+    "category": "market",
+    "title": "年末行情加速",
+    "sourceName": "中国证券报专栏",
+    "sourceUrl": "https://www.cs.com.cn/zt/30year/dsj/",
+    "sourceNote": "综述。",
+    "symbols": ""
+  },
+  {
+    "id": 174,
+    "eventDate": "2015-01-01",
+    "category": "company",
+    "title": "融资余额高企下的券商业绩弹性",
+    "sourceName": "行业与公司公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "600030"
+  },
+  {
+    "id": 175,
+    "eventDate": "2015-01-01",
+    "category": "industry",
+    "title": "“互联网+”行动推进",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "互联网+。",
+    "symbols": ""
+  },
+  {
+    "id": 176,
+    "eventDate": "2015-01-01",
+    "category": "market",
+    "title": "2015年上半年杠杆牛市",
+    "sourceName": "中国证券报专栏",
+    "sourceUrl": "https://www.cs.com.cn/zt/30year/dsj/",
+    "sourceNote": "综述。",
+    "symbols": ""
+  },
+  {
+    "id": 177,
+    "eventDate": "2015-02-01",
+    "category": "industry",
+    "title": "央行降准降息周期",
+    "sourceName": "中国人民银行",
+    "sourceUrl": "https://www.pbc.gov.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 178,
+    "eventDate": "2015-02-01",
+    "category": "industry",
+    "title": "药品审评审批制度改革启动",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "药审改革。",
+    "symbols": ""
+  },
+  {
+    "id": 179,
+    "eventDate": "2015-02-01",
+    "category": "market",
+    "title": "两融余额快速攀升",
+    "sourceName": "中国证券报专栏",
+    "sourceUrl": "https://www.cs.com.cn/zt/30year/dsj/",
+    "sourceNote": "行情。",
+    "symbols": ""
+  },
+  {
+    "id": 180,
+    "eventDate": "2015-03-01",
+    "category": "industry",
+    "title": "中国制造2025公布",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "制造强国。",
+    "symbols": ""
+  },
+  {
+    "id": 181,
+    "eventDate": "2015-03-01",
+    "category": "policy",
+    "title": "存款保险制度施行",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "政策节点。",
+    "symbols": ""
+  },
+  {
+    "id": 182,
+    "eventDate": "2015-04-01",
+    "category": "industry",
+    "title": "新能源汽车补贴标准退坡安排明确",
+    "sourceName": "财政部",
+    "sourceUrl": "https://www.mof.gov.cn/",
+    "sourceNote": "退坡安排。",
+    "symbols": ""
+  },
+  {
+    "id": 183,
+    "eventDate": "2015-04-01",
+    "category": "policy",
+    "title": "央行降准支持流动性",
+    "sourceName": "中国人民银行",
+    "sourceUrl": "https://www.pbc.gov.cn/",
+    "sourceNote": "降准。",
+    "symbols": ""
+  },
+  {
+    "id": 184,
+    "eventDate": "2015-04-20",
+    "category": "market",
+    "title": "两市成交额突破万亿元量级",
+    "sourceName": "中国证券报专栏",
+    "sourceUrl": "https://www.cs.com.cn/zt/30year/dsj/",
+    "sourceNote": "回顾性记录。",
+    "symbols": ""
+  },
+  {
+    "id": 185,
+    "eventDate": "2015-05-01",
+    "category": "company",
+    "title": "乐视网等公司定增与生态扩张",
+    "sourceName": "公司公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "300104"
+  },
+  {
+    "id": 186,
+    "eventDate": "2015-05-01",
+    "category": "policy",
+    "title": "央行再次下调存款准备金率与基准利率",
+    "sourceName": "中国人民银行",
+    "sourceUrl": "https://www.pbc.gov.cn/",
+    "sourceNote": "具体生效日以公告为准。",
+    "symbols": ""
+  },
+  {
+    "id": 187,
+    "eventDate": "2015-06-01",
+    "category": "industry",
+    "title": "杠杆资金涌入题材股",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 188,
+    "eventDate": "2015-06-12",
+    "category": "market",
+    "title": "上证综指盘中摸高5178.19点",
+    "sourceName": "新浪财经日线",
+    "sourceUrl": "https://finance.sina.com.cn/realstock/company/sh000001/nc.shtml",
+    "sourceNote": "点位取自本库收录的不复权日线，保留两位小数。",
+    "symbols": ""
+  },
+  {
+    "id": 189,
+    "eventDate": "2015-06-15",
+    "category": "market",
+    "title": "市场自高点快速回落",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "调整起点附近。",
+    "symbols": ""
+  },
+  {
+    "id": 190,
+    "eventDate": "2015-06-27",
+    "category": "policy",
+    "title": "央行降息降准并扩大存款利率上限",
+    "sourceName": "中国人民银行",
+    "sourceUrl": "https://www.pbc.gov.cn/",
+    "sourceNote": "公告日。",
+    "symbols": ""
+  },
+  {
+    "id": 191,
+    "eventDate": "2015-07-01",
+    "category": "company",
+    "title": "多家上市公司公告股东增持",
+    "sourceName": "巨潮资讯",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": ""
+  },
+  {
+    "id": 192,
+    "eventDate": "2015-07-01",
+    "category": "industry",
+    "title": "救市后金融监管讨论升温",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 193,
+    "eventDate": "2015-07-01",
+    "category": "policy",
+    "title": "证监会等采取措施维护市场稳定",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "7月初措施密集出台。",
+    "symbols": ""
+  },
+  {
+    "id": 194,
+    "eventDate": "2015-07-04",
+    "category": "policy",
+    "title": "21家证券公司公告出资维护市场稳定",
+    "sourceName": "中国证监会/券商公告",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "救市安排公开日附近。",
+    "symbols": ""
+  },
+  {
+    "id": 195,
+    "eventDate": "2015-07-09",
+    "category": "market",
+    "title": "市场出现反弹",
+    "sourceName": "中国证券报专栏",
+    "sourceUrl": "https://www.cs.com.cn/zt/30year/dsj/",
+    "sourceNote": "过程性记录。",
+    "symbols": ""
+  },
+  {
+    "id": 196,
+    "eventDate": "2015-08-01",
+    "category": "company",
+    "title": "中信证券等券商被调查",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "600030"
+  },
+  {
+    "id": 197,
+    "eventDate": "2015-08-11",
+    "category": "policy",
+    "title": "央行完善人民币兑美元汇率中间价报价",
+    "sourceName": "中国人民银行",
+    "sourceUrl": "https://www.pbc.gov.cn/goutongjiaoliu/113456/113469/2025092212550968515/index.html",
+    "sourceNote": "人民银行汇率改革记述中的2015年8月11日一节。",
+    "symbols": ""
+  },
+  {
+    "id": 198,
+    "eventDate": "2015-08-14",
+    "category": "policy",
+    "title": "证监会调整上市公司大股东减持规定",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "减持限制节点。",
+    "symbols": ""
+  },
+  {
+    "id": 199,
+    "eventDate": "2015-09-01",
+    "category": "policy",
+    "title": "股市异常波动反思与制度完善",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "制度完善。",
+    "symbols": ""
+  },
+  {
+    "id": 200,
+    "eventDate": "2015-11-06",
+    "category": "policy",
+    "title": "证监会就指数熔断相关规定公开征求意见",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "征求意见在正式实施前。",
+    "symbols": ""
+  },
+  {
+    "id": 201,
+    "eventDate": "2015-12-04",
+    "category": "policy",
+    "title": "沪深交易所公布指数熔断相关规定",
+    "sourceName": "上海证券交易所",
+    "sourceUrl": "https://www.sse.com.cn/",
+    "sourceNote": "规定发布后于2016年初实施。",
+    "symbols": ""
+  },
+  {
+    "id": 202,
+    "eventDate": "2015-12-18",
+    "category": "company",
+    "title": "万科董事会预告重大资产重组停牌",
+    "sourceName": "公司公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "000002"
+  },
+  {
+    "id": 203,
+    "eventDate": "2015-12-31",
+    "category": "market",
+    "title": "2015年收官于大幅波动之后",
+    "sourceName": "中国证券报专栏",
+    "sourceUrl": "https://www.cs.com.cn/zt/30year/dsj/",
+    "sourceNote": "综述。",
+    "symbols": ""
+  },
+  {
+    "id": 204,
+    "eventDate": "2016-01-01",
+    "category": "company",
+    "title": "熔断期间千股跌停",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": ""
+  },
+  {
+    "id": 205,
+    "eventDate": "2016-01-01",
+    "category": "industry",
+    "title": "供给侧改革影响周期品定价",
+    "sourceName": "国家发展改革委",
+    "sourceUrl": "https://www.ndrc.gov.cn/",
+    "sourceNote": "供给侧。",
+    "symbols": ""
+  },
+  {
+    "id": 206,
+    "eventDate": "2016-01-01",
+    "category": "industry",
+    "title": "煤炭去产能启动",
+    "sourceName": "国家发展改革委",
+    "sourceUrl": "https://www.ndrc.gov.cn/",
+    "sourceNote": "去产能。",
+    "symbols": ""
+  },
+  {
+    "id": 207,
+    "eventDate": "2016-01-01",
+    "category": "policy",
+    "title": "指数熔断机制正式实施",
+    "sourceName": "上海证券交易所",
+    "sourceUrl": "https://www.sse.com.cn/",
+    "sourceNote": "实施日起算；首个交易日为1月4日。",
+    "symbols": ""
+  },
+  {
+    "id": 208,
+    "eventDate": "2016-01-04",
+    "category": "policy",
+    "title": "指数熔断实施，沪深300触发7%后停止交易",
+    "sourceName": "上海证券交易所",
+    "sourceUrl": "https://www.sse.com.cn/disclosure/announcement/general/c/c_20160104_4031718.shtml",
+    "sourceNote": "上证公告（熔断）〔2016〕02号，2016年1月4日。",
+    "symbols": ""
+  },
+  {
+    "id": 209,
+    "eventDate": "2016-01-07",
+    "category": "policy",
+    "title": "证监会决定暂停指数熔断",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/csrc/c100028/c1001795/content.shtml",
+    "sourceNote": "发言人答问日期2016-01-07。暂停自1月8日起，不是1月7日盘中立即取消。",
+    "symbols": ""
+  },
+  {
+    "id": 210,
+    "eventDate": "2016-02-01",
+    "category": "industry",
+    "title": "化学药生物等效性试验改革推进",
+    "sourceName": "国家药监局",
+    "sourceUrl": "https://www.nmpa.gov.cn/",
+    "sourceNote": "一致性评价。",
+    "symbols": ""
+  },
+  {
+    "id": 211,
+    "eventDate": "2016-02-01",
+    "category": "industry",
+    "title": "央行下调个人住房贷款首付比例",
+    "sourceName": "中国人民银行",
+    "sourceUrl": "https://www.pbc.gov.cn/",
+    "sourceNote": "去库存阶段。",
+    "symbols": ""
+  },
+  {
+    "id": 212,
+    "eventDate": "2016-02-01",
+    "category": "industry",
+    "title": "钢铁去产能目标明确",
+    "sourceName": "国家发展改革委",
+    "sourceUrl": "https://www.ndrc.gov.cn/",
+    "sourceNote": "钢铁去产能。",
+    "symbols": ""
+  },
+  {
+    "id": 213,
+    "eventDate": "2016-02-01",
+    "category": "policy",
+    "title": "注册制相关授权与准备工作推进",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "授权与实施时点不同。",
+    "symbols": ""
+  },
+  {
+    "id": 214,
+    "eventDate": "2016-03-01",
+    "category": "company",
+    "title": "宝能万科之争持续",
+    "sourceName": "公司公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "000002"
+  },
+  {
+    "id": 215,
+    "eventDate": "2016-03-01",
+    "category": "policy",
+    "title": "注册制授权延长讨论",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "政策节点。",
+    "symbols": ""
+  },
+  {
+    "id": 216,
+    "eventDate": "2016-03-01",
+    "category": "policy",
+    "title": "深港通准备工作推进",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "过程性记录。",
+    "symbols": ""
+  },
+  {
+    "id": 217,
+    "eventDate": "2016-04-01",
+    "category": "industry",
+    "title": "楼市因城施策",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 218,
+    "eventDate": "2016-05-01",
+    "category": "industry",
+    "title": "营改增全面推开",
+    "sourceName": "财政部",
+    "sourceUrl": "https://www.mof.gov.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 219,
+    "eventDate": "2016-05-01",
+    "category": "policy",
+    "title": "权威人士谈经济与楼市",
+    "sourceName": "新华社",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "预期。",
+    "symbols": ""
+  },
+  {
+    "id": 220,
+    "eventDate": "2016-06-01",
+    "category": "company",
+    "title": "万科重组方案进展披露",
+    "sourceName": "公司公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "000002"
+  },
+  {
+    "id": 221,
+    "eventDate": "2016-07-01",
+    "category": "company",
+    "title": "欣泰电气欺诈发行退市",
+    "sourceName": "深圳证券交易所",
+    "sourceUrl": "https://www.szse.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "300372"
+  },
+  {
+    "id": 222,
+    "eventDate": "2016-08-16",
+    "category": "policy",
+    "title": "证监会与香港证监会原则批准深港通",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/csrc/c100028/c1001688/content.shtml",
+    "sourceNote": "联合公告落款二〇一六年八月十六日。",
+    "symbols": ""
+  },
+  {
+    "id": 223,
+    "eventDate": "2016-09-01",
+    "category": "policy",
+    "title": "深港通细则接近落地",
+    "sourceName": "深圳证券交易所",
+    "sourceUrl": "https://www.szse.cn/",
+    "sourceNote": "开通前。",
+    "symbols": ""
+  },
+  {
+    "id": 224,
+    "eventDate": "2016-09-30",
+    "category": "industry",
+    "title": "多地收紧楼市限购限贷",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "930调控。",
+    "symbols": ""
+  },
+  {
+    "id": 225,
+    "eventDate": "2016-10-01",
+    "category": "industry",
+    "title": "房价快速上涨后调控加码",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 226,
+    "eventDate": "2016-11-01",
+    "category": "policy",
+    "title": "深港通相关业务规则落地",
+    "sourceName": "深圳证券交易所",
+    "sourceUrl": "https://www.szse.cn/",
+    "sourceNote": "开通前规则发布。",
+    "symbols": ""
+  },
+  {
+    "id": 227,
+    "eventDate": "2016-12-01",
+    "category": "company",
+    "title": "徐翔相关案件进展影响部分公司",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": ""
+  },
+  {
+    "id": 228,
+    "eventDate": "2016-12-05",
+    "category": "policy",
+    "title": "深港通开通",
+    "sourceName": "中国证券报·中证网",
+    "sourceUrl": "https://www.cs.com.cn/zt/30year/dsj/",
+    "sourceNote": "《A股市场30年大事记》。开通日晚于2016年8月16日的联合公告。",
+    "symbols": ""
+  },
+  {
+    "id": 229,
+    "eventDate": "2016-12-29",
+    "category": "industry",
+    "title": "调整新能源汽车推广应用财政补贴政策",
+    "sourceName": "财政部",
+    "sourceUrl": "https://www.mof.gov.cn/",
+    "sourceNote": "补贴调整。",
+    "symbols": ""
+  },
+  {
+    "id": 230,
+    "eventDate": "2017-01-01",
+    "category": "company",
+    "title": "中国平安率先披露开门红",
+    "sourceName": "公司公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "601318"
+  },
+  {
+    "id": 231,
+    "eventDate": "2017-01-01",
+    "category": "industry",
+    "title": "煤炭钢铁去产能深入推进",
+    "sourceName": "国家发展改革委",
+    "sourceUrl": "https://www.ndrc.gov.cn/",
+    "sourceNote": "去产能深化。",
+    "symbols": ""
+  },
+  {
+    "id": 232,
+    "eventDate": "2017-01-01",
+    "category": "industry",
+    "title": "金融去杠杆推进",
+    "sourceName": "中国人民银行",
+    "sourceUrl": "https://www.pbc.gov.cn/",
+    "sourceNote": "去杠杆。",
+    "symbols": ""
+  },
+  {
+    "id": 233,
+    "eventDate": "2017-01-01",
+    "category": "market",
+    "title": "2017年蓝筹行情主导",
+    "sourceName": "中国证券报专栏",
+    "sourceUrl": "https://www.cs.com.cn/zt/30year/dsj/",
+    "sourceNote": "综述。",
+    "symbols": ""
+  },
+  {
+    "id": 234,
+    "eventDate": "2017-02-01",
+    "category": "policy",
+    "title": "保险资金举牌与万能险监管加强",
+    "sourceName": "原保监会/中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "政策节点。",
+    "symbols": ""
+  },
+  {
+    "id": 235,
+    "eventDate": "2017-03-01",
+    "category": "company",
+    "title": "雄安新区概念股波动",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": ""
+  },
+  {
+    "id": 236,
+    "eventDate": "2017-03-01",
+    "category": "policy",
+    "title": "两会金融监管讨论",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "两会。",
+    "symbols": ""
+  },
+  {
+    "id": 237,
+    "eventDate": "2017-03-17",
+    "category": "industry",
+    "title": "北京等城市进一步升级楼市调控",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "317调控。",
+    "symbols": ""
+  },
+  {
+    "id": 238,
+    "eventDate": "2017-04-01",
+    "category": "industry",
+    "title": "雄安新区设立",
+    "sourceName": "新华社",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 239,
+    "eventDate": "2017-05-01",
+    "category": "industry",
+    "title": "金融监管协调加强",
+    "sourceName": "中国人民银行",
+    "sourceUrl": "https://www.pbc.gov.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 240,
+    "eventDate": "2017-05-01",
+    "category": "policy",
+    "title": "证监会强化上市公司再融资监管",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "再融资新规节点。",
+    "symbols": ""
+  },
+  {
+    "id": 241,
+    "eventDate": "2017-06-01",
+    "category": "company",
+    "title": "茅台批价与渠道改革受关注",
+    "sourceName": "公司公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "600519"
+  },
+  {
+    "id": 242,
+    "eventDate": "2017-06-21",
+    "category": "policy",
+    "title": "MSCI宣布将A股纳入新兴市场指数",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "宣布日2017-06。",
+    "symbols": ""
+  },
+  {
+    "id": 243,
+    "eventDate": "2017-07-01",
+    "category": "industry",
+    "title": "全国金融工作会议召开",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 244,
+    "eventDate": "2017-08-01",
+    "category": "company",
+    "title": "中国平安净利润高增",
+    "sourceName": "公司公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "601318"
+  },
+  {
+    "id": 245,
+    "eventDate": "2017-08-01",
+    "category": "market",
+    "title": "蓝筹行情延续",
+    "sourceName": "中国证券报专栏",
+    "sourceUrl": "https://www.cs.com.cn/zt/30year/dsj/",
+    "sourceNote": "行情。",
+    "symbols": ""
+  },
+  {
+    "id": 246,
+    "eventDate": "2017-11-01",
+    "category": "company",
+    "title": "中石油中石化混改与管道改革讨论",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "601857,600028"
+  },
+  {
+    "id": 247,
+    "eventDate": "2017-11-01",
+    "category": "industry",
+    "title": "资管新规征求意见",
+    "sourceName": "中国人民银行",
+    "sourceUrl": "https://www.pbc.gov.cn/",
+    "sourceNote": "资管新规征求意见。",
+    "symbols": ""
+  },
+  {
+    "id": 248,
+    "eventDate": "2017-11-01",
+    "category": "policy",
+    "title": "再融资与减持规则继续完善",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "过程性记录。",
+    "symbols": ""
+  },
+  {
+    "id": 249,
+    "eventDate": "2018-01-01",
+    "category": "company",
+    "title": "中国平安等保险股价波动加大",
+    "sourceName": "公司公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "601318"
+  },
+  {
+    "id": 250,
+    "eventDate": "2018-01-01",
+    "category": "industry",
+    "title": "原油价格波动影响石化链",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 251,
+    "eventDate": "2018-01-01",
+    "category": "market",
+    "title": "2018年市场整体回调",
+    "sourceName": "中国证券报专栏",
+    "sourceUrl": "https://www.cs.com.cn/zt/30year/dsj/",
+    "sourceNote": "综述。",
+    "symbols": ""
+  },
+  {
+    "id": 252,
+    "eventDate": "2018-02-01",
+    "category": "company",
+    "title": "中兴通讯公告美国出口限制影响",
+    "sourceName": "公司公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "000063"
+  },
+  {
+    "id": 253,
+    "eventDate": "2018-02-01",
+    "category": "market",
+    "title": "市场波动加大",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "过程性记录。",
+    "symbols": ""
+  },
+  {
+    "id": 254,
+    "eventDate": "2018-02-01",
+    "category": "policy",
+    "title": "股票质押式回购风险管控加强",
+    "sourceName": "上海证券交易所",
+    "sourceUrl": "https://www.sse.com.cn/",
+    "sourceNote": "政策节点。",
+    "symbols": ""
+  },
+  {
+    "id": 255,
+    "eventDate": "2018-02-13",
+    "category": "industry",
+    "title": "新能源汽车补贴进一步退坡",
+    "sourceName": "财政部",
+    "sourceUrl": "https://www.mof.gov.cn/",
+    "sourceNote": "2018退坡。",
+    "symbols": ""
+  },
+  {
+    "id": 256,
+    "eventDate": "2018-03-01",
+    "category": "industry",
+    "title": "养老目标基金推出",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 257,
+    "eventDate": "2018-03-01",
+    "category": "policy",
+    "title": "证监会发布上市公司股份回购规则完善意见",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "规则完善节点。",
+    "symbols": ""
+  },
+  {
+    "id": 258,
+    "eventDate": "2018-04-11",
+    "category": "policy",
+    "title": "央行决定下调部分金融机构存款准备金率",
+    "sourceName": "中国人民银行",
+    "sourceUrl": "https://www.pbc.gov.cn/",
+    "sourceNote": "公告日。",
+    "symbols": ""
+  },
+  {
+    "id": 259,
+    "eventDate": "2018-04-16",
+    "category": "industry",
+    "title": "美国商务部对中兴通讯采取出口限制",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "中兴事件。",
+    "symbols": "000063"
+  },
+  {
+    "id": 260,
+    "eventDate": "2018-04-27",
+    "category": "industry",
+    "title": "资管新规正式发布",
+    "sourceName": "中国人民银行",
+    "sourceUrl": "https://www.pbc.gov.cn/",
+    "sourceNote": "资管新规。",
+    "symbols": ""
+  },
+  {
+    "id": 261,
+    "eventDate": "2018-05-01",
+    "category": "company",
+    "title": "中兴通讯与美方达成协议恢复部分业务",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "000063"
+  },
+  {
+    "id": 262,
+    "eventDate": "2018-05-01",
+    "category": "industry",
+    "title": "资管新规过渡期影响房地产融资",
+    "sourceName": "中国人民银行",
+    "sourceUrl": "https://www.pbc.gov.cn/",
+    "sourceNote": "资管新规影响。",
+    "symbols": ""
+  },
+  {
+    "id": 263,
+    "eventDate": "2018-05-01",
+    "category": "policy",
+    "title": "资管新规过渡期安排明确",
+    "sourceName": "中国人民银行",
+    "sourceUrl": "https://www.pbc.gov.cn/",
+    "sourceNote": "整改。",
+    "symbols": ""
+  },
+  {
+    "id": 264,
+    "eventDate": "2018-06-01",
+    "category": "industry",
+    "title": "民营企业债券融资支持工具推出",
+    "sourceName": "中国人民银行",
+    "sourceUrl": "https://www.pbc.gov.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 265,
+    "eventDate": "2018-06-01",
+    "category": "policy",
+    "title": "A股正式纳入MSCI新兴市场指数",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "纳入实施节点。",
+    "symbols": ""
+  },
+  {
+    "id": 266,
+    "eventDate": "2018-07-01",
+    "category": "industry",
+    "title": "中美经贸摩擦升级影响科技与出口链",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "经贸摩擦。",
+    "symbols": ""
+  },
+  {
+    "id": 267,
+    "eventDate": "2018-07-15",
+    "category": "company",
+    "title": "药监局通报长春长生狂犬病疫苗生产造假",
+    "sourceName": "上海证券报，中证网转载",
+    "sourceUrl": "http://cs.com.cn/ssgs/gsxw/201807/t20180723_5845306.html",
+    "sourceNote": "稿件日期2018-07-23，正文写明通报日为7月15日。长生生物后来退市，不在当前沪深300样本的行情里，大事记仍保留这条。",
+    "symbols": "002680"
+  },
+  {
+    "id": 268,
+    "eventDate": "2018-07-15",
+    "category": "company",
+    "title": "药监局通报长春长生疫苗造假",
+    "sourceName": "国家药监局",
+    "sourceUrl": "https://www.nmpa.gov.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "002680"
+  },
+  {
+    "id": 269,
+    "eventDate": "2018-08-01",
+    "category": "company",
+    "title": "长生生物被立案调查",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "002680"
+  },
+  {
+    "id": 270,
+    "eventDate": "2018-09-01",
+    "category": "company",
+    "title": "拼多多等电商竞争加剧映射A股",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": ""
+  },
+  {
+    "id": 271,
+    "eventDate": "2018-09-01",
+    "category": "market",
+    "title": "市场情绪偏弱",
+    "sourceName": "中国证券报专栏",
+    "sourceUrl": "https://www.cs.com.cn/zt/30year/dsj/",
+    "sourceNote": "行情。",
+    "symbols": ""
+  },
+  {
+    "id": 272,
+    "eventDate": "2018-10-01",
+    "category": "company",
+    "title": "部分上市公司股权质押风险暴露",
+    "sourceName": "公司公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": ""
+  },
+  {
+    "id": 273,
+    "eventDate": "2018-10-01",
+    "category": "policy",
+    "title": "个税起征点提高及相关改革落地",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "改革实施节点。",
+    "symbols": ""
+  },
+  {
+    "id": 274,
+    "eventDate": "2018-10-19",
+    "category": "policy",
+    "title": "金融管理部门发声维护市场稳定",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "密集发声日附近。",
+    "symbols": ""
+  },
+  {
+    "id": 275,
+    "eventDate": "2018-11-01",
+    "category": "company",
+    "title": "宁德时代等动力电池企业资本运作加速",
+    "sourceName": "公司公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "300750"
+  },
+  {
+    "id": 276,
+    "eventDate": "2018-11-01",
+    "category": "policy",
+    "title": "民营企业座谈会召开",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "会议公开报道日。",
+    "symbols": ""
+  },
+  {
+    "id": 277,
+    "eventDate": "2018-11-05",
+    "category": "policy",
+    "title": "宣布在上交所设立科创板并试点注册制",
+    "sourceName": "新华社《瞭望》",
+    "sourceUrl": "https://www.news.cn/politics/leaders/2023-04/15/c_1129525613.htm",
+    "sourceNote": "这是2023年的回顾文章，写明宣布日期。科创板当时尚未开板。",
+    "symbols": ""
+  },
+  {
+    "id": 278,
+    "eventDate": "2018-11-15",
+    "category": "industry",
+    "title": "4+7城市药品集中采购中标结果公布",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "4+7集采。",
+    "symbols": ""
+  },
+  {
+    "id": 279,
+    "eventDate": "2018-11-16",
+    "category": "policy",
+    "title": "沪深交易所发布重大违法强制退市实施办法",
+    "sourceName": "深圳证券交易所",
+    "sourceUrl": "https://www.szse.cn/",
+    "sourceNote": "办法发布日附近。",
+    "symbols": ""
+  },
+  {
+    "id": 280,
+    "eventDate": "2018-12-01",
+    "category": "industry",
+    "title": "5G牌照预期升温",
+    "sourceName": "工业和信息化部",
+    "sourceUrl": "https://www.miit.gov.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 281,
+    "eventDate": "2019-01-01",
+    "category": "company",
+    "title": "科创板受理企业披露",
+    "sourceName": "上海证券交易所",
+    "sourceUrl": "https://www.sse.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": ""
+  },
+  {
+    "id": 282,
+    "eventDate": "2019-01-01",
+    "category": "industry",
+    "title": "互联网平台竞争加剧",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "行业背景。",
+    "symbols": ""
+  },
+  {
+    "id": 283,
+    "eventDate": "2019-01-01",
+    "category": "industry",
+    "title": "科创板预期带动硬科技估值",
+    "sourceName": "上海证券交易所",
+    "sourceUrl": "https://www.sse.com.cn/",
+    "sourceNote": "主题。",
+    "symbols": ""
+  },
+  {
+    "id": 284,
+    "eventDate": "2019-01-01",
+    "category": "market",
+    "title": "2019年市场从低位回升",
+    "sourceName": "中国证券报专栏",
+    "sourceUrl": "https://www.cs.com.cn/zt/30year/dsj/",
+    "sourceNote": "综述。",
+    "symbols": ""
+  },
+  {
+    "id": 285,
+    "eventDate": "2019-01-01",
+    "category": "policy",
+    "title": "证监会推出“深化资本市场改革”安排",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "政策节点。",
+    "symbols": ""
+  },
+  {
+    "id": 286,
+    "eventDate": "2019-01-23",
+    "category": "policy",
+    "title": "央行开展定向中期借贷便利操作",
+    "sourceName": "中国人民银行",
+    "sourceUrl": "https://www.pbc.gov.cn/",
+    "sourceNote": "操作公告日。",
+    "symbols": ""
+  },
+  {
+    "id": 287,
+    "eventDate": "2019-01-30",
+    "category": "policy",
+    "title": "证监会发布科创板相关规则征求意见成果并正式发布",
+    "sourceName": "上海证券交易所",
+    "sourceUrl": "https://www.sse.com.cn/",
+    "sourceNote": "规则发布节点。",
+    "symbols": ""
+  },
+  {
+    "id": 288,
+    "eventDate": "2019-02-01",
+    "category": "industry",
+    "title": "科创主题基金发行",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 289,
+    "eventDate": "2019-02-01",
+    "category": "market",
+    "title": "春季行情",
+    "sourceName": "中国证券报专栏",
+    "sourceUrl": "https://www.cs.com.cn/zt/30year/dsj/",
+    "sourceNote": "行情。",
+    "symbols": ""
+  },
+  {
+    "id": 290,
+    "eventDate": "2019-03-01",
+    "category": "company",
+    "title": "华为供应链相关公司受关注",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": ""
+  },
+  {
+    "id": 291,
+    "eventDate": "2019-03-01",
+    "category": "policy",
+    "title": "科创板两项主要制度规则施行",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "施行日。",
+    "symbols": ""
+  },
+  {
+    "id": 292,
+    "eventDate": "2019-03-18",
+    "category": "policy",
+    "title": "上交所开始受理科创板上市申请",
+    "sourceName": "上海证券交易所",
+    "sourceUrl": "https://www.sse.com.cn/",
+    "sourceNote": "受理启动日。",
+    "symbols": ""
+  },
+  {
+    "id": 293,
+    "eventDate": "2019-03-26",
+    "category": "industry",
+    "title": "2019年新能源汽车补贴标准下调",
+    "sourceName": "财政部",
+    "sourceUrl": "https://www.mof.gov.cn/",
+    "sourceNote": "2019退坡。",
+    "symbols": ""
+  },
+  {
+    "id": 294,
+    "eventDate": "2019-04-01",
+    "category": "company",
+    "title": "科创板申报企业名单扩容",
+    "sourceName": "上海证券交易所",
+    "sourceUrl": "https://www.sse.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": ""
+  },
+  {
+    "id": 295,
+    "eventDate": "2019-05-01",
+    "category": "industry",
+    "title": "科技领域出口管制升级",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "实体清单影响。",
+    "symbols": ""
+  },
+  {
+    "id": 296,
+    "eventDate": "2019-05-01",
+    "category": "policy",
+    "title": "科创板申报审核加速",
+    "sourceName": "上海证券交易所",
+    "sourceUrl": "https://www.sse.com.cn/",
+    "sourceNote": "审核。",
+    "symbols": ""
+  },
+  {
+    "id": 297,
+    "eventDate": "2019-06-01",
+    "category": "industry",
+    "title": "科创板开板带动硬科技融资",
+    "sourceName": "上海证券交易所",
+    "sourceUrl": "https://www.sse.com.cn/",
+    "sourceNote": "融资通道。",
+    "symbols": ""
+  },
+  {
+    "id": 298,
+    "eventDate": "2019-06-06",
+    "category": "industry",
+    "title": "工信部发放5G商用牌照",
+    "sourceName": "工业和信息化部",
+    "sourceUrl": "https://www.miit.gov.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 299,
+    "eventDate": "2019-06-13",
+    "category": "policy",
+    "title": "科创板开板",
+    "sourceName": "新华社《瞭望》",
+    "sourceUrl": "https://www.news.cn/politics/leaders/2023-04/15/c_1129525613.htm",
+    "sourceNote": "与设立科创板同一篇新华社回顾。",
+    "symbols": ""
+  },
+  {
+    "id": 300,
+    "eventDate": "2019-07-22",
+    "category": "company",
+    "title": "首批科创板公司上市",
+    "sourceName": "上海证券交易所",
+    "sourceUrl": "https://www.sse.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": ""
+  },
+  {
+    "id": 301,
+    "eventDate": "2019-07-22",
+    "category": "policy",
+    "title": "科创板开市",
+    "sourceName": "新华社",
+    "sourceUrl": "http://www.news.cn/finance/20240722/701b18727ee041709a940925b1d21a2d/c.html",
+    "sourceNote": "中国证券报稿，新华网2024-07-22转载，开篇写明2019年7月22日开市。",
+    "symbols": ""
+  },
+  {
+    "id": 302,
+    "eventDate": "2019-08-01",
+    "category": "industry",
+    "title": "LPR改革",
+    "sourceName": "中国人民银行",
+    "sourceUrl": "https://www.pbc.gov.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 303,
+    "eventDate": "2019-08-01",
+    "category": "policy",
+    "title": "证监会推进资本市场改革开放",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "改革。",
+    "symbols": ""
+  },
+  {
+    "id": 304,
+    "eventDate": "2019-09-01",
+    "category": "company",
+    "title": "贵州茅台系列产品价格波动",
+    "sourceName": "公司公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "600519"
+  },
+  {
+    "id": 305,
+    "eventDate": "2019-09-01",
+    "category": "industry",
+    "title": "药品集中采购扩围",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "集采扩围。",
+    "symbols": ""
+  },
+  {
+    "id": 306,
+    "eventDate": "2019-09-01",
+    "category": "policy",
+    "title": "证监会全面深化资本市场改革工作座谈会召开",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "座谈会公开报道。",
+    "symbols": ""
+  },
+  {
+    "id": 307,
+    "eventDate": "2019-10-01",
+    "category": "policy",
+    "title": "修订后的证券法进入立法收官阶段",
+    "sourceName": "中国人大网/中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "过程性记录。",
+    "symbols": ""
+  },
+  {
+    "id": 308,
+    "eventDate": "2019-11-01",
+    "category": "company",
+    "title": "贵州茅台提价与拆股讨论",
+    "sourceName": "公司公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "600519"
+  },
+  {
+    "id": 309,
+    "eventDate": "2019-12-28",
+    "category": "policy",
+    "title": "新证券法表决通过",
+    "sourceName": "中国人大网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "通过日2019-12-28。",
+    "symbols": ""
+  },
+  {
+    "id": 310,
+    "eventDate": "2020-01-01",
+    "category": "company",
+    "title": "口罩与医疗器械公司产能扩张",
+    "sourceName": "公司公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": ""
+  },
+  {
+    "id": 311,
+    "eventDate": "2020-01-01",
+    "category": "industry",
+    "title": "第二批国家药品集采落地",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "第二批集采。",
+    "symbols": ""
+  },
+  {
+    "id": 312,
+    "eventDate": "2020-01-01",
+    "category": "market",
+    "title": "年初市场波动后快速恢复",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "过程性记录。",
+    "symbols": ""
+  },
+  {
+    "id": 313,
+    "eventDate": "2020-02-01",
+    "category": "industry",
+    "title": "疫情冲击线下消费与交运",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "疫情冲击。",
+    "symbols": ""
+  },
+  {
+    "id": 314,
+    "eventDate": "2020-02-03",
+    "category": "company",
+    "title": "口罩机与测温设备公司涨停潮",
+    "sourceName": "行情与公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": ""
+  },
+  {
+    "id": 315,
+    "eventDate": "2020-02-03",
+    "category": "market",
+    "title": "春节后首个交易日主要指数大幅低开",
+    "sourceName": "中国证券报专栏",
+    "sourceUrl": "https://www.cs.com.cn/zt/30year/dsj/",
+    "sourceNote": "交易日行情。",
+    "symbols": ""
+  },
+  {
+    "id": 316,
+    "eventDate": "2020-03-01",
+    "category": "industry",
+    "title": "防疫物资与居家场景需求上升",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "结构机会。",
+    "symbols": ""
+  },
+  {
+    "id": 317,
+    "eventDate": "2020-03-01",
+    "category": "market",
+    "title": "海外疫情冲击加剧全球市场波动",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "过程性记录。",
+    "symbols": ""
+  },
+  {
+    "id": 318,
+    "eventDate": "2020-03-01",
+    "category": "policy",
+    "title": "新证券法施行",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "施行日2020-03-01。",
+    "symbols": ""
+  },
+  {
+    "id": 319,
+    "eventDate": "2020-04-01",
+    "category": "industry",
+    "title": "原油价格异常波动",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 320,
+    "eventDate": "2020-04-01",
+    "category": "policy",
+    "title": "再贷款再贴现等货币支持工具加力",
+    "sourceName": "中国人民银行",
+    "sourceUrl": "https://www.pbc.gov.cn/",
+    "sourceNote": "货币支持。",
+    "symbols": ""
+  },
+  {
+    "id": 321,
+    "eventDate": "2020-04-02",
+    "category": "company",
+    "title": "瑞幸咖啡承认财务造假",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": ""
+  },
+  {
+    "id": 322,
+    "eventDate": "2020-04-02",
+    "category": "industry",
+    "title": "瑞幸咖啡承认财务造假",
+    "sourceName": "深圳证券交易所法律部文章",
+    "sourceUrl": "http://docs.static.szse.cn/www/aboutus/research/secuities/daily/W020200527397231165342.pdf",
+    "sourceNote": "《从瑞幸事件看新证券法下强化财务造假监管》写明公告日为2020年4月2日，并写虚增收入约22亿元人民币的公司自述。",
+    "symbols": ""
+  },
+  {
+    "id": 323,
+    "eventDate": "2020-04-23",
+    "category": "industry",
+    "title": "新能源汽车补贴延长至2022年底",
+    "sourceName": "财政部",
+    "sourceUrl": "https://www.mof.gov.cn/",
+    "sourceNote": "延期退坡。",
+    "symbols": ""
+  },
+  {
+    "id": 324,
+    "eventDate": "2020-04-27",
+    "category": "policy",
+    "title": "深改委通过创业板改革并试点注册制方案",
+    "sourceName": "新华社《瞭望》",
+    "sourceUrl": "https://www.news.cn/politics/leaders/2023-04/15/c_1129525613.htm",
+    "sourceNote": "回顾文章写明审议通过的日期，并写明当年8月24日正式落地。",
+    "symbols": ""
+  },
+  {
+    "id": 325,
+    "eventDate": "2020-05-01",
+    "category": "industry",
+    "title": "“两新一重”建设推进",
+    "sourceName": "国家发展改革委",
+    "sourceUrl": "https://www.ndrc.gov.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 326,
+    "eventDate": "2020-06-01",
+    "category": "company",
+    "title": "芯片设计公司科创板上市潮",
+    "sourceName": "上海证券交易所",
+    "sourceUrl": "https://www.sse.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": ""
+  },
+  {
+    "id": 327,
+    "eventDate": "2020-06-01",
+    "category": "industry",
+    "title": "公募基金发行高潮",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 328,
+    "eventDate": "2020-06-12",
+    "category": "policy",
+    "title": "创业板改革并试点注册制相关制度发布",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "规则发布日附近。",
+    "symbols": ""
+  },
+  {
+    "id": 329,
+    "eventDate": "2020-06-19",
+    "category": "policy",
+    "title": "上交所说明科创50将于7月23日发布实时行情",
+    "sourceName": "上海证券交易所",
+    "sourceUrl": "https://www.sse.com.cn/aboutus/mediacenter/hotandd/c/c_20200619_5130648.shtml",
+    "sourceNote": "答记者问日期2020-06-19。",
+    "symbols": ""
+  },
+  {
+    "id": 330,
+    "eventDate": "2020-07-01",
+    "category": "company",
+    "title": "白酒与消费龙头创新高",
+    "sourceName": "行情与公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "600519,000858"
+  },
+  {
+    "id": 331,
+    "eventDate": "2020-07-01",
+    "category": "industry",
+    "title": "第三批国家药品集采推进",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "第三批集采。",
+    "symbols": ""
+  },
+  {
+    "id": 332,
+    "eventDate": "2020-07-01",
+    "category": "policy",
+    "title": "创业板改革规则过渡安排明确",
+    "sourceName": "深圳证券交易所",
+    "sourceUrl": "https://www.szse.cn/",
+    "sourceNote": "政策节点。",
+    "symbols": ""
+  },
+  {
+    "id": 333,
+    "eventDate": "2020-07-23",
+    "category": "market",
+    "title": "科创50开始发布实时行情",
+    "sourceName": "上海证券报，中证网",
+    "sourceUrl": "http://cs.com.cn/kcb2020/202007/t20200723_6079197.html",
+    "sourceNote": "稿件写明7月22日盘后发布指数，7月23日发布实时行情。本库从7月23日起才显示该指数，避免把回补点位提前拿出来。",
+    "symbols": ""
+  },
+  {
+    "id": 334,
+    "eventDate": "2020-08-01",
+    "category": "industry",
+    "title": "半导体设备与材料国产化加速",
+    "sourceName": "工业和信息化部",
+    "sourceUrl": "https://www.miit.gov.cn/",
+    "sourceNote": "国产替代。",
+    "symbols": ""
+  },
+  {
+    "id": 335,
+    "eventDate": "2020-08-20",
+    "category": "industry",
+    "title": "重点房地产企业资金监测和融资管理规则实施",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "三道红线公开报道。",
+    "symbols": ""
+  },
+  {
+    "id": 336,
+    "eventDate": "2020-08-24",
+    "category": "policy",
+    "title": "创业板改革并试点注册制落地",
+    "sourceName": "新华社《瞭望》",
+    "sourceUrl": "https://www.news.cn/politics/leaders/2023-04/15/c_1129525613.htm",
+    "sourceNote": "与4月27日方案通过同一篇回顾，两件事分开记。",
+    "symbols": ""
+  },
+  {
+    "id": 337,
+    "eventDate": "2020-09-01",
+    "category": "market",
+    "title": "市场结构分化",
+    "sourceName": "中国证券报专栏",
+    "sourceUrl": "https://www.cs.com.cn/zt/30year/dsj/",
+    "sourceNote": "行情。",
+    "symbols": ""
+  },
+  {
+    "id": 338,
+    "eventDate": "2020-09-22",
+    "category": "industry",
+    "title": "提出碳达峰碳中和目标",
+    "sourceName": "新华社",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "双碳目标提出。",
+    "symbols": ""
+  },
+  {
+    "id": 339,
+    "eventDate": "2020-10-01",
+    "category": "policy",
+    "title": "创业板股票涨跌幅限制调整为20%",
+    "sourceName": "深圳证券交易所",
+    "sourceUrl": "https://www.szse.cn/",
+    "sourceNote": "与改革同步实施。",
+    "symbols": ""
+  },
+  {
+    "id": 340,
+    "eventDate": "2020-11-01",
+    "category": "industry",
+    "title": "高值医用耗材集采启动",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "耗材集采。",
+    "symbols": ""
+  },
+  {
+    "id": 341,
+    "eventDate": "2020-11-03",
+    "category": "company",
+    "title": "上交所暂缓蚂蚁集团上市",
+    "sourceName": "上海证券交易所",
+    "sourceUrl": "https://www.sse.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": ""
+  },
+  {
+    "id": 342,
+    "eventDate": "2020-11-03",
+    "category": "company",
+    "title": "上交所暂缓蚂蚁集团科创板上市",
+    "sourceName": "南方都市报",
+    "sourceUrl": "https://m.mp.oeeee.com/a/BAAFRD000020201104377264.html",
+    "sourceNote": "报道日期2020-11-04，写明决定在11月3日晚作出。蚂蚁集团没有上市，故无A股代码。",
+    "symbols": ""
+  },
+  {
+    "id": 343,
+    "eventDate": "2020-11-10",
+    "category": "industry",
+    "title": "市场监管总局就平台经济反垄断指南征求意见",
+    "sourceName": "市场监管总局",
+    "sourceUrl": "https://www.samr.gov.cn/",
+    "sourceNote": "反垄断指南征求意见。",
+    "symbols": ""
+  },
+  {
+    "id": 344,
+    "eventDate": "2020-12-01",
+    "category": "company",
+    "title": "芯原股份等半导体公司上市",
+    "sourceName": "上海证券交易所",
+    "sourceUrl": "https://www.sse.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": ""
+  },
+  {
+    "id": 345,
+    "eventDate": "2020-12-01",
+    "category": "industry",
+    "title": "光伏风电装机高增",
+    "sourceName": "国家能源局",
+    "sourceUrl": "https://www.nea.gov.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 346,
+    "eventDate": "2021-01-01",
+    "category": "company",
+    "title": "宁德时代市值快速上升",
+    "sourceName": "公司公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "300750"
+  },
+  {
+    "id": 347,
+    "eventDate": "2021-01-01",
+    "category": "industry",
+    "title": "医保目录调整与谈判持续",
+    "sourceName": "国家医保局/中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "医保谈判。",
+    "symbols": ""
+  },
+  {
+    "id": 348,
+    "eventDate": "2021-01-01",
+    "category": "industry",
+    "title": "煤炭电力供应紧张",
+    "sourceName": "国家发展改革委",
+    "sourceUrl": "https://www.ndrc.gov.cn/",
+    "sourceNote": "能源保供。",
+    "symbols": ""
+  },
+  {
+    "id": 349,
+    "eventDate": "2021-01-01",
+    "category": "industry",
+    "title": "银行业房地产贷款集中度管理实施",
+    "sourceName": "中国人民银行",
+    "sourceUrl": "https://www.pbc.gov.cn/",
+    "sourceNote": "集中度管理。",
+    "symbols": ""
+  },
+  {
+    "id": 350,
+    "eventDate": "2021-01-01",
+    "category": "market",
+    "title": "2021年市场结构分化",
+    "sourceName": "中国证券报专栏",
+    "sourceUrl": "https://www.cs.com.cn/zt/30year/dsj/",
+    "sourceNote": "综述。",
+    "symbols": ""
+  },
+  {
+    "id": 351,
+    "eventDate": "2021-01-01",
+    "category": "policy",
+    "title": "退市制度改革落地",
+    "sourceName": "上海证券交易所",
+    "sourceUrl": "https://www.sse.com.cn/",
+    "sourceNote": "政策节点。",
+    "symbols": ""
+  },
+  {
+    "id": 352,
+    "eventDate": "2021-02-01",
+    "category": "company",
+    "title": "部分高估值抱团股回调",
+    "sourceName": "行情与公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": ""
+  },
+  {
+    "id": 353,
+    "eventDate": "2021-02-01",
+    "category": "industry",
+    "title": "大宗商品价格上涨",
+    "sourceName": "国家发展改革委",
+    "sourceUrl": "https://www.ndrc.gov.cn/",
+    "sourceNote": "大宗上涨。",
+    "symbols": ""
+  },
+  {
+    "id": 354,
+    "eventDate": "2021-02-01",
+    "category": "industry",
+    "title": "新能源汽车积分管理办法调整",
+    "sourceName": "工业和信息化部",
+    "sourceUrl": "https://www.miit.gov.cn/",
+    "sourceNote": "双积分。",
+    "symbols": ""
+  },
+  {
+    "id": 355,
+    "eventDate": "2021-02-01",
+    "category": "policy",
+    "title": "证监会加强对异常交易与概念炒作监管",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "过程性记录。",
+    "symbols": ""
+  },
+  {
+    "id": 356,
+    "eventDate": "2021-02-07",
+    "category": "industry",
+    "title": "平台经济领域反垄断指南发布",
+    "sourceName": "市场监管总局",
+    "sourceUrl": "https://www.samr.gov.cn/",
+    "sourceNote": "指南发布。",
+    "symbols": ""
+  },
+  {
+    "id": 357,
+    "eventDate": "2021-02-18",
+    "category": "company",
+    "title": "部分机构重仓股大幅回调",
+    "sourceName": "行情与公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "600519,000333"
+  },
+  {
+    "id": 358,
+    "eventDate": "2021-03-01",
+    "category": "industry",
+    "title": "碳达峰碳中和写入政府工作",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 359,
+    "eventDate": "2021-03-01",
+    "category": "policy",
+    "title": "政府工作报告部署碳达峰碳中和",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "两会。",
+    "symbols": ""
+  },
+  {
+    "id": 360,
+    "eventDate": "2021-04-01",
+    "category": "industry",
+    "title": "大宗商品涨价向中下游传导",
+    "sourceName": "国家发展改革委",
+    "sourceUrl": "https://www.ndrc.gov.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 361,
+    "eventDate": "2021-04-10",
+    "category": "company",
+    "title": "市场监管总局对阿里巴巴作出行政处罚",
+    "sourceName": "证券时报转载市场监管总局",
+    "sourceUrl": "https://news.stcn.com/sd/202104/t20210410_3023600.html",
+    "sourceNote": "转载页日期2021-04-10。决定书正文确认了滥用市场支配地位的认定；罚款金额以决定书原文为准，本条不另写数字。",
+    "symbols": ""
+  },
+  {
+    "id": 362,
+    "eventDate": "2021-04-10",
+    "category": "company",
+    "title": "阿里巴巴被处罚",
+    "sourceName": "市场监管总局",
+    "sourceUrl": "https://www.samr.gov.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": ""
+  },
+  {
+    "id": 363,
+    "eventDate": "2021-04-10",
+    "category": "industry",
+    "title": "阿里巴巴“二选一”垄断行为被处罚",
+    "sourceName": "市场监管总局",
+    "sourceUrl": "https://www.samr.gov.cn/",
+    "sourceNote": "与公司事件交叉，行业影响显著。",
+    "symbols": ""
+  },
+  {
+    "id": 364,
+    "eventDate": "2021-05-01",
+    "category": "company",
+    "title": "煤炭公司业绩预告高增",
+    "sourceName": "公司公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "601088,601225"
+  },
+  {
+    "id": 365,
+    "eventDate": "2021-05-01",
+    "category": "industry",
+    "title": "大宗商品保供稳价",
+    "sourceName": "国家发展改革委",
+    "sourceUrl": "https://www.ndrc.gov.cn/",
+    "sourceNote": "稳价。",
+    "symbols": ""
+  },
+  {
+    "id": 366,
+    "eventDate": "2021-05-01",
+    "category": "industry",
+    "title": "钢铁煤炭价格快速上涨后回落",
+    "sourceName": "国家发展改革委",
+    "sourceUrl": "https://www.ndrc.gov.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 367,
+    "eventDate": "2021-06-01",
+    "category": "industry",
+    "title": "第四批第五批药品集采接续推进",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "集采常态化。",
+    "symbols": ""
+  },
+  {
+    "id": 368,
+    "eventDate": "2021-06-01",
+    "category": "market",
+    "title": "高估值板块回调",
+    "sourceName": "中国证券报专栏",
+    "sourceUrl": "https://www.cs.com.cn/zt/30year/dsj/",
+    "sourceNote": "行情。",
+    "symbols": ""
+  },
+  {
+    "id": 369,
+    "eventDate": "2021-07-01",
+    "category": "company",
+    "title": "教育公司业务转型公告增多",
+    "sourceName": "公司公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": ""
+  },
+  {
+    "id": 370,
+    "eventDate": "2021-07-01",
+    "category": "company",
+    "title": "教育培训上市公司业务收缩",
+    "sourceName": "公司公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": ""
+  },
+  {
+    "id": 371,
+    "eventDate": "2021-07-01",
+    "category": "industry",
+    "title": "部分大型房企债务压力显现",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "过程性记录。",
+    "symbols": ""
+  },
+  {
+    "id": 372,
+    "eventDate": "2021-07-06",
+    "category": "market",
+    "title": "部分行业快速回调",
+    "sourceName": "中国证券报专栏",
+    "sourceUrl": "https://www.cs.com.cn/zt/30year/dsj/",
+    "sourceNote": "过程性记录。",
+    "symbols": ""
+  },
+  {
+    "id": 373,
+    "eventDate": "2021-07-10",
+    "category": "industry",
+    "title": "滴滴赴美上市后网络安全审查启动",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "网安审查。",
+    "symbols": ""
+  },
+  {
+    "id": 374,
+    "eventDate": "2021-07-16",
+    "category": "industry",
+    "title": "全国碳排放权交易市场启动上线交易",
+    "sourceName": "新华社",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "碳市场开市。",
+    "symbols": ""
+  },
+  {
+    "id": 375,
+    "eventDate": "2021-07-24",
+    "category": "industry",
+    "title": "“双减”意见公布",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "双减。",
+    "symbols": ""
+  },
+  {
+    "id": 376,
+    "eventDate": "2021-07-24",
+    "category": "policy",
+    "title": "“双减”意见公布，学科类培训不得上市融资",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/zhengce/2021-07/24/content_5627132.htm",
+    "sourceNote": "页面时间2021-07-24 19:04，来源新华社。",
+    "symbols": ""
+  },
+  {
+    "id": 377,
+    "eventDate": "2021-08-01",
+    "category": "industry",
+    "title": "学科类培训机构资本运作受限落地",
+    "sourceName": "教育部",
+    "sourceUrl": "https://www.moe.gov.cn/",
+    "sourceNote": "双减落地。",
+    "symbols": ""
+  },
+  {
+    "id": 378,
+    "eventDate": "2021-08-01",
+    "category": "industry",
+    "title": "教育培训行业大幅收缩",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 379,
+    "eventDate": "2021-09-01",
+    "category": "company",
+    "title": "恒大等房企债务风险发酵",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": ""
+  },
+  {
+    "id": 380,
+    "eventDate": "2021-09-01",
+    "category": "industry",
+    "title": "互联网平台整改进入落实阶段",
+    "sourceName": "市场监管总局",
+    "sourceUrl": "https://www.samr.gov.cn/",
+    "sourceNote": "整改阶段。",
+    "symbols": ""
+  },
+  {
+    "id": 381,
+    "eventDate": "2021-09-01",
+    "category": "industry",
+    "title": "房地产金融审慎管理持续",
+    "sourceName": "中国人民银行",
+    "sourceUrl": "https://www.pbc.gov.cn/",
+    "sourceNote": "过程性记录。",
+    "symbols": ""
+  },
+  {
+    "id": 382,
+    "eventDate": "2021-09-02",
+    "category": "policy",
+    "title": "宣布设立北京证券交易所",
+    "sourceName": "新华社",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "宣布日2021-09-02。",
+    "symbols": ""
+  },
+  {
+    "id": 383,
+    "eventDate": "2021-09-03",
+    "category": "policy",
+    "title": "证监会就北交所基本制度安排征求意见",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "征求意见日附近。",
+    "symbols": ""
+  },
+  {
+    "id": 384,
+    "eventDate": "2021-10-01",
+    "category": "company",
+    "title": "恒大汽车等关联公司波动",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": ""
+  },
+  {
+    "id": 385,
+    "eventDate": "2021-10-01",
+    "category": "industry",
+    "title": "网络游戏新规与版号节奏变化",
+    "sourceName": "国家新闻出版署/中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "版号与防沉迷。",
+    "symbols": ""
+  },
+  {
+    "id": 386,
+    "eventDate": "2021-10-01",
+    "category": "industry",
+    "title": "能源保供与价格干预措施出台",
+    "sourceName": "国家发展改革委",
+    "sourceUrl": "https://www.ndrc.gov.cn/",
+    "sourceNote": "保供稳价。",
+    "symbols": ""
+  },
+  {
+    "id": 387,
+    "eventDate": "2021-11-12",
+    "category": "policy",
+    "title": "北交所宣布定于11月15日开市",
+    "sourceName": "https://www.news.cn/2021-11/12/c_1128059369.htm",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "新华社报道。",
+    "symbols": ""
+  },
+  {
+    "id": 388,
+    "eventDate": "2021-11-15",
+    "category": "policy",
+    "title": "北京证券交易所开市，并试点注册制",
+    "sourceName": "新华社《瞭望》",
+    "sourceUrl": "https://www.news.cn/politics/leaders/2023-04/15/c_1129525613.htm",
+    "sourceNote": "注册制回顾文章中的北交所一段。",
+    "symbols": ""
+  },
+  {
+    "id": 389,
+    "eventDate": "2021-12-01",
+    "category": "company",
+    "title": "部分房企债券违约",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": ""
+  },
+  {
+    "id": 390,
+    "eventDate": "2021-12-01",
+    "category": "industry",
+    "title": "房地产销售下行",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 391,
+    "eventDate": "2021-12-01",
+    "category": "policy",
+    "title": "中央经济工作会议定调",
+    "sourceName": "新华社",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "定调。",
+    "symbols": ""
+  },
+  {
+    "id": 392,
+    "eventDate": "2022-01-01",
+    "category": "company",
+    "title": "美团等平台业绩承压",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": ""
+  },
+  {
+    "id": 393,
+    "eventDate": "2022-01-01",
+    "category": "industry",
+    "title": "平台经济常态化监管",
+    "sourceName": "市场监管总局",
+    "sourceUrl": "https://www.samr.gov.cn/",
+    "sourceNote": "常态化。",
+    "symbols": ""
+  },
+  {
+    "id": 394,
+    "eventDate": "2022-01-01",
+    "category": "industry",
+    "title": "稳增长基建发力预期升温",
+    "sourceName": "国家发展改革委",
+    "sourceUrl": "https://www.ndrc.gov.cn/",
+    "sourceNote": "稳增长。",
+    "symbols": ""
+  },
+  {
+    "id": 395,
+    "eventDate": "2022-01-01",
+    "category": "industry",
+    "title": "集采与医保支付改革并行",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "支付改革。",
+    "symbols": ""
+  },
+  {
+    "id": 396,
+    "eventDate": "2022-01-01",
+    "category": "market",
+    "title": "2022年市场承压",
+    "sourceName": "中国证券报专栏",
+    "sourceUrl": "https://www.cs.com.cn/zt/30year/dsj/",
+    "sourceNote": "综述。",
+    "symbols": ""
+  },
+  {
+    "id": 397,
+    "eventDate": "2022-01-01",
+    "category": "policy",
+    "title": "股票发行注册制稳步推进",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "政策节点。",
+    "symbols": ""
+  },
+  {
+    "id": 398,
+    "eventDate": "2022-02-01",
+    "category": "industry",
+    "title": "地缘冲突推升能源与粮食价格波动",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "外部冲击。",
+    "symbols": ""
+  },
+  {
+    "id": 399,
+    "eventDate": "2022-03-01",
+    "category": "company",
+    "title": "部分中概股从美国退市风险讨论",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": ""
+  },
+  {
+    "id": 400,
+    "eventDate": "2022-03-01",
+    "category": "industry",
+    "title": "稳增长政策加码",
+    "sourceName": "国家发展改革委",
+    "sourceUrl": "https://www.ndrc.gov.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 401,
+    "eventDate": "2022-03-15",
+    "category": "company",
+    "title": "部分中概股与A股映射大跌",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": ""
+  },
+  {
+    "id": 402,
+    "eventDate": "2022-03-16",
+    "category": "policy",
+    "title": "国务院金融委开会研究当前形势",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "会议公开报道日。",
+    "symbols": ""
+  },
+  {
+    "id": 403,
+    "eventDate": "2022-04-01",
+    "category": "company",
+    "title": "吉林长春与上海等地车企停产",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "000625,600104"
+  },
+  {
+    "id": 404,
+    "eventDate": "2022-04-01",
+    "category": "industry",
+    "title": "疫情散发冲击供应链",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "供应链。",
+    "symbols": ""
+  },
+  {
+    "id": 405,
+    "eventDate": "2022-04-01",
+    "category": "policy",
+    "title": "证监会出台促进市场平稳运行措施",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "措施公开节点。",
+    "symbols": ""
+  },
+  {
+    "id": 406,
+    "eventDate": "2022-04-26",
+    "category": "company",
+    "title": "汽车产业链复工复产推进",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "600104,002594"
+  },
+  {
+    "id": 407,
+    "eventDate": "2022-04-26",
+    "category": "policy",
+    "title": "国务院常务会议部署促进消费等措施",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "会议公开报道。",
+    "symbols": ""
+  },
+  {
+    "id": 408,
+    "eventDate": "2022-05-01",
+    "category": "industry",
+    "title": "汽车购置税减免",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 409,
+    "eventDate": "2022-05-01",
+    "category": "policy",
+    "title": "稳经济一揽子措施推出",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "稳增长。",
+    "symbols": ""
+  },
+  {
+    "id": 410,
+    "eventDate": "2022-05-15",
+    "category": "industry",
+    "title": "央行银保监会下调首套房贷利率下限",
+    "sourceName": "中国人民银行",
+    "sourceUrl": "https://www.pbc.gov.cn/",
+    "sourceNote": "放松节点。",
+    "symbols": ""
+  },
+  {
+    "id": 411,
+    "eventDate": "2022-06-01",
+    "category": "company",
+    "title": "比亚迪新能源汽车销量高增",
+    "sourceName": "公司公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "002594"
+  },
+  {
+    "id": 412,
+    "eventDate": "2022-07-01",
+    "category": "industry",
+    "title": "高温影响水电出力",
+    "sourceName": "国家发展改革委",
+    "sourceUrl": "https://www.ndrc.gov.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 413,
+    "eventDate": "2022-08-01",
+    "category": "company",
+    "title": "光伏硅料价格高位",
+    "sourceName": "公司公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": ""
+  },
+  {
+    "id": 414,
+    "eventDate": "2022-08-01",
+    "category": "industry",
+    "title": "高温与来水偏枯影响电力供应",
+    "sourceName": "国家能源局",
+    "sourceUrl": "https://www.nea.gov.cn/",
+    "sourceNote": "电力紧张。",
+    "symbols": ""
+  },
+  {
+    "id": 415,
+    "eventDate": "2022-08-01",
+    "category": "market",
+    "title": "市场震荡偏弱",
+    "sourceName": "中国证券报专栏",
+    "sourceUrl": "https://www.cs.com.cn/zt/30year/dsj/",
+    "sourceNote": "行情。",
+    "symbols": ""
+  },
+  {
+    "id": 416,
+    "eventDate": "2022-09-26",
+    "category": "industry",
+    "title": "乘用车购置税部分减免延长讨论与落地",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "消费刺激。",
+    "symbols": ""
+  },
+  {
+    "id": 417,
+    "eventDate": "2022-10-01",
+    "category": "company",
+    "title": "部分光伏企业业绩分化",
+    "sourceName": "公司公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": ""
+  },
+  {
+    "id": 418,
+    "eventDate": "2022-10-01",
+    "category": "industry",
+    "title": "光伏产业链价格博弈",
+    "sourceName": "工业和信息化部",
+    "sourceUrl": "https://www.miit.gov.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 419,
+    "eventDate": "2022-11-01",
+    "category": "company",
+    "title": "防疫政策优化预期下航空股大涨",
+    "sourceName": "行情与公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "601111,600009"
+  },
+  {
+    "id": 420,
+    "eventDate": "2022-11-01",
+    "category": "policy",
+    "title": "防疫政策优化预期升温",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "预期交易节点。",
+    "symbols": ""
+  },
+  {
+    "id": 421,
+    "eventDate": "2022-11-11",
+    "category": "industry",
+    "title": "金融支持房地产市场平稳健康发展通知",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "金融十六条。",
+    "symbols": ""
+  },
+  {
+    "id": 422,
+    "eventDate": "2022-12-01",
+    "category": "industry",
+    "title": "中央经济工作会议提及支持平台经济",
+    "sourceName": "新华社",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "政策表述变化。",
+    "symbols": ""
+  },
+  {
+    "id": 423,
+    "eventDate": "2022-12-01",
+    "category": "market",
+    "title": "防疫政策优化后预期交易",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "行情。",
+    "symbols": ""
+  },
+  {
+    "id": 424,
+    "eventDate": "2022-12-01",
+    "category": "policy",
+    "title": "防疫政策进一步优化",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "政策公开节点。",
+    "symbols": ""
+  },
+  {
+    "id": 425,
+    "eventDate": "2022-12-31",
+    "category": "industry",
+    "title": "新能源汽车购置补贴到期退出",
+    "sourceName": "财政部",
+    "sourceUrl": "https://www.mof.gov.cn/",
+    "sourceNote": "补贴退出。",
+    "symbols": ""
+  },
+  {
+    "id": 426,
+    "eventDate": "2023-01-01",
+    "category": "company",
+    "title": "出行链上市公司客流回升",
+    "sourceName": "公司公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "601111,600009"
+  },
+  {
+    "id": 427,
+    "eventDate": "2023-01-01",
+    "category": "company",
+    "title": "旅游酒店公司客流恢复",
+    "sourceName": "公司公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": ""
+  },
+  {
+    "id": 428,
+    "eventDate": "2023-01-01",
+    "category": "industry",
+    "title": "医保谈判与集采进入常态化",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "常态化。",
+    "symbols": ""
+  },
+  {
+    "id": 429,
+    "eventDate": "2023-01-01",
+    "category": "industry",
+    "title": "疫情防控优化后出行链修复",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "修复行情。",
+    "symbols": ""
+  },
+  {
+    "id": 430,
+    "eventDate": "2023-01-01",
+    "category": "market",
+    "title": "年初修复行情",
+    "sourceName": "中国证券报专栏",
+    "sourceUrl": "https://www.cs.com.cn/zt/30year/dsj/",
+    "sourceNote": "综述。",
+    "symbols": ""
+  },
+  {
+    "id": 431,
+    "eventDate": "2023-01-05",
+    "category": "industry",
+    "title": "房企资产负债表优化支持举措推出",
+    "sourceName": "中国人民银行",
+    "sourceUrl": "https://www.pbc.gov.cn/",
+    "sourceNote": "资产负债表现优化。",
+    "symbols": ""
+  },
+  {
+    "id": 432,
+    "eventDate": "2023-02-01",
+    "category": "company",
+    "title": "ChatGPT主题映射A股软件股",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": ""
+  },
+  {
+    "id": 433,
+    "eventDate": "2023-02-01",
+    "category": "industry",
+    "title": "消费场景修复",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "修复。",
+    "symbols": ""
+  },
+  {
+    "id": 434,
+    "eventDate": "2023-02-01",
+    "category": "policy",
+    "title": "全面实行股票发行注册制改革启动在即",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "征求意见在正式发布前。",
+    "symbols": ""
+  },
+  {
+    "id": 435,
+    "eventDate": "2023-02-17",
+    "category": "policy",
+    "title": "全面实行股票发行注册制制度规则发布",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/csrc/c100028/c7123213/content.shtml",
+    "sourceNote": "证监会稿件日期2023-02-17。",
+    "symbols": ""
+  },
+  {
+    "id": 436,
+    "eventDate": "2023-03-01",
+    "category": "industry",
+    "title": "人工智能大模型进展",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 437,
+    "eventDate": "2023-03-01",
+    "category": "policy",
+    "title": "政府工作报告提及活跃资本市场",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "政策节点。",
+    "symbols": ""
+  },
+  {
+    "id": 438,
+    "eventDate": "2023-04-01",
+    "category": "company",
+    "title": "中特估主题升温",
+    "sourceName": "行情与公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "601398,601088"
+  },
+  {
+    "id": 439,
+    "eventDate": "2023-04-01",
+    "category": "company",
+    "title": "部分白酒公司批价波动",
+    "sourceName": "公司公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "600519,000858"
+  },
+  {
+    "id": 440,
+    "eventDate": "2023-04-10",
+    "category": "policy",
+    "title": "沪深主板注册制首批企业上市",
+    "sourceName": "新华社《瞭望》",
+    "sourceUrl": "https://www.news.cn/politics/leaders/2023-04/15/c_1129525613.htm",
+    "sourceNote": "与2月17日规则发布分开记。",
+    "symbols": ""
+  },
+  {
+    "id": 441,
+    "eventDate": "2023-05-01",
+    "category": "industry",
+    "title": "新能源汽车价格竞争加剧",
+    "sourceName": "工业和信息化部",
+    "sourceUrl": "https://www.miit.gov.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 442,
+    "eventDate": "2023-05-01",
+    "category": "market",
+    "title": "修复行情后转入震荡",
+    "sourceName": "中国证券报专栏",
+    "sourceUrl": "https://www.cs.com.cn/zt/30year/dsj/",
+    "sourceNote": "行情。",
+    "symbols": ""
+  },
+  {
+    "id": 443,
+    "eventDate": "2023-06-01",
+    "category": "industry",
+    "title": "人工智能主题升温",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "主题行情。",
+    "symbols": ""
+  },
+  {
+    "id": 444,
+    "eventDate": "2023-06-01",
+    "category": "industry",
+    "title": "新能源汽车车辆购置税减免延续",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "购置税减免延续。",
+    "symbols": ""
+  },
+  {
+    "id": 445,
+    "eventDate": "2023-07-01",
+    "category": "company",
+    "title": "游戏版号恢复常态化发放预期",
+    "sourceName": "国家新闻出版署/中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": ""
+  },
+  {
+    "id": 446,
+    "eventDate": "2023-07-01",
+    "category": "industry",
+    "title": "平台经济复苏与合规并重",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "过程性记录。",
+    "symbols": ""
+  },
+  {
+    "id": 447,
+    "eventDate": "2023-07-24",
+    "category": "policy",
+    "title": "中央政治局会议分析研究经济形势",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "会议公开报道日。",
+    "symbols": ""
+  },
+  {
+    "id": 448,
+    "eventDate": "2023-08-01",
+    "category": "company",
+    "title": "券商股随活跃资本市场预期上涨",
+    "sourceName": "行情与公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "600030"
+  },
+  {
+    "id": 449,
+    "eventDate": "2023-08-01",
+    "category": "industry",
+    "title": "活跃资本市场与房地产政策组合",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "政策组合。",
+    "symbols": ""
+  },
+  {
+    "id": 450,
+    "eventDate": "2023-08-27",
+    "category": "policy",
+    "title": "财政部税务总局宣布证券交易印花税减半征收",
+    "sourceName": "https://www.gov.cn/zhengce/zhengceku/202308/content_6900443.htm",
+    "sourceUrl": "https://www.mof.gov.cn/",
+    "sourceNote": "财政部 税务总局公告2023年第39号。",
+    "symbols": ""
+  },
+  {
+    "id": 451,
+    "eventDate": "2023-08-28",
+    "category": "market",
+    "title": "印花税减半首日市场高开",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "执行日行情。",
+    "symbols": ""
+  },
+  {
+    "id": 452,
+    "eventDate": "2023-09-01",
+    "category": "company",
+    "title": "华为新机带动产业链订单预期",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": ""
+  },
+  {
+    "id": 453,
+    "eventDate": "2023-09-01",
+    "category": "policy",
+    "title": "活跃资本市场措施继续落地",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "活跃资本市场。",
+    "symbols": ""
+  },
+  {
+    "id": 454,
+    "eventDate": "2023-10-01",
+    "category": "industry",
+    "title": "化债与地方融资讨论",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 455,
+    "eventDate": "2023-10-01",
+    "category": "policy",
+    "title": "活跃资本市场相关举措推进",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "过程性记录。",
+    "symbols": ""
+  },
+  {
+    "id": 456,
+    "eventDate": "2023-11-01",
+    "category": "company",
+    "title": "部分房企债务重组进展披露",
+    "sourceName": "公司公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": ""
+  },
+  {
+    "id": 457,
+    "eventDate": "2023-11-01",
+    "category": "industry",
+    "title": "化债政策推进",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 458,
+    "eventDate": "2024-01-01",
+    "category": "company",
+    "title": "部分上市公司加大回购",
+    "sourceName": "巨潮资讯",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": ""
+  },
+  {
+    "id": 459,
+    "eventDate": "2024-01-01",
+    "category": "company",
+    "title": "高股息央企继续受资金关注",
+    "sourceName": "行情与公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "601088,600028"
+  },
+  {
+    "id": 460,
+    "eventDate": "2024-01-01",
+    "category": "industry",
+    "title": "低空经济与设备更新政策推进",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "产业政策。",
+    "symbols": ""
+  },
+  {
+    "id": 461,
+    "eventDate": "2024-01-01",
+    "category": "industry",
+    "title": "医药反腐与集采政策并行",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "过程性记录。",
+    "symbols": ""
+  },
+  {
+    "id": 462,
+    "eventDate": "2024-01-01",
+    "category": "industry",
+    "title": "新能源汽车产销保持增长",
+    "sourceName": "工业和信息化部",
+    "sourceUrl": "https://www.miit.gov.cn/",
+    "sourceNote": "行业运行。",
+    "symbols": ""
+  },
+  {
+    "id": 463,
+    "eventDate": "2024-01-01",
+    "category": "market",
+    "title": "2024年初市场承压后出现快速反弹",
+    "sourceName": "中国证券报专栏",
+    "sourceUrl": "https://www.cs.com.cn/zt/30year/dsj/",
+    "sourceNote": "综述。",
+    "symbols": ""
+  },
+  {
+    "id": 464,
+    "eventDate": "2024-01-22",
+    "category": "policy",
+    "title": "证监会召开新闻发布会回应市场关切",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "发布会节点。",
+    "symbols": ""
+  },
+  {
+    "id": 465,
+    "eventDate": "2024-02-01",
+    "category": "company",
+    "title": "中央汇金等增持金融机构股票",
+    "sourceName": "公司公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "601398,601288,601939,601988"
+  },
+  {
+    "id": 466,
+    "eventDate": "2024-02-01",
+    "category": "industry",
+    "title": "人工智能与机器人主题反复活跃",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "主题。",
+    "symbols": ""
+  },
+  {
+    "id": 467,
+    "eventDate": "2024-02-01",
+    "category": "market",
+    "title": "市场快速调整后企稳",
+    "sourceName": "中国证券报专栏",
+    "sourceUrl": "https://www.cs.com.cn/zt/30year/dsj/",
+    "sourceNote": "行情。",
+    "symbols": ""
+  },
+  {
+    "id": 468,
+    "eventDate": "2024-02-01",
+    "category": "policy",
+    "title": "多家经营主体增持与回购",
+    "sourceName": "巨潮资讯",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "过程性记录。",
+    "symbols": ""
+  },
+  {
+    "id": 469,
+    "eventDate": "2024-02-06",
+    "category": "company",
+    "title": "市场调整中红利资产相对抗跌",
+    "sourceName": "行情与公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": ""
+  },
+  {
+    "id": 470,
+    "eventDate": "2024-03-01",
+    "category": "industry",
+    "title": "新质生产力相关部署",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "政策表述。",
+    "symbols": ""
+  },
+  {
+    "id": 471,
+    "eventDate": "2024-03-01",
+    "category": "policy",
+    "title": "政府工作报告强调强监管防风险",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "政策节点。",
+    "symbols": ""
+  },
+  {
+    "id": 472,
+    "eventDate": "2024-04-01",
+    "category": "company",
+    "title": "微盘股与壳公司承压",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": ""
+  },
+  {
+    "id": 473,
+    "eventDate": "2024-04-01",
+    "category": "company",
+    "title": "退市规则趋严后风险警示股承压",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": ""
+  },
+  {
+    "id": 474,
+    "eventDate": "2024-04-01",
+    "category": "industry",
+    "title": "新“国九条”影响资本运作与退市",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 475,
+    "eventDate": "2024-04-12",
+    "category": "policy",
+    "title": "国务院公开发布新“国九条”",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/zhengce/zhengceku/202404/content_6944878.htm",
+    "sourceNote": "页面标明成文日期2024年4月4日、发布日期2024年4月12日。本条记公开发布日。",
+    "symbols": ""
+  },
+  {
+    "id": 476,
+    "eventDate": "2024-04-12",
+    "category": "policy",
+    "title": "证监会等发布资本市场“1+N”政策文件",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "配套文件发布日。",
+    "symbols": ""
+  },
+  {
+    "id": 477,
+    "eventDate": "2024-05-01",
+    "category": "industry",
+    "title": "地产政策松绑扩面",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 478,
+    "eventDate": "2024-05-01",
+    "category": "policy",
+    "title": "退市与减持等配套规则继续落地",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "过程性记录。",
+    "symbols": ""
+  },
+  {
+    "id": 479,
+    "eventDate": "2024-05-17",
+    "category": "industry",
+    "title": "多项房地产支持政策同日推出",
+    "sourceName": "中国人民银行",
+    "sourceUrl": "https://www.pbc.gov.cn/",
+    "sourceNote": "517新政。",
+    "symbols": ""
+  },
+  {
+    "id": 480,
+    "eventDate": "2024-06-01",
+    "category": "industry",
+    "title": "以旧换新带动家电汽车",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 481,
+    "eventDate": "2024-06-01",
+    "category": "policy",
+    "title": "中长期资金入市意见推进",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "投资端。",
+    "symbols": ""
+  },
+  {
+    "id": 482,
+    "eventDate": "2024-07-01",
+    "category": "industry",
+    "title": "设备更新与以旧换新细则落地",
+    "sourceName": "国家发展改革委",
+    "sourceUrl": "https://www.ndrc.gov.cn/",
+    "sourceNote": "细则落地。",
+    "symbols": ""
+  },
+  {
+    "id": 483,
+    "eventDate": "2024-09-01",
+    "category": "industry",
+    "title": "金融与地产政策再度加力",
+    "sourceName": "中国人民银行",
+    "sourceUrl": "https://www.pbc.gov.cn/",
+    "sourceNote": "政策加力。",
+    "symbols": ""
+  },
+  {
+    "id": 484,
+    "eventDate": "2024-09-24",
+    "category": "company",
+    "title": "金融支持政策下券商保险银行齐涨",
+    "sourceName": "中国人民银行",
+    "sourceUrl": "https://www.pbc.gov.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "600030,601318,601398"
+  },
+  {
+    "id": 485,
+    "eventDate": "2024-09-24",
+    "category": "industry",
+    "title": "降低存量房贷利率等安排公布",
+    "sourceName": "中国人民银行",
+    "sourceUrl": "https://www.pbc.gov.cn/",
+    "sourceNote": "与金融支持政策同台。",
+    "symbols": ""
+  },
+  {
+    "id": 486,
+    "eventDate": "2024-09-24",
+    "category": "policy",
+    "title": "央行、金融监管总局、证监会同台说明金融支持政策",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/csrc/c106311/c7508374/content.shtml",
+    "sourceNote": "证监会转载国新办发布会，日期2024-09-24。具体工具的落地文件若晚于当天公布，不记在这一天。",
+    "symbols": ""
+  },
+  {
+    "id": 487,
+    "eventDate": "2024-09-26",
+    "category": "policy",
+    "title": "中央政治局会议部署经济工作，提及资本市场",
+    "sourceName": "中国政府网 / 新华社",
+    "sourceUrl": "https://www.gov.cn/yaowen/liebiao/202409/content_6976686.htm",
+    "sourceNote": "新华社北京9月26日电。页面时间2024-09-26 13:08。",
+    "symbols": ""
+  },
+  {
+    "id": 488,
+    "eventDate": "2024-09-30",
+    "category": "company",
+    "title": "券商保险银行成交额放大",
+    "sourceName": "行情与公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "600030,601318"
+  },
+  {
+    "id": 489,
+    "eventDate": "2024-09-30",
+    "category": "market",
+    "title": "政策组合拳后市场快速上涨",
+    "sourceName": "中国证券报专栏",
+    "sourceUrl": "https://www.cs.com.cn/zt/30year/dsj/",
+    "sourceNote": "行情记录。",
+    "symbols": ""
+  },
+  {
+    "id": 490,
+    "eventDate": "2024-10-01",
+    "category": "company",
+    "title": "上市公司回购增持再贷款落地预期",
+    "sourceName": "中国人民银行",
+    "sourceUrl": "https://www.pbc.gov.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": ""
+  },
+  {
+    "id": 491,
+    "eventDate": "2024-10-01",
+    "category": "industry",
+    "title": "市场反弹后主线切换",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 492,
+    "eventDate": "2024-10-01",
+    "category": "market",
+    "title": "国庆前后市场高位震荡",
+    "sourceName": "中国证券报专栏",
+    "sourceUrl": "https://www.cs.com.cn/zt/30year/dsj/",
+    "sourceNote": "过程性记录。",
+    "symbols": ""
+  },
+  {
+    "id": 493,
+    "eventDate": "2024-10-08",
+    "category": "market",
+    "title": "国庆后首个交易日高开",
+    "sourceName": "中国证券报专栏",
+    "sourceUrl": "https://www.cs.com.cn/zt/30year/dsj/",
+    "sourceNote": "行情。",
+    "symbols": ""
+  },
+  {
+    "id": 494,
+    "eventDate": "2025-01-01",
+    "category": "company",
+    "title": "部分科技龙头披露年度业绩预告",
+    "sourceName": "巨潮资讯",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": ""
+  },
+  {
+    "id": 495,
+    "eventDate": "2025-01-01",
+    "category": "industry",
+    "title": "产业政策延续与结构升级",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "综述。",
+    "symbols": ""
+  },
+  {
+    "id": 496,
+    "eventDate": "2025-01-01",
+    "category": "industry",
+    "title": "设备更新带动工业需求",
+    "sourceName": "国家发展改革委",
+    "sourceUrl": "https://www.ndrc.gov.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 497,
+    "eventDate": "2025-01-01",
+    "category": "market",
+    "title": "2025年开年市场运行",
+    "sourceName": "中国证券报专栏",
+    "sourceUrl": "https://www.cs.com.cn/zt/30year/dsj/",
+    "sourceNote": "综述。",
+    "symbols": ""
+  },
+  {
+    "id": 498,
+    "eventDate": "2025-02-01",
+    "category": "industry",
+    "title": "半导体周期与政策双重影响",
+    "sourceName": "工业和信息化部",
+    "sourceUrl": "https://www.miit.gov.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 499,
+    "eventDate": "2025-03-01",
+    "category": "company",
+    "title": "人工智能应用公司订单披露",
+    "sourceName": "公司公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": ""
+  },
+  {
+    "id": 500,
+    "eventDate": "2025-03-01",
+    "category": "industry",
+    "title": "两会产业政策信号",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "两会。",
+    "symbols": ""
+  },
+  {
+    "id": 501,
+    "eventDate": "2025-03-01",
+    "category": "policy",
+    "title": "资本市场高质量发展持续部署",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "政策节点。",
+    "symbols": ""
+  },
+  {
+    "id": 502,
+    "eventDate": "2025-04-01",
+    "category": "policy",
+    "title": "上市公司分红监管继续强化",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "分红监管。",
+    "symbols": ""
+  },
+  {
+    "id": 503,
+    "eventDate": "2025-05-01",
+    "category": "policy",
+    "title": "资本市场投融资平衡相关安排推进",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "过程性记录。",
+    "symbols": ""
+  },
+  {
+    "id": 504,
+    "eventDate": "2025-06-01",
+    "category": "company",
+    "title": "半导体设备材料公司订单披露",
+    "sourceName": "公司公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": ""
+  },
+  {
+    "id": 505,
+    "eventDate": "2025-06-01",
+    "category": "industry",
+    "title": "新能源与传统能源并行调节",
+    "sourceName": "国家能源局",
+    "sourceUrl": "https://www.nea.gov.cn/",
+    "sourceNote": "行业运行。",
+    "symbols": ""
+  },
+  {
+    "id": 506,
+    "eventDate": "2025-07-01",
+    "category": "company",
+    "title": "新能源车企中报分化",
+    "sourceName": "公司公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "002594"
+  },
+  {
+    "id": 507,
+    "eventDate": "2025-08-01",
+    "category": "industry",
+    "title": "电力市场化改革推进",
+    "sourceName": "国家能源局",
+    "sourceUrl": "https://www.nea.gov.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 508,
+    "eventDate": "2025-09-01",
+    "category": "company",
+    "title": "新能源车企销量与价格战持续",
+    "sourceName": "公司公告",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": "002594,300750"
+  },
+  {
+    "id": 509,
+    "eventDate": "2025-09-01",
+    "category": "industry",
+    "title": "制造业与出口结构变化",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "结构变化。",
+    "symbols": ""
+  },
+  {
+    "id": 510,
+    "eventDate": "2025-10-01",
+    "category": "industry",
+    "title": "出口结构升级延续",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 511,
+    "eventDate": "2025-10-01",
+    "category": "market",
+    "title": "市场结构继续分化",
+    "sourceName": "中国证券报专栏",
+    "sourceUrl": "https://www.cs.com.cn/zt/30year/dsj/",
+    "sourceNote": "综述。",
+    "symbols": ""
+  },
+  {
+    "id": 512,
+    "eventDate": "2025-11-01",
+    "category": "market",
+    "title": "市场结构性机会为主",
+    "sourceName": "中国证券报专栏",
+    "sourceUrl": "https://www.cs.com.cn/zt/30year/dsj/",
+    "sourceNote": "行情。",
+    "symbols": ""
+  },
+  {
+    "id": 513,
+    "eventDate": "2026-01-01",
+    "category": "company",
+    "title": "上市公司年度分红预案披露季",
+    "sourceName": "巨潮资讯",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": ""
+  },
+  {
+    "id": 514,
+    "eventDate": "2026-01-01",
+    "category": "industry",
+    "title": "产业主题随政策与盈利切换",
+    "sourceName": "中国证券报专栏",
+    "sourceUrl": "https://www.cs.com.cn/zt/30year/dsj/",
+    "sourceNote": "综述。",
+    "symbols": ""
+  },
+  {
+    "id": 515,
+    "eventDate": "2026-01-01",
+    "category": "market",
+    "title": "2026年开年行情",
+    "sourceName": "中国证券报专栏",
+    "sourceUrl": "https://www.cs.com.cn/zt/30year/dsj/",
+    "sourceNote": "综述。",
+    "symbols": ""
+  },
+  {
+    "id": 516,
+    "eventDate": "2026-02-01",
+    "category": "company",
+    "title": "年报季高分红预案披露",
+    "sourceName": "巨潮资讯",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": ""
+  },
+  {
+    "id": 517,
+    "eventDate": "2026-02-01",
+    "category": "policy",
+    "title": "春耕与稳增长政策窗口",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "政策窗口。",
+    "symbols": ""
+  },
+  {
+    "id": 518,
+    "eventDate": "2026-03-01",
+    "category": "company",
+    "title": "两会后产业龙头政策受益预期",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": ""
+  },
+  {
+    "id": 519,
+    "eventDate": "2026-03-01",
+    "category": "industry",
+    "title": "两会后产业主题再定价",
+    "sourceName": "中国证券报专栏",
+    "sourceUrl": "https://www.cs.com.cn/zt/30year/dsj/",
+    "sourceNote": "综述。",
+    "symbols": ""
+  },
+  {
+    "id": 520,
+    "eventDate": "2026-03-01",
+    "category": "policy",
+    "title": "监管重点继续落在上市公司质量与投资者保护",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "政策节点。",
+    "symbols": ""
+  },
+  {
+    "id": 521,
+    "eventDate": "2026-04-01",
+    "category": "industry",
+    "title": "产业政策与盈利验证主导定价",
+    "sourceName": "新华社相关报道",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 522,
+    "eventDate": "2026-05-01",
+    "category": "industry",
+    "title": "绿色电力消纳与市场化交易",
+    "sourceName": "国家发展改革委",
+    "sourceUrl": "https://www.ndrc.gov.cn/",
+    "sourceNote": "行业政策与冲击节点。",
+    "symbols": ""
+  },
+  {
+    "id": 523,
+    "eventDate": "2026-06-01",
+    "category": "company",
+    "title": "中报预告披露",
+    "sourceName": "巨潮资讯",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": ""
+  },
+  {
+    "id": 524,
+    "eventDate": "2026-06-01",
+    "category": "policy",
+    "title": "资本市场高质量发展政策持续落实",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "过程性记录。",
+    "symbols": ""
+  },
+  {
+    "id": 525,
+    "eventDate": "2026-07-01",
+    "category": "market",
+    "title": "中报行情展开",
+    "sourceName": "中国证券报专栏",
+    "sourceUrl": "https://www.cs.com.cn/zt/30year/dsj/",
+    "sourceNote": "行情。",
+    "symbols": ""
+  },
+  {
+    "id": 526,
+    "eventDate": "2026-08-01",
+    "category": "company",
+    "title": "中报披露期景气分化",
+    "sourceName": "巨潮资讯",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": ""
+  },
+  {
+    "id": 527,
+    "eventDate": "2026-09-01",
+    "category": "industry",
+    "title": "绿色电力与储能建设推进",
+    "sourceName": "国家能源局",
+    "sourceUrl": "https://www.nea.gov.cn/",
+    "sourceNote": "行业。",
+    "symbols": ""
+  },
+  {
+    "id": 528,
+    "eventDate": "2026-10-01",
+    "category": "policy",
+    "title": "四季度政策与改革部署",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "部署。",
+    "symbols": ""
+  },
+  {
+    "id": 529,
+    "eventDate": "2026-11-01",
+    "category": "company",
+    "title": "回购与增持公告维持较高频率",
+    "sourceName": "巨潮资讯",
+    "sourceUrl": "http://www.cninfo.com.cn/",
+    "sourceNote": "公司重要事项；细节以当日公告为准。",
+    "symbols": ""
+  },
+  {
+    "id": 530,
+    "eventDate": "2026-12-01",
+    "category": "market",
+    "title": "观察日临近库内行情上沿",
+    "sourceName": "中国证券报专栏",
+    "sourceUrl": "https://www.cs.com.cn/zt/30year/dsj/",
+    "sourceNote": "库覆盖说明。",
+    "symbols": ""
+  }
+]

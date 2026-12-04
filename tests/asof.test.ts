@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { MarketError } from "../lib/db";
+import { queryEvents } from "../lib/events";
 import { getKline, getSession, getStockMeta, getStocks } from "../lib/market";
 
 async function allStocks(asOf: string) {
@@ -34,10 +35,13 @@ test("2007-10-16 stops on that close and hides later indices", async () => {
   assert.equal(session.breadth.listed, session.breadth.traded + session.breadth.suspended);
   assert.ok(stocks.every((stock) => stock.listDate <= "2007-10-16"));
   assert.ok(stocks.every((stock) => stock.tradeDate === session.priceDate));
-  assert.ok(session.events.every((event) => event.eventDate <= "2007-10-16"));
-  assert.ok(session.events.some((event) => event.eventDate === "2005-04-29"));
-  assert.ok(session.events.some((event) => event.title.includes("6124")));
-  assert.equal(session.events.some((event) => event.eventDate === "2015-06-12"), false);
+  assert.deepEqual(session.events, []);
+  assert.ok(session.coverage.eventCount > 0);
+  const events = await queryEvents({ asOf: "2007-10-16", scope: "all", limit: "100" });
+  assert.ok(events.events.every((event) => event.eventDate <= "2007-10-16"));
+  assert.ok(events.events.some((event) => event.eventDate === "2005-04-29"));
+  assert.ok(events.events.some((event) => event.title.includes("6124")));
+  assert.equal(events.events.some((event) => event.eventDate === "2015-06-12"), false);
   assert.equal(new Set(stocks.map((stock) => stock.code)).size, stocks.length);
   const sdb = stocks.find((stock) => stock.code === "000001");
   assert.equal(sdb?.name, "深发展A");
@@ -76,8 +80,9 @@ test("a weekend keeps earlier prices and does not reveal the next session", asyn
   assert.ok(session.priceDate < "2007-10-13");
   assert.equal(session.nextTradingDay, "2007-10-15");
   assert.equal(session.next5TradingDay, "2007-10-19");
-  assert.ok(session.events.every((event) => event.eventDate <= "2007-10-13"));
-  assert.equal(session.events.some((event) => event.eventDate === "2007-10-16"), false);
+  const weekendEvents = await queryEvents({ asOf: "2007-10-13", scope: "all", limit: "100" });
+  assert.ok(weekendEvents.events.every((event) => event.eventDate <= "2007-10-13"));
+  assert.equal(weekendEvents.events.some((event) => event.eventDate === "2007-10-16"), false);
   const friday = await getSession(session.priceDate);
   const left = session.indices.find((item) => item.code === "sh000001");
   const right = friday.indices.find((item) => item.code === "sh000001");
@@ -122,8 +127,9 @@ test("CSI 300 and STAR 50 respect their launch dates", async () => {
   assert.equal(star.ok, false);
   const later = await getSession("2024-09-24");
   assert.ok(later.indices.some((item) => item.code === "sh000688"));
-  assert.ok(later.events.some((event) => event.eventDate === "2024-09-24"));
-  assert.ok(later.events.every((event) => event.eventDate <= "2024-09-24"));
+  const laterEvents = await queryEvents({ asOf: "2024-09-24", scope: "macro", limit: "100" });
+  assert.ok(laterEvents.events.some((event) => event.eventDate === "2024-09-24"));
+  assert.ok(laterEvents.events.every((event) => event.eventDate <= "2024-09-24"));
 });
 
 test("k-lines never pass the chosen day", async () => {
@@ -156,4 +162,24 @@ test("future and pre-coverage dates are rejected", async () => {
   await assert.rejects(() => getSession("1999-12-31"), isCode("BEFORE_COVERAGE"));
   await assert.rejects(() => getSession("2007-02-31"), isCode("BAD_DATE"));
   await assert.rejects(() => getStocks({ asOf: "2015-06-12", sort: "x" }), isCode("BAD_SORT"));
+});
+
+test("queryEvents paginates and respects scope filters", async () => {
+  const page = await queryEvents({ asOf: "2024-09-24", scope: "macro", limit: "10" });
+  assert.equal(page.events.length, 10);
+  assert.ok(page.total >= 10);
+  assert.ok(page.nextCursor);
+  assert.ok(page.events.every((event) => event.category !== "company"));
+  const next = await queryEvents({
+    asOf: "2024-09-24",
+    scope: "macro",
+    limit: "10",
+    cursor: page.nextCursor,
+  });
+  assert.ok(next.events.length > 0);
+  assert.equal(next.events[0].id === page.events[0].id, false);
+  const company = await queryEvents({ asOf: "2018-07-15", scope: "company", symbol: "002680", limit: "20" });
+  assert.ok(company.events.some((event) => event.title.includes("长生") || event.symbols.includes("002680")));
+  const search = await queryEvents({ asOf: "2016-01-07", scope: "all", q: "熔断", limit: "20" });
+  assert.ok(search.events.some((event) => event.title.includes("熔断")));
 });

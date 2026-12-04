@@ -1,9 +1,9 @@
 import type { InValue } from "@libsql/client";
 import { MarketError, many, one, type Row } from "./db";
+import { parseAsOf, shanghaiToday } from "./date";
+import { eventsForSymbol } from "./events";
 import type {
   Bar,
-  Category,
-  EventItem,
   IndexQuote,
   IndustryQuote,
   Kline,
@@ -14,38 +14,7 @@ import type {
   StockSort,
 } from "./types";
 
-const CATEGORIES = new Set<Category>(["policy", "industry", "company", "market"]);
-
-export function shanghaiToday(): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Shanghai",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date());
-}
-
-export function parseAsOf(input: string | null): string {
-  if (!input || !/^\d{4}-\d{2}-\d{2}$/.test(input)) {
-    throw new MarketError(400, "BAD_DATE", "日期要用 YYYY-MM-DD。");
-  }
-  const [year, month, day] = input.split("-").map(Number);
-  const date = new Date(Date.UTC(year, month - 1, day));
-  if (
-    date.getUTCFullYear() !== year ||
-    date.getUTCMonth() !== month - 1 ||
-    date.getUTCDate() !== day
-  ) {
-    throw new MarketError(400, "BAD_DATE", "没有这一天。");
-  }
-  if (input < "2005-01-01") {
-    throw new MarketError(400, "BEFORE_COVERAGE", "这版从 2005 年 1 月 1 日看起。");
-  }
-  if (input > shanghaiToday()) {
-    throw new MarketError(400, "FUTURE", "不能观察未来。");
-  }
-  return input;
-}
+export { parseAsOf, shanghaiToday } from "./date";
 
 function text(row: Row | undefined, key: string): string | null {
   const value = row?.[key];
@@ -80,35 +49,6 @@ async function priceDateOf(asOf: string): Promise<string> {
   return priceDate;
 }
 
-function mapEvent(row: Row): EventItem {
-  const category = text(row, "category");
-  if (!category || !CATEGORIES.has(category as Category)) {
-    throw new MarketError(500, "BAD_EVENT", "大事记分类损坏了。");
-  }
-  const symbols = (text(row, "symbols") ?? "")
-    .split(",")
-    .map((part) => part.trim())
-    .filter(Boolean);
-  return {
-    id: Number(row.id),
-    eventDate: text(row, "eventDate") ?? "",
-    category: category as Category,
-    title: text(row, "title") ?? "",
-    summary: text(row, "summary") ?? "",
-    symbols,
-    sourceName: text(row, "sourceName") ?? "",
-    sourceUrl: text(row, "sourceUrl"),
-    sourceNote: text(row, "sourceNote"),
-  };
-}
-
-const EVENT_SQL = `
-  SELECT id, event_date AS eventDate, category, title, summary, symbols,
-         source_name AS sourceName, source_url AS sourceUrl, source_note AS sourceNote
-  FROM event
-  WHERE event_date <= ?
-`;
-
 export async function getSession(input: string | null): Promise<Session> {
   const asOf = parseAsOf(input);
   const priceDate = await priceDateOf(asOf);
@@ -121,7 +61,7 @@ export async function getSession(input: string | null): Promise<Session> {
   const priceMax = info.price_max || priceDate;
 
   const forwardCap = today < priceMax ? today : priceMax;
-  const [indexRows, industryRows, eventRows, upcomingDays, stats, gap] = await Promise.all([
+  const [indexRows, industryRows, upcomingDays, stats, gap] = await Promise.all([
     many(
       `
       SELECT i.code, i.name, i.launch_date AS launchDate,
@@ -150,7 +90,6 @@ export async function getSession(input: string | null): Promise<Session> {
       previousPriceDate,
       priceDate,
     ),
-    many(`${EVENT_SQL} ORDER BY event_date DESC, id DESC`, asOf),
     many(
       `
       SELECT trade_date AS d
@@ -199,8 +138,6 @@ export async function getSession(input: string | null): Promise<Session> {
     })
     .sort((a, b) => (b.pct ?? -999) - (a.pct ?? -999));
 
-  const events = eventRows.map(mapEvent);
-
   const listed = (num(stats, "listed") ?? 0) + gap.listedDelta;
   const traded = (num(stats, "traded") ?? 0) - gap.tradedRemoved;
   const breadth = {
@@ -232,13 +169,13 @@ export async function getSession(input: string | null): Promise<Session> {
     shanghaiToday: today,
     indices,
     industries,
-    events,
+    events: [],
     breadth,
     coverage: {
       builtAt: info.built_at ?? "",
       priceMax,
       stockCount: Number(info.stock_count ?? 0),
-      eventCount: Number(info.event_count ?? events.length),
+      eventCount: Number(info.event_count ?? 0),
       adjust: "不复权",
       vendor: info.price_vendor ?? "",
     },
@@ -626,11 +563,7 @@ export async function getKline(input: string | null, kind: string, code: string,
     asOf,
   );
   const bars = (await barsBefore("stock_daily", code, cap, range)).filter((bar) => bar.tradeDate >= listDate && bar.tradeDate <= cap);
-  const events = (await many(
-    `${EVENT_SQL} AND (',' || symbols || ',') LIKE ? ORDER BY event_date DESC, id DESC`,
-    asOf,
-    `%,${code},%`,
-  )).map(mapEvent);
+  const events = await eventsForSymbol(asOf, code, 40);
   const delisted = Boolean(delistDate && delistDate <= asOf);
   const lastDate = bars.at(-1)?.tradeDate ?? null;
   const first = bars[0]?.tradeDate;
@@ -675,14 +608,28 @@ export async function getStockMeta(code: string): Promise<{ listDate: string | n
 
 export type ClosePoint = { date: string; close: number };
 
+export type CorporateActionRow = {
+  code: string;
+  exDate: string;
+  recordDate: string | null;
+  payDate: string | null;
+  cashPer10: number;
+  bonusPer10: number;
+  transferPer10: number;
+  rightsPer10: number;
+  rightsPrice: number | null;
+  source: string | null;
+};
+
 export type PaperHistory = {
   from: string;
   to: string;
   days: string[];
   stocks: Record<string, ClosePoint[]>;
   benchmark: ClosePoint[];
-  benchmarkCode: "sh000300";
-  benchmarkName: "沪深300";
+  benchmarkCode: "csiH00300";
+  benchmarkName: "沪深300全收益";
+  actions: CorporateActionRow[];
 };
 
 export type PaperQuote = {
@@ -761,7 +708,37 @@ export async function getPaperHistory(
           ...codes.flatMap((code) => [code, start]),
         );
 
-  const [dayRows, stockRows, benchRows] = await Promise.all([
+  const actionPromise =
+    codes.length === 0
+      ? Promise.resolve([] as Row[])
+      : many(
+          `
+          SELECT code,
+                 ex_date AS exDate,
+                 record_date AS recordDate,
+                 pay_date AS payDate,
+                 cash_per_10 AS cashPer10,
+                 bonus_per_10 AS bonusPer10,
+                 transfer_per_10 AS transferPer10,
+                 rights_per_10 AS rightsPer10,
+                 rights_price AS rightsPrice,
+                 source
+          FROM corporate_action
+          WHERE code IN (${codes.map(() => "?").join(",")})
+            AND ex_date >= ? AND ex_date <= ?
+          ORDER BY ex_date, code
+          `,
+          ...codes,
+          start,
+          cap,
+        ).catch((error) => {
+          // Table may be absent on older sample DBs used in unit tests.
+          const message = error instanceof Error ? error.message : String(error);
+          if (/no such table/i.test(message)) return [] as Row[];
+          throw error;
+        });
+
+  const [dayRows, stockRows, benchRows, actionRows] = await Promise.all([
     many(
       "SELECT trade_date AS d FROM trading_day WHERE trade_date >= ? AND trade_date <= ? ORDER BY trade_date",
       start,
@@ -772,12 +749,12 @@ export async function getPaperHistory(
       `
       SELECT trade_date AS tradeDate, close
       FROM index_daily
-      WHERE code = 'sh000300' AND trade_date >= ? AND trade_date <= ?
+      WHERE code = 'csiH00300' AND trade_date >= ? AND trade_date <= ?
       UNION ALL
       SELECT * FROM (
         SELECT trade_date AS tradeDate, close
         FROM index_daily
-        WHERE code = 'sh000300' AND trade_date < ?
+        WHERE code = 'csiH00300' AND trade_date < ?
         ORDER BY trade_date DESC
         LIMIT 1
       )
@@ -786,6 +763,7 @@ export async function getPaperHistory(
       cap,
       start,
     ),
+    actionPromise,
   ]);
 
   const days = dayRows.map((row) => text(row, "d")).filter((value): value is string => Boolean(value));
@@ -804,14 +782,34 @@ export async function getPaperHistory(
     }
   }
 
+  const actions: CorporateActionRow[] = [];
+  for (const row of actionRows) {
+    const code = text(row, "code");
+    const exDate = text(row, "exDate");
+    if (!code || !exDate) continue;
+    actions.push({
+      code,
+      exDate,
+      recordDate: text(row, "recordDate"),
+      payDate: text(row, "payDate"),
+      cashPer10: num(row, "cashPer10") ?? 0,
+      bonusPer10: num(row, "bonusPer10") ?? 0,
+      transferPer10: num(row, "transferPer10") ?? 0,
+      rightsPer10: num(row, "rightsPer10") ?? 0,
+      rightsPrice: num(row, "rightsPrice"),
+      source: text(row, "source"),
+    });
+  }
+
   return {
     from: start,
     to: cap,
     days,
     stocks,
     benchmark: closePoints(benchRows),
-    benchmarkCode: "sh000300",
-    benchmarkName: "沪深300",
+    benchmarkCode: "csiH00300",
+    benchmarkName: "沪深300全收益",
+    actions,
   };
 }
 
@@ -863,4 +861,14 @@ export async function getPaperQuotes(
   }
 
   return { asOf, priceDate, quotes };
+}
+
+/** Corporate actions for held codes up to asOf (inclusive). */
+export async function getCorporateActions(
+  fromInput: string | null,
+  toInput: string | null,
+  codesInput: string[],
+): Promise<CorporateActionRow[]> {
+  const history = await getPaperHistory(fromInput, toInput, codesInput);
+  return history.actions;
 }

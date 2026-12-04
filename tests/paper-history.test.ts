@@ -3,13 +3,14 @@ import test from "node:test";
 import { MarketError } from "../lib/db";
 import { getPaperHistory, getPaperQuotes } from "../lib/market";
 
-test("paper history returns trading days, held closes, and CSI 300 in range", async () => {
+test("paper history returns trading days, held closes, and CSI 300 total return in range", async () => {
   const history = await getPaperHistory("2007-10-15", "2007-10-23", ["000001", "600519"]);
   assert.equal(history.from, "2007-10-15");
   assert.equal(history.to, "2007-10-23");
   assert.deepEqual(history.days, ["2007-10-15", "2007-10-16", "2007-10-17", "2007-10-18", "2007-10-19", "2007-10-22", "2007-10-23"]);
-  assert.equal(history.benchmarkCode, "sh000300");
-  assert.equal(history.benchmarkName, "沪深300");
+  assert.equal(history.benchmarkCode, "csiH00300");
+  assert.equal(history.benchmarkName, "沪深300全收益");
+  assert.ok(Array.isArray(history.actions));
   assert.ok(history.days.every((day) => day >= history.from && day <= history.to));
   assert.ok(history.benchmark.length > 0);
   assert.ok(history.benchmark.every((point) => point.date <= history.to));
