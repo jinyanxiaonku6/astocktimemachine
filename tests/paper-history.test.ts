@@ -50,3 +50,23 @@ test("paper history rejects inverted ranges", async () => {
     (error: unknown) => error instanceof MarketError && error.code === "BAD_RANGE",
   );
 });
+
+test("paper history covers a multi-year span with several codes and a lookback", async () => {
+  const codes = ["000001", "600519", "000002", "600036", "601318"];
+  const history = await getPaperHistory("2010-01-04", "2015-06-12", codes);
+  assert.equal(history.from, "2010-01-04");
+  assert.equal(history.to, "2015-06-12");
+  assert.ok(history.days.length > 1000);
+  assert.equal(history.days[0] >= "2010-01-04", true);
+  assert.equal(history.days.at(-1), "2015-06-12");
+  assert.ok(history.benchmark.some((point) => point.date < "2010-01-04"));
+  assert.ok(history.benchmark.some((point) => point.date === "2015-06-12"));
+  for (const code of codes) {
+    const points = history.stocks[code];
+    assert.ok(points && points.length > 0);
+    assert.ok(points.every((point) => point.close > 0));
+    assert.equal(points.some((point) => point.date > "2015-06-12"), false);
+    assert.ok(points.some((point) => point.date < "2010-01-04"));
+    assert.ok(points.some((point) => point.date === "2015-06-12"));
+  }
+});

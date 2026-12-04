@@ -710,10 +710,23 @@ function parseStockCodes(codesInput: string[], limit = 80): string[] {
   return [...new Set(codesInput.map((code) => code.trim()).filter((code) => /^\d{6}$/.test(code)))].slice(0, limit);
 }
 
+function stockLookbackSql(count: number): string {
+  return Array.from({ length: count }, () => {
+    return `SELECT * FROM (
+      SELECT code, trade_date AS tradeDate, close
+      FROM stock_daily
+      WHERE code = ? AND trade_date < ?
+      ORDER BY trade_date DESC
+      LIMIT 1
+    )`;
+  }).join(" UNION ALL ");
+}
+
 /**
- * One indexed read for the trading days in a range, plus closes for the held
- * codes and 沪深300. Each series includes the last close before the range so
- * a suspended name can be forward-filled.
+ * Trading days in the range, plus closes for the held codes and 沪深300.
+ * Each series includes the last close before the range so a suspended name
+ * can be forward-filled. Lookbacks are a per-code index seek (ORDER BY
+ * trade_date DESC LIMIT 1), not a correlated MAX over all history up to `to`.
  */
 export async function getPaperHistory(
   fromInput: string | null,
@@ -727,13 +740,6 @@ export async function getPaperHistory(
   }
   const cap = await priceDateOf(to);
   const start = from > cap ? cap : from;
-  const dayRows = await many(
-    "SELECT trade_date AS d FROM trading_day WHERE trade_date >= ? AND trade_date <= ? ORDER BY trade_date",
-    start,
-    cap,
-  );
-  const days = dayRows.map((row) => text(row, "d")).filter((value): value is string => Boolean(value));
-
   const codes = parseStockCodes(codesInput);
   const stocks: Record<string, ClosePoint[]> = {};
   for (const code of codes) stocks[code] = [];
@@ -743,42 +749,46 @@ export async function getPaperHistory(
       ? Promise.resolve([] as Row[])
       : many(
           `
-          SELECT d.code, d.trade_date AS tradeDate, d.close
-          FROM stock_daily d INDEXED BY idx_stock_daily_code
-          WHERE d.code IN (${codes.map(() => "?").join(",")})
-            AND d.trade_date <= ?
-            AND d.trade_date >= IFNULL((
-              SELECT MAX(s.trade_date)
-              FROM stock_daily s INDEXED BY idx_stock_daily_code
-              WHERE s.code = d.code AND s.trade_date < ?
-            ), ?)
-          ORDER BY d.code, d.trade_date
+          SELECT code, trade_date AS tradeDate, close
+          FROM stock_daily
+          WHERE code IN (${codes.map(() => "?").join(",")})
+            AND trade_date >= ? AND trade_date <= ?
+          UNION ALL ${stockLookbackSql(codes.length)}
           `,
           ...codes,
+          start,
           cap,
-          start,
-          start,
+          ...codes.flatMap((code) => [code, start]),
         );
 
-  const [stockRows, benchRows] = await Promise.all([
+  const [dayRows, stockRows, benchRows] = await Promise.all([
+    many(
+      "SELECT trade_date AS d FROM trading_day WHERE trade_date >= ? AND trade_date <= ? ORDER BY trade_date",
+      start,
+      cap,
+    ),
     stockPromise,
     many(
       `
       SELECT trade_date AS tradeDate, close
       FROM index_daily
-      WHERE code = 'sh000300'
-        AND trade_date <= ?
-        AND trade_date >= IFNULL((
-          SELECT MAX(trade_date) FROM index_daily
-          WHERE code = 'sh000300' AND trade_date < ?
-        ), ?)
-      ORDER BY trade_date
+      WHERE code = 'sh000300' AND trade_date >= ? AND trade_date <= ?
+      UNION ALL
+      SELECT * FROM (
+        SELECT trade_date AS tradeDate, close
+        FROM index_daily
+        WHERE code = 'sh000300' AND trade_date < ?
+        ORDER BY trade_date DESC
+        LIMIT 1
+      )
       `,
-      cap,
       start,
+      cap,
       start,
     ),
   ]);
+
+  const days = dayRows.map((row) => text(row, "d")).filter((value): value is string => Boolean(value));
 
   if (codes.length > 0) {
     const buckets = new Map<string, Row[]>();
