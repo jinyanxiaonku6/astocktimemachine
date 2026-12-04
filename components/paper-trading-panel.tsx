@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { EquityCurveButton } from "@/components/equity-curve-dialog";
+import type { CorporateAction } from "@/lib/corporate-actions";
 import { cn } from "@/lib/utils";
 import { formatNumber, formatPct, toneClass } from "@/lib/format";
 import {
@@ -34,7 +35,7 @@ import {
   visibleTrades,
   type Account,
   type MarkPrice,
-  type Side,
+  type OrderSide,
 } from "@/lib/paper-trading";
 
 export type PaperTradingPanelProps = {
@@ -99,6 +100,7 @@ export function PaperTradingPanel({
   const [cashText, setCashText] = useState("");
   const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const [resetOpen, setResetOpen] = useState(false);
+  const [actions, setActions] = useState<CorporateAction[]>([]);
 
   const onAccountChangeRef = useRef(onAccountChange);
   onAccountChangeRef.current = onAccountChange;
@@ -109,6 +111,45 @@ export function PaperTradingPanel({
     setCashText(String(next.initialCash));
     onAccountChangeRef.current?.(next);
   }, []);
+
+  useEffect(() => {
+    if (!account || !date) {
+      setActions([]);
+      return;
+    }
+    const userTrades = account.trades.filter((trade) => trade.side === "buy" || trade.side === "sell");
+    if (userTrades.length === 0) {
+      setActions([]);
+      return;
+    }
+    const first = userTrades.map((trade) => trade.date).reduce((min, value) => (value < min ? value : min));
+    const codes = [...new Set(userTrades.map((trade) => trade.code))];
+    const controller = new AbortController();
+    const params = new URLSearchParams({ from: first, to: date, codes: codes.join(",") });
+    fetch(`/api/paper-history?${params}`, { signal: controller.signal, cache: "no-store" })
+      .then(async (response) => {
+        const body = await response.json();
+        if (!response.ok || controller.signal.aborted) return;
+        const rows = (body.actions ?? []) as CorporateAction[];
+        setActions(
+          rows.map((row) => ({
+            code: row.code,
+            exDate: row.exDate,
+            recordDate: row.recordDate ?? null,
+            payDate: row.payDate ?? null,
+            cashPer10: row.cashPer10 ?? 0,
+            bonusPer10: row.bonusPer10 ?? 0,
+            transferPer10: row.transferPer10 ?? 0,
+            rightsPer10: row.rightsPer10 ?? 0,
+            rightsPrice: row.rightsPrice ?? null,
+          })),
+        );
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setActions([]);
+      });
+    return () => controller.abort();
+  }, [account, date]);
 
   function commit(next: Account) {
     try {
@@ -131,12 +172,12 @@ export function PaperTradingPanel({
   }
 
   const priced = close != null && close > 0;
-  const state = stateAt(account, date);
-  const view = markToMarket(account, date, quotes);
+  const state = stateAt(account, date, actions);
+  const view = markToMarket(account, date, quotes, actions);
   const holding = code ? holdingOf(state.holdings, code) : null;
   const readOnly = isReadOnly(account, date);
   const last = lastTradeDate(account);
-  const { shown, hidden } = visibleTrades(account, date);
+  const { shown, hidden } = visibleTrades(account, date, actions);
   const fresh = account.trades.length === 0;
 
   let blockedReason: string | null = null;
@@ -156,7 +197,7 @@ export function PaperTradingPanel({
   const buyFee = estimateAmount == null ? null : calcFees("buy", estimateAmount).fee;
   const sellFee = estimateAmount == null ? null : calcFees("sell", estimateAmount).fee;
 
-  function submit(side: Side) {
+  function submit(side: OrderSide) {
     if (!account || !date || !canTrade || !priced || !code) return;
     const result = placeOrder(account, { date, side, lots: lotsNumber, price: close as number, code, name });
     if (!result.ok) {
@@ -171,7 +212,7 @@ export function PaperTradingPanel({
     });
   }
 
-  function fill(side: Side, fraction: number) {
+  function fill(side: OrderSide, fraction: number) {
     const count = quickLots(side === "buy" ? maxBuy : maxSell, fraction);
     if (count < 1) {
       setMessage({ tone: "error", text: side === "buy" ? "可用资金不够买 1 手。" : "当前没有可卖的股票。" });
@@ -199,7 +240,7 @@ export function PaperTradingPanel({
     setMessage({ tone: "ok", text: "账户已重置。" });
   }
 
-  const tradeButtons = (side: Side) => (
+  const tradeButtons = (side: OrderSide) => (
     <div className="flex flex-wrap items-center gap-1.5">
       <span className="w-10 text-xs text-muted-foreground">{side === "buy" ? "买入" : "卖出"}</span>
       {FRACTIONS.map((item) => (
@@ -398,7 +439,7 @@ export function PaperTradingPanel({
                   <th className="px-1 py-1 font-normal">股数</th>
                   <th className="px-1 py-1 font-normal">金额</th>
                   <th className="px-1 py-1 font-normal">佣金</th>
-                  <th className="py-1 pl-1 font-normal">印花税</th>
+                  <th className="py-1 pl-1 font-normal">税费</th>
                 </tr>
               </thead>
               <tbody>
@@ -415,8 +456,25 @@ export function PaperTradingPanel({
                         <span className="text-muted-foreground"> {trade.name}</span>
                       ) : null}
                     </td>
-                    <td className={cn("px-1 py-1 text-left", trade.side === "buy" ? "text-up" : "text-down")}>
-                      {trade.side === "buy" ? "买入" : "卖出"}
+                    <td
+                      className={cn(
+                        "px-1 py-1 text-left",
+                        trade.side === "buy" || trade.side === "bonus" || trade.side === "rights"
+                          ? "text-up"
+                          : trade.side === "dividend"
+                            ? "text-foreground"
+                            : "text-down",
+                      )}
+                    >
+                      {trade.side === "buy"
+                        ? "买入"
+                        : trade.side === "sell"
+                          ? "卖出"
+                          : trade.side === "dividend"
+                            ? "分红"
+                            : trade.side === "bonus"
+                              ? "送转"
+                              : "配股"}
                     </td>
                     <td className="px-1 py-1">{formatNumber(trade.price)}</td>
                     <td className="px-1 py-1">{trade.shares.toLocaleString("zh-CN")}</td>

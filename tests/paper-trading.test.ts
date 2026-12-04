@@ -15,17 +15,26 @@ import {
   placeOrder,
   quickLots,
   resetAccount,
+  round2,
   serializeAccount,
   setInitialCash,
   stateAt,
   visibleTrades,
   annualizedReturn,
   buildEquityCurve,
+  buildLedger,
   forwardFillCloses,
   maxDrawdown,
   sellWinRate,
   type Account,
+  type CorporateAction,
 } from "../lib/paper-trading";
+import {
+  addCalendarMonths,
+  addCalendarYears,
+  dividendTaxRate,
+  holdingBucket,
+} from "../lib/corporate-actions";
 
 function must(result: ReturnType<typeof placeOrder>): Account {
   assert.equal(result.ok, true, result.ok ? "" : result.reason);
@@ -364,4 +373,167 @@ test("equity curve replays every trading day up to asOf and ignores later data",
   near(curve.totalReturn ?? 0, curve.points[3].returnPct);
   near(curve.benchReturn ?? 0, 2970 / 3000 - 1, 1e-9);
   near(curve.maxDrawdown ?? 0, (curve.points[3].equity - curve.points[1].equity) / curve.points[1].equity);
+});
+
+
+test("dividend tax brackets follow 85号 / 101号 by record date and holding length", () => {
+  assert.equal(holdingBucket("2024-01-08", "2024-02-07"), "lt1m");
+  assert.equal(holdingBucket("2024-01-08", "2024-02-08"), "1m_1y");
+  assert.equal(holdingBucket("2024-01-08", "2025-01-07"), "1m_1y");
+  assert.equal(holdingBucket("2024-01-08", "2025-01-08"), "gt1y");
+  assert.equal(addCalendarMonths("2024-01-31", 1), "2024-02-29");
+  assert.equal(addCalendarYears("2024-01-08", 1), "2025-01-08");
+
+  assert.equal(dividendTaxRate("2010-01-01", "2010-06-01", "2010-06-01"), 0.1); // 102号 flat 10%
+  assert.equal(dividendTaxRate("2014-01-01", "2014-01-10", "2014-01-15"), 0.2); // 85号 <1m
+  assert.equal(dividendTaxRate("2014-01-01", "2014-06-01", "2014-06-02"), 0.1); // 85号 1m-1y
+  assert.equal(dividendTaxRate("2013-01-01", "2014-01-01", "2014-01-02"), 0.05); // 85号 >1y
+  assert.equal(dividendTaxRate("2020-01-01", "2020-01-10", "2020-01-15"), 0.2); // 101号 <1m
+  assert.equal(dividendTaxRate("2020-01-01", "2020-06-01", "2020-06-02"), 0.1); // 101号 1m-1y
+  assert.equal(dividendTaxRate("2019-01-01", "2020-01-01", "2020-01-02"), 0); // 101号 >1y exempt
+});
+
+test("送转 increases shares without changing total cost", () => {
+  const account = buy(createAccount(), "2024-01-02", "000001", 10, 10);
+  const actions: CorporateAction[] = [
+    {
+      code: "000001",
+      exDate: "2024-01-03",
+      recordDate: "2024-01-02",
+      payDate: null,
+      cashPer10: 0,
+      bonusPer10: 3,
+      transferPer10: 2,
+      rightsPer10: 0,
+      rightsPrice: null,
+    },
+  ];
+  const state = stateAt(account, "2024-01-03", actions);
+  const held = holdingOf(state.holdings, "000001");
+  assert.equal(held?.shares, 1500); // 1000 * 1.5
+  near(held?.totalCost ?? null, 10005);
+  near(held?.costPrice ?? null, 10005 / 1500);
+});
+
+test("cash dividend credits net of FIFO tax and logs a 分红 entry", () => {
+  let account = buy(createAccount(), "2023-01-02", "000001", 10, 10); // 1000 shares, long
+  account = buy(account, "2024-01-20", "000001", 5, 10); // +500, short
+  const actions: CorporateAction[] = [
+    {
+      code: "000001",
+      exDate: "2024-02-01",
+      recordDate: "2024-01-31",
+      payDate: "2024-02-05",
+      cashPer10: 10, // 1 yuan per share
+      bonusPer10: 0,
+      transferPer10: 0,
+      rightsPer10: 0,
+      rightsPrice: null,
+    },
+  ];
+  // holdingEnd = 2024-01-31；lot1 >1y → 0%；lot2 <1m → 20%
+  const ledger = buildLedger(account, actions, "2024-02-01");
+  const div = ledger.find((trade) => trade.side === "dividend");
+  assert.ok(div);
+  assert.equal(div?.amount, 1500);
+  near(div?.fee ?? null, round2(500 * 0.2));
+  const state = stateAt(account, "2024-02-01", actions);
+  const cashBeforeDiv = 1_000_000 - 10005 - 5002.5;
+  near(state.cash, round2(cashBeforeDiv + 1500 - (div?.fee ?? 0)));
+});
+
+test("配股 defaults to participate and uses remaining cash for partial lots", () => {
+  const funded = must(setInitialCash(createAccount(), 20_000));
+  const account = buy(funded, "2024-01-02", "000049", 10, 10); // cost ~10005, cash ~9995
+  const actions: CorporateAction[] = [
+    {
+      code: "000049",
+      exDate: "2024-01-03",
+      recordDate: "2024-01-02",
+      payDate: "2024-01-08",
+      cashPer10: 0,
+      bonusPer10: 0,
+      transferPer10: 0,
+      rightsPer10: 3, // 10配3 -> 300 shares entitled
+      rightsPrice: 20, // needs 6000
+    },
+  ];
+  const state = stateAt(account, "2024-01-03", actions);
+  const held = holdingOf(state.holdings, "000049");
+  assert.equal(held?.shares, 1300);
+  const rights = buildLedger(account, actions, "2024-01-03").find((trade) => trade.side === "rights");
+  assert.equal(rights?.shares, 300);
+  near(rights?.amount ?? null, 6000);
+
+  // cash insufficient: only 1000 cash left after buying more expensive
+  const tight = must(setInitialCash(createAccount(), 11_000));
+  const poor = buy(tight, "2024-01-02", "000049", 10, 10); // cash ~995
+  const partial = stateAt(poor, "2024-01-03", actions);
+  const rights2 = buildLedger(poor, actions, "2024-01-03").find((t) => t.side === "rights");
+  assert.ok((rights2?.shares ?? 0) < 300);
+  assert.ok((rights2?.name ?? "").includes("未认购") || (rights2?.shares ?? 0) > 0);
+  assert.equal((holdingOf(partial.holdings, "000049")?.shares ?? 0) > 1000, true);
+});
+
+test("jumping over an ex-date still applies 送转 and dividend", () => {
+  const account = buy(createAccount(), "2024-01-02", "600000", 10, 10);
+  const actions: CorporateAction[] = [
+    {
+      code: "600000",
+      exDate: "2024-01-04",
+      recordDate: "2024-01-03",
+      payDate: null,
+      cashPer10: 5,
+      bonusPer10: 10,
+      transferPer10: 0,
+      rightsPer10: 0,
+      rightsPrice: null,
+    },
+  ];
+  const state = stateAt(account, "2024-01-08", actions); // jumped past 01-04
+  const held = holdingOf(state.holdings, "600000");
+  assert.equal(held?.shares, 2000);
+  assert.ok(state.cash > 1_000_000 - 10005); // received net dividend
+});
+
+test("equity curve applies corporate actions and can use TR benchmark series", () => {
+  const account = buy(createAccount(), "2024-01-02", "000001", 10, 10);
+  const actions: CorporateAction[] = [
+    {
+      code: "000001",
+      exDate: "2024-01-03",
+      recordDate: "2024-01-02",
+      payDate: null,
+      cashPer10: 10,
+      bonusPer10: 0,
+      transferPer10: 0,
+      rightsPer10: 0,
+      rightsPrice: null,
+    },
+  ];
+  const days = ["2024-01-02", "2024-01-03", "2024-01-04"];
+  const curve = buildEquityCurve(
+    account,
+    "2024-01-04",
+    days,
+    {
+      "000001": [
+        { date: "2024-01-02", close: 10 },
+        { date: "2024-01-03", close: 9 },
+        { date: "2024-01-04", close: 9.5 },
+      ],
+    },
+    [
+      { date: "2024-01-02", close: 1000 },
+      { date: "2024-01-03", close: 1010 },
+      { date: "2024-01-04", close: 1005 },
+    ],
+    actions,
+  );
+  assert.equal(curve.points.length, 3);
+  // buy 01-02, holdingEnd 01-02 => lt1m => 20% tax on 1000 gross
+  const divNet = 1000 - 200;
+  const cash0 = 1_000_000 - 10005;
+  near(curve.points[1].equity, cash0 + divNet + 9 * 1000);
+  near(curve.points[2].benchReturnPct ?? 0, 1005 / 1000 - 1);
 });

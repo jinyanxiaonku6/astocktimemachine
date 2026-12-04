@@ -87,9 +87,31 @@ export function EquityCurveDialog({
           days: string[];
           stocks: Record<string, { date: string; close: number }[]>;
           benchmark: { date: string; close: number }[];
+          actions?: {
+            code: string;
+            exDate: string;
+            recordDate: string | null;
+            payDate: string | null;
+            cashPer10: number;
+            bonusPer10: number;
+            transferPer10: number;
+            rightsPer10: number;
+            rightsPrice: number | null;
+          }[];
         };
         const days = history.days.filter((day) => day <= asOf);
-        setCurve(buildEquityCurve(account, asOf, days, history.stocks, history.benchmark));
+        const actions = (history.actions ?? []).map((item) => ({
+          code: item.code,
+          exDate: item.exDate,
+          recordDate: item.recordDate,
+          payDate: item.payDate,
+          cashPer10: item.cashPer10,
+          bonusPer10: item.bonusPer10,
+          transferPer10: item.transferPer10,
+          rightsPer10: item.rightsPer10,
+          rightsPrice: item.rightsPrice,
+        }));
+        setCurve(buildEquityCurve(account, asOf, days, history.stocks, history.benchmark, actions));
       })
       .catch((reason: unknown) => {
         if (reason instanceof DOMException && reason.name === "AbortError") return;
@@ -109,7 +131,7 @@ export function EquityCurveDialog({
       <DialogContent className="sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>账户收益率曲线</DialogTitle>
-          <DialogDescription>从首笔成交日到 {asOf}，按每个交易日收盘回放。灰色线是同期沪深300。</DialogDescription>
+          <DialogDescription>从首笔成交日到 {asOf}，按每个交易日收盘回放。灰色线是同期沪深300全收益指数。</DialogDescription>
         </DialogHeader>
         {loading && <p className="text-sm text-muted-foreground">正在计算收益曲线…</p>}
         {error && <p className="text-sm text-up">{error}</p>}
@@ -120,7 +142,7 @@ export function EquityCurveDialog({
               <Stat label="年化收益" value={signedPct(curve.annualized)} tone={curve.annualized} />
               <Stat label="最大回撤" value={signedPct(curve.maxDrawdown)} tone={curve.maxDrawdown} />
               <Stat label="胜率" value={curve.winRate == null ? "—" : `${(curve.winRate * 100).toFixed(1)}%`} />
-              <Stat label="沪深300同期收益" value={signedPct(curve.benchReturn)} tone={curve.benchReturn} />
+              <Stat label="沪深300全收益同期" value={signedPct(curve.benchReturn)} tone={curve.benchReturn} />
             </div>
             {curve.points.length === 0 ? (
               <p className="text-sm text-muted-foreground">这一段没有可画的净值。</p>
