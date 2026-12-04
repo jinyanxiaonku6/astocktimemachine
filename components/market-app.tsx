@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -54,21 +54,69 @@ export function MarketApp({ initialDate }: { initialDate: string }) {
   const [eventCat, setEventCat] = useState<Category | "all">("all");
   const [eventQuery, setEventQuery] = useState("");
   const [pendingJump, setPendingJump] = useState<string | null>(null);
+  const sessionCacheRef = useRef(new Map<string, Session>());
+  const sessionPrefetchRef = useRef(new Set<string>());
+  const stockCountRef = useRef(PAGE_SIZE);
+  const lastStockAsOfRef = useRef<string | null>(null);
+
+  function cacheSession(next: Session) {
+    sessionCacheRef.current.set(next.asOf, next);
+  }
+
+  function goToDate(next: string | null | undefined) {
+    if (!next) return;
+    const cached = sessionCacheRef.current.get(next);
+    if (cached) setSession(cached);
+    setAsOf(next);
+  }
+
+  const controlSession = session?.asOf === asOf ? session : null;
 
   useEffect(() => {
-    const controller = new AbortController();
-    setLoading(true);
-    setError(null);
-    setSession(null);
-    setKline(null);
+    function prefetchSession(date: string | null | undefined) {
+      if (!date || sessionCacheRef.current.has(date) || sessionPrefetchRef.current.has(date)) return;
+      sessionPrefetchRef.current.add(date);
+      fetch(`/api/session?asOf=${date}`, { cache: "no-store" })
+        .then(async (response) => {
+          const body = await response.json();
+          if (!response.ok) return;
+          cacheSession(body as Session);
+        })
+        .catch(() => {})
+        .finally(() => {
+          sessionPrefetchRef.current.delete(date);
+        });
+    }
+
     const url = new URL(window.location.href);
     url.searchParams.set("date", asOf);
     window.history.replaceState(null, "", url);
-    fetch(`/api/session?asOf=${asOf}`, { signal: controller.signal })
+
+    const cached = sessionCacheRef.current.get(asOf);
+    if (cached) {
+      setSession(cached);
+      setError(null);
+      setLoading(false);
+      prefetchSession(cached.previousTradingDay);
+      prefetchSession(cached.nextTradingDay);
+      prefetchSession(cached.next5TradingDay);
+      return;
+    }
+
+    const controller = new AbortController();
+    setLoading(true);
+    setError(null);
+    fetch(`/api/session?asOf=${asOf}`, { signal: controller.signal, cache: "no-store" })
       .then(async (response) => {
         const body = await response.json();
         if (!response.ok) throw new Error(body.message || "这一天没有加载出来。");
-        if (!controller.signal.aborted) setSession(body as Session);
+        if (controller.signal.aborted) return;
+        const next = body as Session;
+        cacheSession(next);
+        setSession(next);
+        prefetchSession(next.previousTradingDay);
+        prefetchSession(next.nextTradingDay);
+        prefetchSession(next.next5TradingDay);
       })
       .catch((reason: unknown) => {
         if (reason instanceof DOMException && reason.name === "AbortError") return;
@@ -81,6 +129,15 @@ export function MarketApp({ initialDate }: { initialDate: string }) {
       });
     return () => controller.abort();
   }, [asOf]);
+
+  useEffect(() => {
+    function onPop() {
+      const date = new URL(window.location.href).searchParams.get("date");
+      if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) goToDate(date);
+    }
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
 
   // Stock list: one page at a time from /api/stocks (full market is ~5000 rows a day).
   const [stockRows, setStockRows] = useState<StockQuote[]>([]);
@@ -97,17 +154,22 @@ export function MarketApp({ initialDate }: { initialDate: string }) {
 
   useEffect(() => {
     setStockOffset(0);
-  }, [asOf, sort, industry, debouncedQuery]);
+    stockCountRef.current = PAGE_SIZE;
+  }, [sort, industry, debouncedQuery]);
 
   useEffect(() => {
     if (!session) return;
     const controller = new AbortController();
-    const params = new URLSearchParams({ asOf: session.asOf, sort, offset: String(stockOffset), limit: String(PAGE_SIZE) });
+    const dateChanged = lastStockAsOfRef.current !== session.asOf;
+    const isAppend = stockOffset > 0 && !dateChanged;
+    const offset = isAppend ? stockOffset : 0;
+    const limit = isAppend ? PAGE_SIZE : Math.max(PAGE_SIZE, stockCountRef.current || PAGE_SIZE);
+    const params = new URLSearchParams({ asOf: session.asOf, sort, offset: String(offset), limit: String(limit) });
     if (industry) params.set("industry", industry);
     if (debouncedQuery) params.set("q", debouncedQuery);
     setStockLoading(true);
     setStockError(null);
-    fetch(`/api/stocks?${params}`, { signal: controller.signal })
+    fetch(`/api/stocks?${params}`, { signal: controller.signal, cache: "no-store" })
       .then(async (response) => {
         const body = await response.json();
         if (!response.ok) throw new Error(body.message || "股票列表没有加载出来。");
@@ -115,8 +177,13 @@ export function MarketApp({ initialDate }: { initialDate: string }) {
         const page = body as StockPage;
         const leaked = page.stocks.some((stock) => stock.tradeDate != null && stock.tradeDate > session.priceDate);
         if (leaked) throw new Error("列表里出现了观察日之后的数据，已拦住。");
+        lastStockAsOfRef.current = session.asOf;
         setStockTotal(page.total);
-        setStockRows((previous) => (stockOffset === 0 ? page.stocks : [...previous, ...page.stocks]));
+        setStockRows((previous) => {
+          const rows = isAppend ? [...previous, ...page.stocks] : page.stocks;
+          stockCountRef.current = rows.length;
+          return rows;
+        });
       })
       .catch((reason: unknown) => {
         if (reason instanceof DOMException && reason.name === "AbortError") return;
@@ -139,7 +206,7 @@ export function MarketApp({ initialDate }: { initialDate: string }) {
       code: selection.code,
       range,
     });
-    fetch(`/api/kline?${params}`, { signal: controller.signal })
+    fetch(`/api/kline?${params}`, { signal: controller.signal, cache: "no-store" })
       .then(async (response) => {
         const body = await response.json();
         if (!response.ok) throw new Error(body.message || "K 线没有加载出来。");
@@ -176,12 +243,13 @@ export function MarketApp({ initialDate }: { initialDate: string }) {
     function onKey(event: KeyboardEvent) {
       const target = event.target;
       if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) return;
-      if (event.key === "ArrowLeft" && session?.previousTradingDay) setAsOf(session.previousTradingDay);
-      if (event.key === "ArrowRight" && session?.nextTradingDay) setAsOf(session.nextTradingDay);
+      const current = sessionCacheRef.current.get(asOf) ?? (session?.asOf === asOf ? session : null);
+      if (event.key === "ArrowLeft") goToDate(current?.previousTradingDay);
+      if (event.key === "ArrowRight") goToDate(current?.nextTradingDay);
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [session]);
+  }, [session, asOf]);
 
   const stocks = stockRows;
 
@@ -198,7 +266,7 @@ export function MarketApp({ initialDate }: { initialDate: string }) {
   const maxAbs = Math.max(0.005, ...((session?.industries ?? []).map((item) => Math.abs(item.pct ?? 0))));
 
   return (
-    <div className="mx-auto min-h-screen max-w-[1440px] px-4 pb-10 sm:px-6">
+    <div className="mx-auto min-h-screen max-w-[1440px] px-4 pb-10 sm:px-6" aria-busy={loading || klineLoading}>
       <header className="border-b border-foreground/80 pt-6 pb-4">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -223,23 +291,23 @@ export function MarketApp({ initialDate }: { initialDate: string }) {
             lang="zh-CN"
             className="h-9 w-full bg-card sm:w-44"
             onChange={(event) => {
-              if (event.target.value) setAsOf(event.target.value);
+              if (event.target.value) goToDate(event.target.value);
             }}
           />
           <div className="flex flex-wrap gap-1.5">
             <Button
               variant="outline"
               size="sm"
-              disabled={!session?.previousTradingDay}
-              onClick={() => session?.previousTradingDay && setAsOf(session.previousTradingDay)}
+              disabled={!controlSession?.previousTradingDay}
+              onClick={() => goToDate(controlSession?.previousTradingDay)}
             >
               前一交易日
             </Button>
             <Button
               variant="outline"
               size="sm"
-              disabled={!session?.nextTradingDay}
-              onClick={() => session?.nextTradingDay && setAsOf(session.nextTradingDay)}
+              disabled={!controlSession?.nextTradingDay}
+              onClick={() => goToDate(controlSession?.nextTradingDay)}
             >
               后一交易日
             </Button>
@@ -247,7 +315,7 @@ export function MarketApp({ initialDate }: { initialDate: string }) {
               <Button
                 size="sm"
                 variant={asOf === session.coverage.priceMax ? "default" : "outline"}
-                onClick={() => setAsOf(session.coverage.priceMax)}
+                onClick={() => goToDate(session.coverage.priceMax)}
               >
                 最近
               </Button>
@@ -276,10 +344,15 @@ export function MarketApp({ initialDate }: { initialDate: string }) {
           {error}
         </p>
       )}
-      {loading && <p className="mt-6 text-sm text-muted-foreground">正在翻到这一天…</p>}
+      {loading && !session && <p className="mt-6 text-sm text-muted-foreground">正在翻到这一天…</p>}
+      {loading && session && (
+        <p className="mt-3 text-xs text-muted-foreground" aria-live="polite">
+          正在翻到{formatCnDate(asOf)}…
+        </p>
+      )}
 
       {session && (
-        <>
+        <div className={cn(loading && "opacity-90")}>
           <section className="mt-5 grid grid-cols-2 gap-2 md:grid-cols-4 xl:grid-cols-8">
             {session.indices.map((item) => {
               const active = selection.kind === "index" && selection.code === item.code;
@@ -491,12 +564,14 @@ export function MarketApp({ initialDate }: { initialDate: string }) {
                     {item.label}
                   </Button>
                 ))}
-                <span className="ml-auto self-center text-[11px] text-muted-foreground">灰线 5 日 · 蓝线 20 日</span>
+                <span className="ml-auto self-center text-[11px] text-muted-foreground">
+                  灰线 5 日 · 蓝线 20 日{klineLoading ? " · 正在更新" : ""}
+                </span>
               </div>
               {klineMessage && <p className="px-3 pb-3 text-sm text-muted-foreground">{klineMessage}</p>}
               {kline && kline.bars.length > 0 && (
                 <KlineChart
-                  key={`${kline.kind}-${kline.code}-${kline.priceDate}-${range}`}
+                  key={`${kline.kind}-${kline.code}-${range}`}
                   bars={kline.bars}
                   volumeKnown={kline.volumeKnown}
                   onRequestJump={setPendingJump}
@@ -509,34 +584,32 @@ export function MarketApp({ initialDate }: { initialDate: string }) {
                 <Button
                   variant="outline"
                   size="sm"
-                  disabled={!session?.nextTradingDay}
-                  onClick={() => session?.nextTradingDay && setAsOf(session.nextTradingDay)}
+                  disabled={!controlSession?.nextTradingDay}
+                  onClick={() => goToDate(controlSession?.nextTradingDay)}
                 >
                   后一交易日
                 </Button>
                 <Button
                   variant="outline"
                   size="sm"
-                  disabled={!session?.next5TradingDay}
-                  onClick={() => session?.next5TradingDay && setAsOf(session.next5TradingDay)}
+                  disabled={!controlSession?.next5TradingDay}
+                  onClick={() => goToDate(controlSession?.next5TradingDay)}
                 >
                   后5个交易日
                 </Button>
-                <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                  指定日期
-                  <Input
-                    type="date"
-                    min="2005-01-01"
-                    max={session?.shanghaiToday}
-                    value={asOf}
-                    aria-label="指定日期"
-                    lang="zh-CN"
-                    className="h-9 w-full bg-background sm:w-44"
-                    onChange={(event) => {
-                      if (event.target.value) setAsOf(event.target.value);
-                    }}
-                  />
-                </label>
+                <Input
+                  type="date"
+                  min="2005-01-01"
+                  max={session?.shanghaiToday}
+                  value={asOf}
+                  aria-label="指定日期"
+                  title="指定日期"
+                  lang="zh-CN"
+                  className="h-9 w-full bg-background sm:w-44"
+                  onChange={(event) => {
+                    if (event.target.value) goToDate(event.target.value);
+                  }}
+                />
               </div>
               {kline && kline.events.length > 0 && (
                 <div className="border-t border-border px-3 py-3">
@@ -624,7 +697,7 @@ export function MarketApp({ initialDate }: { initialDate: string }) {
             {session.coverage.priceMax || "未知"} · {session.coverage.adjust}
             {session.coverage.builtAt ? ` · 导入于 ${session.coverage.builtAt.slice(0, 10)}` : ""}
           </footer>
-        </>
+        </div>
       )}
       <Dialog open={pendingJump !== null} onOpenChange={(open) => { if (!open) setPendingJump(null); }}>
         <DialogContent>
@@ -642,7 +715,7 @@ export function MarketApp({ initialDate }: { initialDate: string }) {
             </Button>
             <Button
               onClick={() => {
-                if (pendingJump) setAsOf(pendingJump);
+                if (pendingJump) goToDate(pendingJump);
                 setPendingJump(null);
               }}
             >

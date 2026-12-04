@@ -6,7 +6,9 @@ import {
   CrosshairMode,
   createChart,
   type IChartApi,
+  type ISeriesApi,
   type LineData,
+  type LogicalRange,
   type MouseEventParams,
   type Time,
 } from "lightweight-charts";
@@ -29,6 +31,19 @@ type HoverState = {
   y: number;
 };
 
+type BarLookup = Map<string, { bar: Bar; prevClose: number | null }>;
+
+function buildLookup(bars: Bar[]): BarLookup {
+  const byDate: BarLookup = new Map();
+  for (let index = 0; index < bars.length; index += 1) {
+    byDate.set(bars[index].tradeDate, {
+      bar: bars[index],
+      prevClose: index > 0 ? bars[index - 1].close : null,
+    });
+  }
+  return byDate;
+}
+
 export function KlineChart({
   bars,
   volumeKnown,
@@ -44,17 +59,18 @@ export function KlineChart({
   onRequestJumpRef.current = onRequestJump;
   const [hover, setHover] = useState<HoverState | null>(null);
 
+  const chartRef = useRef<IChartApi | null>(null);
+  const candlesRef = useRef<ISeriesApi<"Candlestick"> | null>(null);
+  const ma5Ref = useRef<ISeriesApi<"Line"> | null>(null);
+  const ma20Ref = useRef<ISeriesApi<"Line"> | null>(null);
+  const volumeRef = useRef<ISeriesApi<"Histogram"> | null>(null);
+  const byDateRef = useRef<BarLookup>(new Map());
+  const prevBarCountRef = useRef(0);
+  const hasFittedRef = useRef(false);
+
   useEffect(() => {
     const element = ref.current;
     if (!element || bars.length === 0) return;
-
-    const byDate = new Map<string, { bar: Bar; prevClose: number | null }>();
-    for (let index = 0; index < bars.length; index += 1) {
-      byDate.set(bars[index].tradeDate, {
-        bar: bars[index],
-        prevClose: index > 0 ? bars[index - 1].close : null,
-      });
-    }
 
     const chart: IChartApi = createChart(element, {
       autoSize: true,
@@ -81,16 +97,6 @@ export function KlineChart({
       wickUpColor: "#b4332a",
       wickDownColor: "#1d6b45",
     });
-    candles.setData(
-      bars.map((bar) => ({
-        time: bar.tradeDate as Time,
-        open: bar.open,
-        high: bar.high,
-        low: bar.low,
-        close: bar.close,
-      })),
-    );
-
     const ma5 = chart.addLineSeries({
       color: "#8a8175",
       lineWidth: 1,
@@ -105,11 +111,10 @@ export function KlineChart({
       lastValueVisible: false,
       crosshairMarkerVisible: false,
     });
-    ma5.setData(movingAverage(bars, 5));
-    ma20.setData(movingAverage(bars, 20));
 
+    let volume: ISeriesApi<"Histogram"> | null = null;
     if (volumeKnown) {
-      const volume = chart.addHistogramSeries({
+      volume = chart.addHistogramSeries({
         priceFormat: {
           type: "custom",
           minMove: 1,
@@ -122,20 +127,13 @@ export function KlineChart({
         priceScaleId: "volume",
       });
       volume.priceScale().applyOptions({ scaleMargins: { top: 0.78, bottom: 0 } });
-      volume.setData(
-        bars.map((bar) => ({
-          time: bar.tradeDate as Time,
-          value: bar.volume ?? 0,
-          color: bar.close >= bar.open ? "rgba(180,51,42,0.38)" : "rgba(29,107,69,0.38)",
-        })),
-      );
     }
 
     const resolve = (param: MouseEventParams): HoverState | null => {
       if (param.time == null || param.point == null) return null;
       const date = timeToIso(param.time);
       if (!date) return null;
-      const found = byDate.get(date);
+      const found = byDateRef.current.get(date);
       if (!found) return null;
       return { ...found, x: param.point.x, y: param.point.y };
     };
@@ -150,15 +148,69 @@ export function KlineChart({
 
     chart.subscribeCrosshairMove(onMove);
     chart.subscribeDblClick(onDblClick);
-    chart.timeScale().fitContent();
+
+    chartRef.current = chart;
+    candlesRef.current = candles;
+    ma5Ref.current = ma5;
+    ma20Ref.current = ma20;
+    volumeRef.current = volume;
+    prevBarCountRef.current = 0;
+    hasFittedRef.current = false;
 
     return () => {
       chart.unsubscribeCrosshairMove(onMove);
       chart.unsubscribeDblClick(onDblClick);
       chart.remove();
+      chartRef.current = null;
+      candlesRef.current = null;
+      ma5Ref.current = null;
+      ma20Ref.current = null;
+      volumeRef.current = null;
+      prevBarCountRef.current = 0;
+      hasFittedRef.current = false;
       setHover(null);
     };
-  }, [bars, volumeKnown]);
+    // bars are applied in the update effect; this effect only (re)creates the chart shell.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [volumeKnown]);
+
+  useEffect(() => {
+    const chart = chartRef.current;
+    const candles = candlesRef.current;
+    const ma5 = ma5Ref.current;
+    const ma20 = ma20Ref.current;
+    if (!chart || !candles || !ma5 || !ma20 || bars.length === 0) return;
+
+    const timeScale = chart.timeScale();
+    const previousCount = prevBarCountRef.current;
+    const visible = previousCount > 0 && hasFittedRef.current ? timeScale.getVisibleLogicalRange() : null;
+
+    byDateRef.current = buildLookup(bars);
+    candles.setData(
+      bars.map((bar) => ({
+        time: bar.tradeDate as Time,
+        open: bar.open,
+        high: bar.high,
+        low: bar.low,
+        close: bar.close,
+      })),
+    );
+    ma5.setData(movingAverage(bars, 5));
+    ma20.setData(movingAverage(bars, 20));
+    if (volumeRef.current) {
+      volumeRef.current.setData(
+        bars.map((bar) => ({
+          time: bar.tradeDate as Time,
+          value: bar.volume ?? 0,
+          color: bar.close >= bar.open ? "rgba(180,51,42,0.38)" : "rgba(29,107,69,0.38)",
+        })),
+      );
+    }
+
+    restoreVisibleRange(timeScale, visible, previousCount, bars.length);
+    prevBarCountRef.current = bars.length;
+    hasFittedRef.current = true;
+  }, [bars]);
 
   useLayoutEffect(() => {
     const tooltip = tooltipRef.current;
@@ -191,6 +243,26 @@ export function KlineChart({
       )}
     </div>
   );
+}
+
+function restoreVisibleRange(
+  timeScale: IChartApi["timeScale"] extends () => infer T ? T : never,
+  visible: LogicalRange | null,
+  previousCount: number,
+  nextCount: number,
+) {
+  if (visible && previousCount > 0) {
+    const width = visible.to - visible.from;
+    const wasFollowingRight = visible.to >= previousCount - 1 - 3;
+    if (wasFollowingRight) {
+      const to = nextCount - 1 + 2;
+      timeScale.setVisibleLogicalRange({ from: to - width, to });
+    } else {
+      timeScale.setVisibleLogicalRange(visible);
+    }
+    return;
+  }
+  timeScale.fitContent();
 }
 
 function timeToIso(time: Time): string | null {
