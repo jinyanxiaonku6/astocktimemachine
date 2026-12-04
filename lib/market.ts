@@ -672,3 +672,185 @@ export async function getStockMeta(code: string): Promise<{ listDate: string | n
   if (!row) return null;
   return { name: text(row, "name") ?? code, listDate: text(row, "listDate") };
 }
+
+export type ClosePoint = { date: string; close: number };
+
+export type PaperHistory = {
+  from: string;
+  to: string;
+  days: string[];
+  stocks: Record<string, ClosePoint[]>;
+  benchmark: ClosePoint[];
+  benchmarkCode: "sh000300";
+  benchmarkName: "沪深300";
+};
+
+export type PaperQuote = {
+  name: string;
+  close: number | null;
+  prevClose: number | null;
+  suspended: boolean;
+};
+
+function closePoints(rows: Row[]): ClosePoint[] {
+  const points: ClosePoint[] = [];
+  const seen = new Set<string>();
+  for (const row of rows) {
+    const date = text(row, "tradeDate");
+    const close = num(row, "close");
+    if (!date || close == null || close <= 0 || seen.has(date)) continue;
+    seen.add(date);
+    points.push({ date, close });
+  }
+  points.sort((a, b) => a.date.localeCompare(b.date));
+  return points;
+}
+
+function parseStockCodes(codesInput: string[], limit = 80): string[] {
+  return [...new Set(codesInput.map((code) => code.trim()).filter((code) => /^\d{6}$/.test(code)))].slice(0, limit);
+}
+
+/**
+ * One indexed read for the trading days in a range, plus closes for the held
+ * codes and 沪深300. Each series includes the last close before the range so
+ * a suspended name can be forward-filled.
+ */
+export async function getPaperHistory(
+  fromInput: string | null,
+  toInput: string | null,
+  codesInput: string[],
+): Promise<PaperHistory> {
+  const to = parseAsOf(toInput);
+  const from = parseAsOf(fromInput);
+  if (from > to) {
+    throw new MarketError(400, "BAD_RANGE", "起始日不能晚于结束日。");
+  }
+  const cap = await priceDateOf(to);
+  const start = from > cap ? cap : from;
+  const dayRows = await many(
+    "SELECT trade_date AS d FROM trading_day WHERE trade_date >= ? AND trade_date <= ? ORDER BY trade_date",
+    start,
+    cap,
+  );
+  const days = dayRows.map((row) => text(row, "d")).filter((value): value is string => Boolean(value));
+
+  const codes = parseStockCodes(codesInput);
+  const stocks: Record<string, ClosePoint[]> = {};
+  for (const code of codes) stocks[code] = [];
+
+  const stockPromise =
+    codes.length === 0
+      ? Promise.resolve([] as Row[])
+      : many(
+          `
+          SELECT d.code, d.trade_date AS tradeDate, d.close
+          FROM stock_daily d INDEXED BY idx_stock_daily_code
+          WHERE d.code IN (${codes.map(() => "?").join(",")})
+            AND d.trade_date <= ?
+            AND d.trade_date >= IFNULL((
+              SELECT MAX(s.trade_date)
+              FROM stock_daily s INDEXED BY idx_stock_daily_code
+              WHERE s.code = d.code AND s.trade_date < ?
+            ), ?)
+          ORDER BY d.code, d.trade_date
+          `,
+          ...codes,
+          cap,
+          start,
+          start,
+        );
+
+  const [stockRows, benchRows] = await Promise.all([
+    stockPromise,
+    many(
+      `
+      SELECT trade_date AS tradeDate, close
+      FROM index_daily
+      WHERE code = 'sh000300'
+        AND trade_date <= ?
+        AND trade_date >= IFNULL((
+          SELECT MAX(trade_date) FROM index_daily
+          WHERE code = 'sh000300' AND trade_date < ?
+        ), ?)
+      ORDER BY trade_date
+      `,
+      cap,
+      start,
+      start,
+    ),
+  ]);
+
+  if (codes.length > 0) {
+    const buckets = new Map<string, Row[]>();
+    for (const row of stockRows) {
+      const code = text(row, "code");
+      if (!code) continue;
+      const list = buckets.get(code) ?? [];
+      list.push(row);
+      buckets.set(code, list);
+    }
+    for (const code of codes) {
+      stocks[code] = closePoints(buckets.get(code) ?? []);
+    }
+  }
+
+  return {
+    from: start,
+    to: cap,
+    days,
+    stocks,
+    benchmark: closePoints(benchRows),
+    benchmarkCode: "sh000300",
+    benchmarkName: "沪深300",
+  };
+}
+
+/** Last close on or before the observation date for a short list of codes. */
+export async function getPaperQuotes(
+  asOfInput: string | null,
+  codesInput: string[],
+): Promise<{ asOf: string; priceDate: string; quotes: Record<string, PaperQuote> }> {
+  const asOf = parseAsOf(asOfInput);
+  const priceDate = await priceDateOf(asOf);
+  const codes = parseStockCodes(codesInput);
+  const quotes: Record<string, PaperQuote> = {};
+  if (codes.length === 0) return { asOf, priceDate, quotes };
+
+  const placeholders = codes.map(() => "?").join(",");
+  const rows = await many(
+    `
+    SELECT s.code, s.name AS currentName,
+           n.name AS nameAsOf, n.is_pit AS nameIsPit,
+           d.close, d.prev_close AS prevClose, d.trade_date AS tradeDate
+    FROM stock s
+    ${NAME_JOIN}
+    LEFT JOIN stock_daily d
+      ON d.code = s.code
+     AND d.trade_date = (
+       SELECT MAX(trade_date) FROM stock_daily INDEXED BY idx_stock_daily_code
+       WHERE code = s.code AND trade_date <= ?
+     )
+    WHERE s.code IN (${placeholders})
+    `,
+    asOf,
+    asOf,
+    priceDate,
+    ...codes,
+  );
+
+  for (const row of rows) {
+    const code = text(row, "code");
+    if (!code) continue;
+    const tradeDate = text(row, "tradeDate");
+    const close = num(row, "close");
+    const suspended = tradeDate != null && tradeDate < priceDate;
+    quotes[code] = {
+      name: text(row, "nameAsOf") ?? text(row, "currentName") ?? code,
+      close: close != null && close > 0 ? close : null,
+      prevClose: suspended ? (close != null && close > 0 ? close : null) : num(row, "prevClose"),
+      suspended,
+    };
+  }
+
+  return { asOf, priceDate, quotes };
+}

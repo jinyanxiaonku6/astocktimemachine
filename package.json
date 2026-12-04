@@ -6,7 +6,7 @@
     "dev": "next dev --turbopack -H 0.0.0.0 -p 43123",
     "build": "next build",
     "start": "next start -H 0.0.0.0 -p ${PORT:-43123}",
-    "test": "tsx --test tests/asof.test.ts",
+    "test": "MARKET_DB=data/online-sample.sqlite tsx --test tests/asof.test.ts tests/paper-trading.test.ts tests/paper-history.test.ts",
     "lint": "eslint",
     "build:db": "python3 scripts/build_online_db.py --src data/market-full.sqlite --out data/online.sqlite"
   },
