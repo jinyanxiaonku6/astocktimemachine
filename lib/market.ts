@@ -120,7 +120,8 @@ export async function getSession(input: string | null): Promise<Session> {
   const previousPriceDate = text(prevRow, "d");
   const priceMax = info.price_max || priceDate;
 
-  const [indexRows, industryRows, eventRows, nextRow, stats, gap] = await Promise.all([
+  const forwardCap = today < priceMax ? today : priceMax;
+  const [indexRows, industryRows, eventRows, upcomingDays, stats, gap] = await Promise.all([
     many(
       `
       SELECT i.code, i.name, i.launch_date AS launchDate,
@@ -150,10 +151,16 @@ export async function getSession(input: string | null): Promise<Session> {
       priceDate,
     ),
     many(`${EVENT_SQL} ORDER BY event_date DESC, id DESC`, asOf),
-    one(
-      "SELECT MIN(trade_date) AS d FROM trading_day WHERE trade_date > ? AND trade_date <= ?",
-      priceDate,
-      today < priceMax ? today : priceMax,
+    many(
+      `
+      SELECT trade_date AS d
+      FROM trading_day
+      WHERE trade_date > ? AND trade_date <= ?
+      ORDER BY trade_date
+      LIMIT 5
+      `,
+      asOf,
+      forwardCap,
     ),
     one("SELECT listed, traded, up, down, flat FROM day_stats WHERE trade_date = ?", priceDate),
     gapAdjustment(asOf, priceDate),
@@ -220,7 +227,8 @@ export async function getSession(input: string | null): Promise<Session> {
     priceDate,
     previousPriceDate,
     previousTradingDay: previousPriceDate,
-    nextTradingDay: text(nextRow, "d"),
+    nextTradingDay: text(upcomingDays[0], "d"),
+    next5TradingDay: text(upcomingDays[4], "d"),
     shanghaiToday: today,
     indices,
     industries,

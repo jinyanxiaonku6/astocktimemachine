@@ -29,14 +29,6 @@ import {
 } from "@/lib/format";
 import type { Category, Kline, Selection, Session, StockPage, StockQuote, StockSort } from "@/lib/types";
 
-const PRESETS = [
-  { date: "2005-06-06", label: "千点" },
-  { date: "2007-10-16", label: "6124" },
-  { date: "2015-06-12", label: "5178" },
-  { date: "2016-01-04", label: "熔断" },
-  { date: "2024-09-24", label: "924" },
-];
-
 const RANGES = [
   { id: "120", label: "120日" },
   { id: "250", label: "250日" },
@@ -251,16 +243,6 @@ export function MarketApp({ initialDate }: { initialDate: string }) {
             >
               后一交易日
             </Button>
-            {PRESETS.map((preset) => (
-              <Button
-                key={preset.date}
-                size="sm"
-                variant={asOf === preset.date ? "default" : "outline"}
-                onClick={() => setAsOf(preset.date)}
-              >
-                {preset.label}
-              </Button>
-            ))}
             {session?.coverage.priceMax && (
               <Button
                 size="sm"
@@ -523,9 +505,39 @@ export function MarketApp({ initialDate }: { initialDate: string }) {
               {kline && kline.bars.length === 0 && !klineMessage && (
                 <p className="px-3 pb-4 text-sm text-muted-foreground">这一天之前没有收录到 K 线。</p>
               )}
-              {kline?.historyTruncated && (
-                <p className="px-3 pb-2 text-[11px] text-muted-foreground">上市早于本库日线，图从收录的第一根画起。</p>
-              )}
+              <div className="flex flex-wrap items-center gap-1.5 border-t border-border px-3 py-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={!session?.nextTradingDay}
+                  onClick={() => session?.nextTradingDay && setAsOf(session.nextTradingDay)}
+                >
+                  后一交易日
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={!session?.next5TradingDay}
+                  onClick={() => session?.next5TradingDay && setAsOf(session.next5TradingDay)}
+                >
+                  后5个交易日
+                </Button>
+                <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  指定日期
+                  <Input
+                    type="date"
+                    min="2005-01-01"
+                    max={session?.shanghaiToday}
+                    value={asOf}
+                    aria-label="指定日期"
+                    lang="zh-CN"
+                    className="h-9 w-full bg-background sm:w-44"
+                    onChange={(event) => {
+                      if (event.target.value) setAsOf(event.target.value);
+                    }}
+                  />
+                </label>
+              </div>
               {kline && kline.events.length > 0 && (
                 <div className="border-t border-border px-3 py-3">
                   <h3 className="text-xs text-muted-foreground">截至观察日，和这只股票有关的记录</h3>
@@ -538,9 +550,6 @@ export function MarketApp({ initialDate }: { initialDate: string }) {
                   </ul>
                 </div>
               )}
-              <p className="border-t border-border px-3 py-2 text-[11px] leading-4 text-muted-foreground">
-                不复权成交价。均线只用图上这些 K 线计算。悬停看当日行情，双击可进入那一天。
-              </p>
             </section>
 
             <section className="order-3 border border-border bg-card">
@@ -652,16 +661,16 @@ function AboutDialog() {
       <DialogTrigger render={<Button variant="outline" size="sm" />}>数据说明</DialogTrigger>
       <DialogContent className="max-h-[80vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>这版数据做不到的事</DialogTitle>
-          <DialogDescription>价格和大事有观察日截止。下面这些没有装成“当时看到的官方全貌”。</DialogDescription>
+          <DialogTitle>数据说明</DialogTitle>
+          <DialogDescription>价格和大事有观察日截止。</DialogDescription>
         </DialogHeader>
         <ul className="list-disc space-y-2 pl-4 text-sm leading-6 text-muted-foreground">
-          <li>价格是不复权成交价。不用前复权，因为前复权会把后来的分红送转算进以前的价格。除权日的涨跌会失真。</li>
-          <li>股票名单是沪深北三家交易所公布的全部 A 股，加上沪深交易所公布的终止上市公司（2005 年前已退市的不收），按上市日和退市日决定观察日能看到哪些。公开接口没有日线的少数退市股只计入家数。</li>
-          <li>证券简称默认是现在的简称。收录了更名记录的，按观察日显示旧简称。目前写进库里的更名是深发展 A 改为平安银行。</li>
-          <li>行业涨跌用申万宏源公布的一级行业指数。有的序列含历史回补，不等于当时软件上的旧分类。个股旁边的行业是现行申万一级。</li>
-          <li>大事记是按公开资料整理的时间线，不是全部公告。日期用公众能看到的那天。每条都有出处，写在 data/events.json。</li>
-          <li>个股日线从 2004 年 12 月起收录，方便计算 2005 年初的涨跌。更早的个股日线这次没有收。指数发布日之前的回补点位已删掉。</li>
+          <li>价格是不复权成交价。个股日线从 2004 年 12 月 1 日起收录。除权除息日会跳空。</li>
+          <li>股票池覆盖沪、深、北全部 A 股，以及 2005 年 1 月 1 日及以后退市的公司。观察日只列出当时已上市、尚未退市的股票。少数较早退市的股票，数据源没有日线，列表里能看到，打开后没有 K 线。</li>
+          <li>个股的行业标签和行业涨跌，用的是现行申万一级分类。</li>
+          <li>证券简称默认用现在的名称。已写入更名记录的，按观察日显示当时的简称。</li>
+          <li>大事记按公开资料整理，每条都有出处，写在 data/events.json。日期用公众能看到的那天。</li>
+          <li>指数从各自的发布日起显示，发布日之前的回补点位已删除。</li>
         </ul>
       </DialogContent>
     </Dialog>

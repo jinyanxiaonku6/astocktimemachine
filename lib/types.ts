@@ -68,6 +68,7 @@ export type Session = {
   previousPriceDate: string | null;
   previousTradingDay: string | null;
   nextTradingDay: string | null;
+  next5TradingDay: string | null;
   shanghaiToday: string;
   indices: IndexQuote[];
   industries: IndustryQuote[];

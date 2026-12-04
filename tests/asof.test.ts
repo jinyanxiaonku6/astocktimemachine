@@ -16,6 +16,8 @@ test("2007-10-16 stops on that close and hides later indices", async () => {
   const session = await getSession("2007-10-16");
   assert.equal(session.priceDate, "2007-10-16");
   assert.equal(session.asOf, "2007-10-16");
+  assert.equal(session.nextTradingDay, "2007-10-17");
+  assert.equal(session.next5TradingDay, "2007-10-23");
   const shanghai = session.indices.find((item) => item.code === "sh000001");
   assert.ok(shanghai);
   assert.ok(Math.abs(shanghai.close - 6092.06) < 0.05);
@@ -72,6 +74,8 @@ test("stock pages sort by the day's own rows and match the k-line", async () => 
 test("a weekend keeps earlier prices and does not reveal the next session", async () => {
   const session = await getSession("2007-10-13");
   assert.ok(session.priceDate < "2007-10-13");
+  assert.equal(session.nextTradingDay, "2007-10-15");
+  assert.equal(session.next5TradingDay, "2007-10-19");
   assert.ok(session.events.every((event) => event.eventDate <= "2007-10-13"));
   assert.equal(session.events.some((event) => event.eventDate === "2007-10-16"), false);
   const friday = await getSession(session.priceDate);
