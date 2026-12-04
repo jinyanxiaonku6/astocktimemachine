@@ -1,0 +1,402 @@
+[
+  {
+    "eventDate": "2005-04-29",
+    "category": "policy",
+    "title": "证监会启动股权分置改革试点",
+    "summary": "经国务院批准，证监会发布《关于上市公司股权分置改革试点有关问题的通知》，启动股权分置改革试点。试点方案须经参加表决股东所持表决权的三分之二以上通过，并经参加表决的流通股股东所持表决权的三分之二以上通过。",
+    "symbols": "",
+    "sourceName": "中国新闻网转载通知全文",
+    "sourceUrl": "http://www.chinanews.com.cn/news/2005/2005-04-29/26/569170.shtml",
+    "sourceNote": "新华社同日亦有报道。通知落款二〇〇五年四月二十九日。"
+  },
+  {
+    "eventDate": "2005-06-06",
+    "category": "market",
+    "title": "上证综指盘中跌破1000点",
+    "summary": "当日上证综指开于1010.38点，最高1034.85点，最低998.23点，收于1034.38点。常说的“跌破1000点”指盘中低点，收盘仍在1000点上方。",
+    "symbols": "",
+    "sourceName": "新浪财经日线",
+    "sourceUrl": "https://finance.sina.com.cn/realstock/company/sh000001/nc.shtml",
+    "sourceNote": "点位取自本库收录的不复权日线，保留两位小数。最低价低于1000，收盘价高于1000。"
+  },
+  {
+    "eventDate": "2005-07-21",
+    "category": "policy",
+    "title": "人民币汇率不再盯住单一美元",
+    "summary": "2005年7月21日启动新一轮人民币汇率形成机制改革，开始实行以市场供求为基础、参考一篮子货币进行调节、有管理的浮动汇率制度。",
+    "symbols": "",
+    "sourceName": "中国人民银行",
+    "sourceUrl": "https://www.pbc.gov.cn/goutongjiaoliu/113456/113469/2025092212550968515/index.html",
+    "sourceNote": "出处是人民银行货币政策司对汇率改革进程的记述，其中写明2005年7月21日这次调整。不是当日公告原件。"
+  },
+  {
+    "eventDate": "2007-05-29",
+    "category": "policy",
+    "title": "财政部宣布印花税由1‰上调至3‰",
+    "summary": "财政部新闻办公室5月29日发布：经国务院批准，自5月30日起，证券交易印花税税率由1‰调整为3‰，A股、B股股权转让书据由买卖双方分别缴纳。",
+    "symbols": "",
+    "sourceName": "财政部",
+    "sourceUrl": "https://www.mof.gov.cn/zhengwuxinxi/caizhengxinwen/200805/t20080519_26343.htm",
+    "sourceNote": "新闻稿落款2007年5月29日。税率自5月30日起执行，市场反应在下一个交易日。"
+  },
+  {
+    "eventDate": "2007-10-09",
+    "category": "company",
+    "title": "中国神华A股上市",
+    "summary": "中国神华（601088）在上海证券交易所挂牌。公司网站记载，发行价36.99元，发行18亿股A股。",
+    "symbols": "601088",
+    "sourceName": "中国神华",
+    "sourceUrl": "http://cn.csec.com/zgshww/zgsms/zgsms.shtml",
+    "sourceNote": "公司网站“A股IPO”一节写明2007年10月9日上市。页面上另有2008-10-09的栏目日期，上市日以正文为准。"
+  },
+  {
+    "eventDate": "2007-10-16",
+    "category": "market",
+    "title": "上证综指盘中触及6124.04点",
+    "summary": "当日上证综指开于6056.95点，最高6124.04点，最低6040.71点，收于6092.06点。6124.04点是盘中高点，不是收盘价。中国新闻网当日报道与这组日线一致。",
+    "symbols": "",
+    "sourceName": "中国新闻网",
+    "sourceUrl": "http://www.chinanews.com.cn/cj/kong/news/2007/10-16/1050507.shtml",
+    "sourceNote": "报道写明最高6124.04点、收于6092.06点。本库日线与之相符（保留两位小数）。"
+  },
+  {
+    "eventDate": "2007-11-05",
+    "category": "company",
+    "title": "中国石油A股上市",
+    "summary": "中国石油（601857）A股在上海证券交易所上市。上市公告书写明上市时间为2007年11月5日，网上发行的30亿股自该日起上市交易。",
+    "symbols": "601857",
+    "sourceName": "中国石油A股上市公告书",
+    "sourceUrl": "http://static.cninfo.com.cn/finalpage/2007-11-02/35040202.PDF",
+    "sourceNote": "公告书在巨潮资讯的页面日期为2007-11-02，上市日以公告书正文“上市时间：2007年11月5日”为准。"
+  },
+  {
+    "eventDate": "2008-04-23",
+    "category": "policy",
+    "title": "财政部宣布印花税由3‰下调至1‰",
+    "summary": "经国务院批准，财政部、国家税务总局决定自2008年4月24日起，证券交易印花税税率由3‰调整为1‰，仍由买卖双方缴纳。",
+    "symbols": "",
+    "sourceName": "财政部",
+    "sourceUrl": "http://www.mof.gov.cn/zhengwuxinxi/caizhengxinwen/200805/t20080519_29133.htm",
+    "sourceNote": "财政部页面正文落款2008年4月23日，并写明自4月24日起调整。网站发布日期标为2008-04-24。"
+  },
+  {
+    "eventDate": "2008-09-18",
+    "category": "policy",
+    "title": "印花税改为单边征收",
+    "summary": "财政部、国家税务总局18日晚间宣布，自9月19日起，证券交易印花税由买卖双方缴纳改为只对出让方按1‰征收，受让方不再缴纳。",
+    "symbols": "",
+    "sourceName": "财政部转载新华社",
+    "sourceUrl": "https://www.mof.gov.cn/zhengwuxinxi/caijingshidian/xinhuanet/200809/t20080919_76514.htm",
+    "sourceNote": "新华社稿写明18日晚间宣布、9月19日起执行。另有财政部2008-09-19的政策说明页。"
+  },
+  {
+    "eventDate": "2008-11-09",
+    "category": "policy",
+    "title": "扩大内需十项措施公布，投资规模约4万亿元",
+    "summary": "新华社11月9日报道：国务院总理温家宝11月5日主持召开国务院常务会议，确定扩大内需十项措施。报道称，实施上述工程建设到2010年底约需投资4万亿元。会议日和见报日不是同一天，本条记在见报日。",
+    "symbols": "",
+    "sourceName": "财政部转载新华网",
+    "sourceUrl": "http://www.mof.gov.cn/zhengwuxinxi/caijingshidian/xinhuanet/200811/t20081110_88926.htm",
+    "sourceNote": "电头为“新华网北京11月9日电”，正文写会议在5日召开。观察日停在11月5日至8日时看不到这条。"
+  },
+  {
+    "eventDate": "2009-10-30",
+    "category": "policy",
+    "title": "创业板开市，首批28家公司上市",
+    "summary": "证监会上海监管局当月市场情况称：10月30日创业板正式开市，首批28家公司集中上市。",
+    "symbols": "",
+    "sourceName": "证监会上海监管局",
+    "sourceUrl": "https://www.csrc.gov.cn/shanghai/c103850/c1068943/content.shtml",
+    "sourceNote": "《2009年10月份沪市股票市场情况》。上海金融局网站转引上海证券报的十五周年回顾也写明同一天。"
+  },
+  {
+    "eventDate": "2010-03-31",
+    "category": "policy",
+    "title": "融资融券交易试点启动",
+    "summary": "上海、深圳证券交易所向试点券商发出通知，自2010年3月31日起接受融资融券交易申报。",
+    "symbols": "",
+    "sourceName": "上海证券交易所",
+    "sourceUrl": "http://www.sse.com.cn/aboutus/mediacenter/hotandd/c/c_20150912_3988381.shtml",
+    "sourceNote": "上交所媒体中心稿件日期2010-03-31。"
+  },
+  {
+    "eventDate": "2010-04-16",
+    "category": "policy",
+    "title": "沪深300股指期货上市",
+    "summary": "沪深300股指期货首批合约于2010年4月16日在中国金融期货交易所上市。",
+    "symbols": "",
+    "sourceName": "中国证券报·中证网",
+    "sourceUrl": "https://www.cs.com.cn/zt/30year/dsj/",
+    "sourceNote": "《A股市场30年大事记》将“2010年4月16日，股指期货上市”与3月31日融资融券试点写在一起。改革大数据平台的大事记还写明首批四个合约挂盘基准价均为3399点。"
+  },
+  {
+    "eventDate": "2010-06-19",
+    "category": "policy",
+    "title": "央行进一步推进人民币汇率形成机制改革",
+    "summary": "2010年6月19日，人民银行宣布进一步推进人民币汇率形成机制改革，增强人民币汇率弹性。",
+    "symbols": "",
+    "sourceName": "中国人民银行",
+    "sourceUrl": "https://www.pbc.gov.cn/goutongjiaoliu/113456/113469/2025092212550968515/index.html",
+    "sourceNote": "与2005年7月21日同一篇人民银行汇率改革记述。"
+  },
+  {
+    "eventDate": "2012-08-02",
+    "category": "company",
+    "title": "深发展A证券简称变更为平安银行",
+    "summary": "深圳发展银行公告：公司名称变更为平安银行股份有限公司。经深交所核准，证券简称自2012年8月2日起由“深发展A”变更为“平安银行”，代码仍为000001。",
+    "symbols": "000001",
+    "sourceName": "中国证券报，央视网转载",
+    "sourceUrl": "http://news.cntv.cn/20120802/100597.shtml",
+    "sourceNote": "公告写明2012年7月27日完成工商变更，证券简称变更自2012年8月2日起。"
+  },
+  {
+    "eventDate": "2014-11-17",
+    "category": "policy",
+    "title": "沪港通开通",
+    "summary": "沪港通于2014年11月17日正式开通。",
+    "symbols": "",
+    "sourceName": "中国证券报·中证网",
+    "sourceUrl": "https://www.cs.com.cn/zt/30year/dsj/",
+    "sourceNote": "证监会2016年8月16日深港通联合公告亦写明“沪港通于2014年11月17日正式开通”。本条记开通日，未单列更早的联合公告。"
+  },
+  {
+    "eventDate": "2015-06-12",
+    "category": "market",
+    "title": "上证综指盘中摸高5178.19点",
+    "summary": "当日上证综指开于5143.34点，最高5178.19点，最低5103.40点，收于5166.35点。5178.19点是盘中高点，收盘低于这个数。",
+    "symbols": "",
+    "sourceName": "新浪财经日线",
+    "sourceUrl": "https://finance.sina.com.cn/realstock/company/sh000001/nc.shtml",
+    "sourceNote": "点位取自本库收录的不复权日线，保留两位小数。"
+  },
+  {
+    "eventDate": "2015-08-11",
+    "category": "policy",
+    "title": "央行完善人民币兑美元汇率中间价报价",
+    "summary": "2015年8月11日，人民银行完善人民币汇率市场化形成机制，提高中间价的市场化程度，并顺应市场对汇率作了调整。",
+    "symbols": "",
+    "sourceName": "中国人民银行",
+    "sourceUrl": "https://www.pbc.gov.cn/goutongjiaoliu/113456/113469/2025092212550968515/index.html",
+    "sourceNote": "人民银行汇率改革记述中的2015年8月11日一节。"
+  },
+  {
+    "eventDate": "2016-01-04",
+    "category": "policy",
+    "title": "指数熔断实施，沪深300触发7%后停止交易",
+    "summary": "上交所公告：沪深300指数于2016年1月4日13时33分较前一交易日收盘下跌达到或超过7%，本所决定自该时点实施指数熔断，当日不再恢复交易。股票、基金和可转债等纳入，部分黄金、货币和债券ETF除外。",
+    "symbols": "",
+    "sourceName": "上海证券交易所",
+    "sourceUrl": "https://www.sse.com.cn/disclosure/announcement/general/c/c_20160104_4031718.shtml",
+    "sourceNote": "上证公告（熔断）〔2016〕02号，2016年1月4日。"
+  },
+  {
+    "eventDate": "2016-01-07",
+    "category": "policy",
+    "title": "证监会决定暂停指数熔断",
+    "summary": "三家交易所发布通知，自2016年1月8日起暂停实施指数熔断。证监会新闻发言人邓舸同日表示，从近两次实际运行看，熔断没有达到预期效果，并有一定磁吸效应，决定暂停。",
+    "symbols": "",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/csrc/c100028/c1001795/content.shtml",
+    "sourceNote": "发言人答问日期2016-01-07。暂停自1月8日起，不是1月7日盘中立即取消。"
+  },
+  {
+    "eventDate": "2016-08-16",
+    "category": "policy",
+    "title": "证监会与香港证监会原则批准深港通",
+    "summary": "两地证监会联合公告，原则批准建立深港通。公告写明准备时间大约4个月，正式实施时间另行公告。同日起取消沪港通总额度。这还不是开通日。",
+    "symbols": "",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/csrc/c100028/c1001688/content.shtml",
+    "sourceNote": "联合公告落款二〇一六年八月十六日。"
+  },
+  {
+    "eventDate": "2016-12-05",
+    "category": "policy",
+    "title": "深港通开通",
+    "summary": "深港通于2016年12月5日正式开通。",
+    "symbols": "",
+    "sourceName": "中国证券报·中证网",
+    "sourceUrl": "https://www.cs.com.cn/zt/30year/dsj/",
+    "sourceNote": "《A股市场30年大事记》。开通日晚于2016年8月16日的联合公告。"
+  },
+  {
+    "eventDate": "2018-07-15",
+    "category": "company",
+    "title": "药监局通报长春长生狂犬病疫苗生产造假",
+    "summary": "7月15日，国家药品监督管理局通报长生生物子公司长春长生违法违规生产冻干人用狂犬病疫苗，发现生产记录造假等严重违反药品生产质量管理规范的行为。深交所随后启动对长生生物（002680）及相关当事人的公开谴责程序。",
+    "symbols": "002680",
+    "sourceName": "上海证券报，中证网转载",
+    "sourceUrl": "http://cs.com.cn/ssgs/gsxw/201807/t20180723_5845306.html",
+    "sourceNote": "稿件日期2018-07-23，正文写明通报日为7月15日。长生生物后来退市，不在当前沪深300样本的行情里，大事记仍保留这条。"
+  },
+  {
+    "eventDate": "2018-11-05",
+    "category": "policy",
+    "title": "宣布在上交所设立科创板并试点注册制",
+    "summary": "2018年11月5日，在首届中国国际进口博览会开幕式上宣布，在上海证券交易所设立科创板并试点注册制。",
+    "symbols": "",
+    "sourceName": "新华社《瞭望》",
+    "sourceUrl": "https://www.news.cn/politics/leaders/2023-04/15/c_1129525613.htm",
+    "sourceNote": "这是2023年的回顾文章，写明宣布日期。科创板当时尚未开板。"
+  },
+  {
+    "eventDate": "2019-06-13",
+    "category": "policy",
+    "title": "科创板开板",
+    "summary": "2019年6月13日，上海证券交易所科创板开板。开板不是首批公司上市。",
+    "symbols": "",
+    "sourceName": "新华社《瞭望》",
+    "sourceUrl": "https://www.news.cn/politics/leaders/2023-04/15/c_1129525613.htm",
+    "sourceNote": "与设立科创板同一篇新华社回顾。"
+  },
+  {
+    "eventDate": "2019-07-22",
+    "category": "policy",
+    "title": "科创板开市",
+    "summary": "2019年7月22日，科创板正式开市，首批公司上市交易。",
+    "symbols": "",
+    "sourceName": "新华社",
+    "sourceUrl": "http://www.news.cn/finance/20240722/701b18727ee041709a940925b1d21a2d/c.html",
+    "sourceNote": "中国证券报稿，新华网2024-07-22转载，开篇写明2019年7月22日开市。"
+  },
+  {
+    "eventDate": "2020-04-02",
+    "category": "industry",
+    "title": "瑞幸咖啡承认财务造假",
+    "summary": "2020年4月2日，在美国上市的瑞幸咖啡公告承认涉嫌财务造假，冲击在美上市的中概股。瑞幸不是A股公司。4月3日证监会发表声明予以谴责。",
+    "symbols": "",
+    "sourceName": "深圳证券交易所法律部文章",
+    "sourceUrl": "http://docs.static.szse.cn/www/aboutus/research/secuities/daily/W020200527397231165342.pdf",
+    "sourceNote": "《从瑞幸事件看新证券法下强化财务造假监管》写明公告日为2020年4月2日，并写虚增收入约22亿元人民币的公司自述。"
+  },
+  {
+    "eventDate": "2020-04-27",
+    "category": "policy",
+    "title": "深改委通过创业板改革并试点注册制方案",
+    "summary": "2020年4月27日，中央全面深化改革委员会第十三次会议审议通过《创业板改革并试点注册制总体实施方案》。规则落地是同年8月24日，不是这一天。",
+    "symbols": "",
+    "sourceName": "新华社《瞭望》",
+    "sourceUrl": "https://www.news.cn/politics/leaders/2023-04/15/c_1129525613.htm",
+    "sourceNote": "回顾文章写明审议通过的日期，并写明当年8月24日正式落地。"
+  },
+  {
+    "eventDate": "2020-06-19",
+    "category": "policy",
+    "title": "上交所说明科创50将于7月23日发布实时行情",
+    "summary": "上交所答记者问：上证科创板50成份指数简称“科创50”。按安排，7月22日收盘后发布历史行情，7月23日正式发布实时行情。这一天指数还没有实时行情。",
+    "symbols": "",
+    "sourceName": "上海证券交易所",
+    "sourceUrl": "https://www.sse.com.cn/aboutus/mediacenter/hotandd/c/c_20200619_5130648.shtml",
+    "sourceNote": "答记者问日期2020-06-19。"
+  },
+  {
+    "eventDate": "2020-07-23",
+    "category": "market",
+    "title": "科创50开始发布实时行情",
+    "summary": "7月23日，上证科创板50成份指数开始发布实时行情。前一交易日收盘后已经发布过历史行情。",
+    "symbols": "",
+    "sourceName": "上海证券报，中证网",
+    "sourceUrl": "http://cs.com.cn/kcb2020/202007/t20200723_6079197.html",
+    "sourceNote": "稿件写明7月22日盘后发布指数，7月23日发布实时行情。本库从7月23日起才显示该指数，避免把回补点位提前拿出来。"
+  },
+  {
+    "eventDate": "2020-08-24",
+    "category": "policy",
+    "title": "创业板改革并试点注册制落地",
+    "summary": "2020年8月24日，创业板改革并试点注册制正式落地，注册制试点从科创板扩到存量板块。",
+    "symbols": "",
+    "sourceName": "新华社《瞭望》",
+    "sourceUrl": "https://www.news.cn/politics/leaders/2023-04/15/c_1129525613.htm",
+    "sourceNote": "与4月27日方案通过同一篇回顾，两件事分开记。"
+  },
+  {
+    "eventDate": "2020-11-03",
+    "category": "company",
+    "title": "上交所暂缓蚂蚁集团科创板上市",
+    "summary": "11月3日晚，上海证券交易所决定暂缓蚂蚁科技集团股份有限公司科创板上市。蚂蚁集团随后在港交所公告，称因实际控制人及高管被约谈、金融科技监管环境变化等重大事项，暂缓A股上市。",
+    "symbols": "",
+    "sourceName": "南方都市报",
+    "sourceUrl": "https://m.mp.oeeee.com/a/BAAFRD000020201104377264.html",
+    "sourceNote": "报道日期2020-11-04，写明决定在11月3日晚作出。蚂蚁集团没有上市，故无A股代码。"
+  },
+  {
+    "eventDate": "2021-04-10",
+    "category": "company",
+    "title": "市场监管总局对阿里巴巴作出行政处罚",
+    "summary": "国家市场监督管理总局发布行政处罚决定书（国市监处〔2021〕28号），认定阿里巴巴集团控股有限公司滥用其在中国境内网络零售平台服务市场的支配地位，实施“二选一”。调查自2020年12月起。阿里巴巴不是A股公司。",
+    "symbols": "",
+    "sourceName": "证券时报转载市场监管总局",
+    "sourceUrl": "https://news.stcn.com/sd/202104/t20210410_3023600.html",
+    "sourceNote": "转载页日期2021-04-10。决定书正文确认了滥用市场支配地位的认定；罚款金额以决定书原文为准，本条不另写数字。"
+  },
+  {
+    "eventDate": "2021-07-24",
+    "category": "policy",
+    "title": "“双减”意见公布，学科类培训不得上市融资",
+    "summary": "新华社7月24日受权发布中办、国办《关于进一步减轻义务教育阶段学生作业负担和校外培训负担的意见》。其中规定：学科类培训机构一律不得上市融资，严禁资本化运作；上市公司不得通过股票市场融资投资学科类培训机构，不得购买学科类培训机构资产。",
+    "symbols": "",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/zhengce/2021-07/24/content_5627132.htm",
+    "sourceNote": "页面时间2021-07-24 19:04，来源新华社。"
+  },
+  {
+    "eventDate": "2021-11-15",
+    "category": "policy",
+    "title": "北京证券交易所开市，并试点注册制",
+    "summary": "2021年11月15日，北京证券交易所揭牌开市，同步试点注册制。",
+    "symbols": "",
+    "sourceName": "新华社《瞭望》",
+    "sourceUrl": "https://www.news.cn/politics/leaders/2023-04/15/c_1129525613.htm",
+    "sourceNote": "注册制回顾文章中的北交所一段。"
+  },
+  {
+    "eventDate": "2023-02-17",
+    "category": "policy",
+    "title": "全面实行股票发行注册制制度规则发布",
+    "summary": "证监会发布全面实行股票发行注册制相关制度规则，自公布之日起施行。交易所、全国股转公司、中国结算、中证金融、证券业协会的配套规则同日发布。主板首批注册制企业上市是后来的4月10日。",
+    "symbols": "",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/csrc/c100028/c7123213/content.shtml",
+    "sourceNote": "证监会稿件日期2023-02-17。"
+  },
+  {
+    "eventDate": "2023-04-10",
+    "category": "policy",
+    "title": "沪深主板注册制首批企业上市",
+    "summary": "2023年4月10日，沪深交易所主板注册制首批企业上市交易。",
+    "symbols": "",
+    "sourceName": "新华社《瞭望》",
+    "sourceUrl": "https://www.news.cn/politics/leaders/2023-04/15/c_1129525613.htm",
+    "sourceNote": "与2月17日规则发布分开记。"
+  },
+  {
+    "eventDate": "2024-04-12",
+    "category": "policy",
+    "title": "国务院公开发布新“国九条”",
+    "summary": "中国政府网发布《国务院关于加强监管防范风险推动资本市场高质量发展的若干意见》（国发〔2024〕10号）。成文日期是2024年4月4日，公开发布日期是4月12日。内容包括发行上市、上市公司监管、退市、交易监管和中长期资金入市。",
+    "symbols": "",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/zhengce/zhengceku/202404/content_6944878.htm",
+    "sourceNote": "页面标明成文日期2024年4月4日、发布日期2024年4月12日。本条记公开发布日。"
+  },
+  {
+    "eventDate": "2024-09-24",
+    "category": "policy",
+    "title": "央行、金融监管总局、证监会同台说明金融支持政策",
+    "summary": "国务院新闻办举行发布会，人民银行行长潘功胜、金融监管总局局长李云泽、证监会主席吴清介绍金融支持经济高质量发展的情况。吴清谈到当年4月新“国九条”及“1+N”规则，并预告将推出推动中长期资金入市、并购重组等方面的措施。",
+    "symbols": "",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/csrc/c106311/c7508374/content.shtml",
+    "sourceNote": "证监会转载国新办发布会，日期2024-09-24。具体工具的落地文件若晚于当天公布，不记在这一天。"
+  },
+  {
+    "eventDate": "2024-09-26",
+    "category": "policy",
+    "title": "中央政治局会议部署经济工作，提及资本市场",
+    "summary": "中共中央政治局9月26日召开会议，分析研究经济形势。会议提到降低存款准备金率、实施有力度的降息，促进房地产市场止跌回稳，努力提振资本市场，引导中长期资金入市，并支持上市公司并购重组。",
+    "symbols": "",
+    "sourceName": "中国政府网 / 新华社",
+    "sourceUrl": "https://www.gov.cn/yaowen/liebiao/202409/content_6976686.htm",
+    "sourceNote": "新华社北京9月26日电。页面时间2024-09-26 13:08。"
+  }
+]

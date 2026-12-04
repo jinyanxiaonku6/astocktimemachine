@@ -1,0 +1,22 @@
+# Render Blueprint: one free Node web service. Data lives in Turso.
+# Set TURSO_DATABASE_URL and TURSO_AUTH_TOKEN in the Render dashboard (not in git).
+services:
+  - type: web
+    name: hangqing-time-machine
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm ci && npm run build
+    # package.json "start" = next start -H 0.0.0.0 -p ${PORT:-43123}; Render injects PORT.
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NEXT_TELEMETRY_DISABLED
+        value: "1"
+      - key: TURSO_DATABASE_URL
+        sync: false
+      - key: TURSO_AUTH_TOKEN
+        sync: false

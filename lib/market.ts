@@ -1,0 +1,666 @@
+import type { InValue } from "@libsql/client";
+import { MarketError, many, one, type Row } from "./db";
+import type {
+  Bar,
+  Category,
+  EventItem,
+  IndexQuote,
+  IndustryQuote,
+  Kline,
+  KlineMiss,
+  Session,
+  StockPage,
+  StockQuote,
+  StockSort,
+} from "./types";
+
+const CATEGORIES = new Set<Category>(["policy", "industry", "company", "market"]);
+
+export function shanghaiToday(): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Shanghai",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+}
+
+export function parseAsOf(input: string | null): string {
+  if (!input || !/^\d{4}-\d{2}-\d{2}$/.test(input)) {
+    throw new MarketError(400, "BAD_DATE", "日期要用 YYYY-MM-DD。");
+  }
+  const [year, month, day] = input.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  ) {
+    throw new MarketError(400, "BAD_DATE", "没有这一天。");
+  }
+  if (input < "2005-01-01") {
+    throw new MarketError(400, "BEFORE_COVERAGE", "这版从 2005 年 1 月 1 日看起。");
+  }
+  if (input > shanghaiToday()) {
+    throw new MarketError(400, "FUTURE", "不能观察未来。");
+  }
+  return input;
+}
+
+function text(row: Row | undefined, key: string): string | null {
+  const value = row?.[key];
+  if (value == null) return null;
+  const string = String(value);
+  return string.length ? string : null;
+}
+
+function num(row: Row | undefined, key: string): number | null {
+  const value = row?.[key];
+  if (value == null || value === "") return null;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : null;
+}
+
+function pct(close: number | null, prev: number | null): number | null {
+  if (close == null || prev == null || prev === 0) return null;
+  return (close - prev) / prev;
+}
+
+async function meta(): Promise<Record<string, string>> {
+  const rows = await many("SELECT key, value FROM meta");
+  return Object.fromEntries(rows.map((row) => [String(row.key), String(row.value)]));
+}
+
+async function priceDateOf(asOf: string): Promise<string> {
+  const row = await one("SELECT MAX(trade_date) AS d FROM trading_day WHERE trade_date <= ?", asOf);
+  const priceDate = text(row, "d");
+  if (!priceDate) {
+    throw new MarketError(404, "NO_SESSION", "这一天之前没有交易日。");
+  }
+  return priceDate;
+}
+
+function mapEvent(row: Row): EventItem {
+  const category = text(row, "category");
+  if (!category || !CATEGORIES.has(category as Category)) {
+    throw new MarketError(500, "BAD_EVENT", "大事记分类损坏了。");
+  }
+  const symbols = (text(row, "symbols") ?? "")
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean);
+  return {
+    id: Number(row.id),
+    eventDate: text(row, "eventDate") ?? "",
+    category: category as Category,
+    title: text(row, "title") ?? "",
+    summary: text(row, "summary") ?? "",
+    symbols,
+    sourceName: text(row, "sourceName") ?? "",
+    sourceUrl: text(row, "sourceUrl"),
+    sourceNote: text(row, "sourceNote"),
+  };
+}
+
+const EVENT_SQL = `
+  SELECT id, event_date AS eventDate, category, title, summary, symbols,
+         source_name AS sourceName, source_url AS sourceUrl, source_note AS sourceNote
+  FROM event
+  WHERE event_date <= ?
+`;
+
+export async function getSession(input: string | null): Promise<Session> {
+  const asOf = parseAsOf(input);
+  const priceDate = await priceDateOf(asOf);
+  const today = shanghaiToday();
+  const [prevRow, info] = await Promise.all([
+    one("SELECT MAX(trade_date) AS d FROM trading_day WHERE trade_date < ?", priceDate),
+    meta(),
+  ]);
+  const previousPriceDate = text(prevRow, "d");
+  const priceMax = info.price_max || priceDate;
+
+  const [indexRows, industryRows, eventRows, nextRow, stats, gap] = await Promise.all([
+    many(
+      `
+      SELECT i.code, i.name, i.launch_date AS launchDate,
+             d.trade_date AS tradeDate, d.open, d.high, d.low, d.close,
+             p.close AS prevClose
+      FROM index_info i
+      JOIN index_daily d ON d.code = i.code AND d.trade_date = ?
+      LEFT JOIN index_daily p ON p.code = i.code AND p.trade_date = ?
+      WHERE i.launch_date <= ?
+      ORDER BY i.sort_order
+      `,
+      priceDate,
+      previousPriceDate,
+      priceDate,
+    ),
+    many(
+      `
+      SELECT i.code, i.name, i.start_date AS startDate,
+             d.trade_date AS tradeDate, d.close, p.close AS prevClose
+      FROM industry_info i
+      JOIN industry_daily d ON d.code = i.code AND d.trade_date = ?
+      LEFT JOIN industry_daily p ON p.code = i.code AND p.trade_date = ?
+      WHERE i.start_date <= ?
+      `,
+      priceDate,
+      previousPriceDate,
+      priceDate,
+    ),
+    many(`${EVENT_SQL} ORDER BY event_date DESC, id DESC`, asOf),
+    one(
+      "SELECT MIN(trade_date) AS d FROM trading_day WHERE trade_date > ? AND trade_date <= ?",
+      priceDate,
+      today < priceMax ? today : priceMax,
+    ),
+    one("SELECT listed, traded, up, down, flat FROM day_stats WHERE trade_date = ?", priceDate),
+    gapAdjustment(asOf, priceDate),
+  ]);
+
+  const indices = indexRows.map((row): IndexQuote => {
+    const close = num(row, "close");
+    const prevClose = num(row, "prevClose");
+    return {
+      code: text(row, "code") ?? "",
+      name: text(row, "name") ?? "",
+      launchDate: text(row, "launchDate") ?? "",
+      tradeDate: text(row, "tradeDate") ?? "",
+      open: num(row, "open") ?? 0,
+      high: num(row, "high") ?? 0,
+      low: num(row, "low") ?? 0,
+      close: close ?? 0,
+      prevClose,
+      pct: pct(close, prevClose),
+    };
+  });
+
+  const industries = industryRows
+    .map((row): IndustryQuote => {
+      const close = num(row, "close");
+      const prevClose = num(row, "prevClose");
+      return {
+        code: text(row, "code") ?? "",
+        name: text(row, "name") ?? "",
+        startDate: text(row, "startDate") ?? "",
+        tradeDate: text(row, "tradeDate") ?? "",
+        close: close ?? 0,
+        prevClose,
+        pct: pct(close, prevClose),
+      };
+    })
+    .sort((a, b) => (b.pct ?? -999) - (a.pct ?? -999));
+
+  const events = eventRows.map(mapEvent);
+
+  const listed = (num(stats, "listed") ?? 0) + gap.listedDelta;
+  const traded = (num(stats, "traded") ?? 0) - gap.tradedRemoved;
+  const breadth = {
+    up: (num(stats, "up") ?? 0) - gap.up,
+    down: (num(stats, "down") ?? 0) - gap.down,
+    flat: (num(stats, "flat") ?? 0) - gap.flat,
+    suspended: Math.max(0, listed - traded),
+    listed,
+    traded,
+  };
+
+  const notes = [
+    "价格、涨跌和 K 线只用观察日当天及以前的不复权日线。除权除息日会跳空。",
+  ];
+  if (priceDate !== asOf) {
+    notes.push(`观察日不是交易日，行情停在 ${priceDate}。大事记仍收到 ${asOf}。`);
+  }
+  if (asOf > priceMax && priceDate === priceMax) {
+    notes.push(`行情库目前收到 ${priceMax}。`);
+  }
+
+  return {
+    asOf,
+    priceDate,
+    previousPriceDate,
+    previousTradingDay: previousPriceDate,
+    nextTradingDay: text(nextRow, "d"),
+    shanghaiToday: today,
+    indices,
+    industries,
+    events,
+    breadth,
+    coverage: {
+      builtAt: info.built_at ?? "",
+      priceMax,
+      stockCount: Number(info.stock_count ?? 0),
+      eventCount: Number(info.event_count ?? events.length),
+      adjust: "不复权",
+      vendor: info.price_vendor ?? "",
+    },
+    notes,
+  };
+}
+
+/**
+ * day_stats is keyed by trading day. When the chosen date is a weekend or
+ * holiday, stocks listed or delisted in (priceDate, asOf] change the as-of
+ * universe. Both lookups go through small date indexes on `stock`.
+ */
+async function gapAdjustment(asOf: string, priceDate: string) {
+  const empty = { listedDelta: 0, tradedRemoved: 0, up: 0, down: 0, flat: 0 };
+  if (asOf === priceDate) return empty;
+  const [listedRow, delisted] = await Promise.all([
+    one(
+      "SELECT COUNT(*) AS n FROM stock INDEXED BY idx_stock_list WHERE list_date > ? AND list_date <= ?",
+      priceDate,
+      asOf,
+    ),
+    many(
+      `
+      SELECT s.code, d.pct, d.trade_date AS tradeDate
+      FROM stock s INDEXED BY idx_stock_delist
+      LEFT JOIN stock_daily d ON d.trade_date = ? AND d.code = s.code
+      WHERE s.delist_date > ? AND s.delist_date <= ? AND s.list_date <= ?
+      `,
+      priceDate,
+      priceDate,
+      asOf,
+      priceDate,
+    ),
+  ]);
+  const result = { ...empty, listedDelta: (num(listedRow, "n") ?? 0) - delisted.length };
+  for (const row of delisted) {
+    if (!text(row, "tradeDate")) continue;
+    result.tradedRemoved += 1;
+    const value = num(row, "pct");
+    if (value == null || Math.abs(value) <= 1e-12) result.flat += 1;
+    else if (value > 0) result.up += 1;
+    else result.down += 1;
+  }
+  return result;
+}
+
+const SORTS: Record<StockSort, { index: string; where: string; order: string }> = {
+  pct: { index: "INDEXED BY idx_stock_daily_pct", where: "", order: "d.pct DESC, d.code DESC" },
+  pct_asc: { index: "INDEXED BY idx_stock_daily_pct", where: "AND d.pct IS NOT NULL", order: "d.pct ASC, d.code" },
+  amount: { index: "INDEXED BY idx_stock_daily_amount", where: "", order: "d.amount DESC, d.code DESC" },
+  // stock_daily's primary key is (trade_date, code): already in code order.
+  code: { index: "", where: "", order: "d.code" },
+};
+
+const NAME_JOIN = `
+  LEFT JOIN stock_name n
+    ON n.code = s.code
+   AND n.start_date = (
+     SELECT MAX(start_date) FROM stock_name
+     WHERE code = s.code AND start_date <= ? AND (end_date IS NULL OR end_date > ?)
+   )
+`;
+
+function mapStock(row: Row, priceDate: string): StockQuote {
+  const tradeDate = text(row, "tradeDate");
+  const close = num(row, "close");
+  const traded = tradeDate === priceDate;
+  return {
+    code: text(row, "code") ?? "",
+    name: text(row, "nameAsOf") ?? text(row, "currentName") ?? text(row, "code") ?? "",
+    nameAsOf: num(row, "nameIsPit") === 1,
+    industryName: text(row, "industryName"),
+    listDate: text(row, "listDate") ?? "",
+    close,
+    prevClose: num(row, "prevClose"),
+    pct: traded ? num(row, "pct") : null,
+    amount: traded ? num(row, "amount") : null,
+    volume: traded ? num(row, "volume") : null,
+    tradeDate,
+    suspended: tradeDate != null && tradeDate < priceDate,
+  };
+}
+
+/**
+ * One page of the stock list for a date. Without a search, it walks that
+ * day's rows through (trade_date, pct|amount) indexes and stops after the
+ * page, so a page reads about `limit` bars instead of the whole market.
+ * A search looks up at most 50 stocks and finds each one's last bar on or
+ * before the price date (suspended stocks included).
+ */
+export async function getStocks(params: {
+  asOf: string | null;
+  sort?: string | null;
+  industry?: string | null;
+  q?: string | null;
+  offset?: string | null;
+  limit?: string | null;
+}): Promise<StockPage> {
+  const asOf = parseAsOf(params.asOf);
+  const priceDate = await priceDateOf(asOf);
+  const sort = (params.sort || "pct") as StockSort;
+  if (!(sort in SORTS)) throw new MarketError(400, "BAD_SORT", "排序用 pct、pct_asc、amount 或 code。");
+  const limit = Math.min(100, Math.max(1, Number(params.limit) || 50));
+  const offset = Math.max(0, Math.min(10_000, Number(params.offset) || 0));
+  const industry = params.industry?.trim() || null;
+  const q = params.q?.trim() || "";
+
+  if (q) {
+    if (q.length > 20) throw new MarketError(400, "BAD_QUERY", "搜索词太长。");
+    let codes: string[];
+    if (/^\d{1,6}$/.test(q)) {
+      const rows = await many(
+        "SELECT code FROM stock WHERE code >= ? AND code < ? ORDER BY code LIMIT 200",
+        q,
+        `${q}:`,
+      );
+      codes = rows.map((row) => String(row.code));
+    } else {
+      const like = `%${q.replace(/[%_\\]/g, (ch) => `\\${ch}`)}%`;
+      const rows = await many(
+        `SELECT code FROM stock WHERE name LIKE ? ESCAPE '\\'
+         UNION SELECT code FROM stock_name WHERE name LIKE ? ESCAPE '\\'
+         ORDER BY code LIMIT 200`,
+        like,
+        like,
+      );
+      codes = rows.map((row) => String(row.code));
+    }
+    if (codes.length === 0) return { asOf, priceDate, sort, total: 0, offset: 0, limit, stocks: [] };
+    const placeholders = codes.map(() => "?").join(",");
+    const rows = await many(
+      `
+      SELECT s.code, s.name AS currentName, s.list_date AS listDate, s.sw_name AS industryName,
+             n.name AS nameAsOf, n.is_pit AS nameIsPit,
+             d.close, d.prev_close AS prevClose, d.pct, d.volume, d.amount, d.trade_date AS tradeDate
+      FROM stock s
+      ${NAME_JOIN}
+      LEFT JOIN stock_daily d
+        ON d.code = s.code
+       AND d.trade_date = (
+         SELECT MAX(trade_date) FROM stock_daily INDEXED BY idx_stock_daily_code
+         WHERE code = s.code AND trade_date <= ?
+       )
+      WHERE s.code IN (${placeholders})
+        AND s.list_date IS NOT NULL AND s.list_date <= ?
+        AND (s.delist_date IS NULL OR s.delist_date > ?)
+        ${industry ? "AND s.sw_name = ?" : ""}
+      ORDER BY s.code
+      LIMIT 50
+      `,
+      asOf,
+      asOf,
+      priceDate,
+      ...codes,
+      asOf,
+      asOf,
+      ...(industry ? [industry] : []),
+    );
+    const stocks = rows.map((row) => mapStock(row, priceDate));
+    stocks.sort((a, b) => compareStocks(a, b, sort));
+    return { asOf, priceDate, sort, total: stocks.length, offset: 0, limit, stocks };
+  }
+
+  const select = `
+    SELECT d.code, s.name AS currentName, s.list_date AS listDate, s.sw_name AS industryName,
+           n.name AS nameAsOf, n.is_pit AS nameIsPit,
+           d.close, d.prev_close AS prevClose, d.pct, d.volume, d.amount, d.trade_date AS tradeDate
+  `;
+  const plan = SORTS[sort];
+  let rows: Row[];
+  let total: number;
+  if (industry) {
+    // Industry members first (small index range), then each one's bar that day.
+    const base = `
+      FROM stock s INDEXED BY idx_stock_sw
+      JOIN stock_daily d ON d.trade_date = ? AND d.code = s.code
+      WHERE s.sw_name = ? AND (s.delist_date IS NULL OR s.delist_date > ?) ${plan.where}
+    `;
+    const [page, count] = await Promise.all([
+      many(
+        `${select}
+         FROM stock s INDEXED BY idx_stock_sw
+         ${NAME_JOIN}
+         JOIN stock_daily d ON d.trade_date = ? AND d.code = s.code
+         WHERE s.sw_name = ? AND (s.delist_date IS NULL OR s.delist_date > ?) ${plan.where}
+         ORDER BY ${plan.order}
+         LIMIT ? OFFSET ?`,
+        asOf,
+        asOf,
+        priceDate,
+        industry,
+        asOf,
+        limit,
+        offset,
+      ),
+      one(`SELECT COUNT(*) AS n ${base}`, priceDate, industry, asOf),
+    ]);
+    rows = page;
+    total = num(count, "n") ?? 0;
+  } else {
+    const [page, stats, gap] = await Promise.all([
+      many(
+        `${select}
+         FROM stock_daily d ${plan.index}
+         JOIN stock s ON s.code = d.code
+         ${NAME_JOIN}
+         WHERE d.trade_date = ? AND (s.delist_date IS NULL OR s.delist_date > ?) ${plan.where}
+         ORDER BY ${plan.order}
+         LIMIT ? OFFSET ?`,
+        asOf,
+        asOf,
+        priceDate,
+        asOf,
+        limit,
+        offset,
+      ),
+      one("SELECT traded AS n FROM day_stats WHERE trade_date = ?", priceDate),
+      gapAdjustment(asOf, priceDate),
+    ]);
+    rows = page;
+    total = Math.max(0, (num(stats, "n") ?? 0) - gap.tradedRemoved);
+  }
+  return {
+    asOf,
+    priceDate,
+    sort,
+    total,
+    offset,
+    limit,
+    stocks: rows.map((row) => mapStock(row, priceDate)),
+  };
+}
+
+function compareStocks(a: StockQuote, b: StockQuote, sort: StockSort): number {
+  if (sort === "code") return a.code.localeCompare(b.code);
+  if (sort === "amount") return (b.amount ?? -1) - (a.amount ?? -1);
+  if (a.pct == null && b.pct == null) return a.code.localeCompare(b.code);
+  if (a.pct == null) return 1;
+  if (b.pct == null) return -1;
+  return sort === "pct_asc" ? a.pct - b.pct : b.pct - a.pct;
+}
+
+async function barsBefore(table: "index_daily" | "industry_daily" | "stock_daily", code: string, cap: string, range: string): Promise<Bar[]> {
+  const limit = range === "all" ? "" : "LIMIT ?";
+  const params: InValue[] = [code, cap];
+  if (range !== "all") params.push(Number(range));
+  const source = table === "stock_daily" ? "stock_daily INDEXED BY idx_stock_daily_code" : table;
+  const rows = await many(
+    `
+    SELECT tradeDate, open, high, low, close, volume, amount FROM (
+      SELECT trade_date AS tradeDate, open, high, low, close, volume, amount
+      FROM ${source}
+      WHERE code = ? AND trade_date <= ?
+      ORDER BY trade_date DESC
+      ${limit}
+    )
+    ORDER BY tradeDate ASC
+    `,
+    ...params,
+  );
+  return rows.map((row) => ({
+    tradeDate: text(row, "tradeDate") ?? "",
+    open: num(row, "open") ?? 0,
+    high: num(row, "high") ?? 0,
+    low: num(row, "low") ?? 0,
+    close: num(row, "close") ?? 0,
+    volume: num(row, "volume"),
+    amount: num(row, "amount"),
+  }));
+}
+
+function quoteFrom(bars: Bar[], priceDate: string, suspended: boolean, delisted: boolean) {
+  const last = bars.at(-1) ?? null;
+  const prev = bars.length >= 2 ? bars[bars.length - 2] : null;
+  const traded = last != null && last.tradeDate === priceDate && !delisted;
+  return {
+    tradeDate: last?.tradeDate ?? null,
+    open: traded ? last.open : null,
+    high: traded ? last.high : null,
+    low: traded ? last.low : null,
+    close: last?.close ?? null,
+    prevClose: traded ? (prev?.close ?? null) : null,
+    pct: traded ? pct(last.close, prev?.close ?? null) : null,
+    amount: traded ? last.amount : null,
+    volume: traded ? last.volume : null,
+    suspended,
+    delisted,
+  };
+}
+
+export async function getKline(input: string | null, kind: string, code: string, rangeInput: string | null): Promise<Kline | KlineMiss> {
+  const asOf = parseAsOf(input);
+  const priceDate = await priceDateOf(asOf);
+  const range = rangeInput || "250";
+  if (range !== "120" && range !== "250" && range !== "all") {
+    throw new MarketError(400, "BAD_RANGE", "K 线范围用 120、250 或 all。");
+  }
+  if (kind !== "index" && kind !== "industry" && kind !== "stock") {
+    throw new MarketError(400, "BAD_KIND", "品种用 index、industry 或 stock。");
+  }
+  if (!/^[0-9A-Za-z.]+$/.test(code)) {
+    throw new MarketError(400, "BAD_CODE", "代码不正确。");
+  }
+
+  if (kind === "index") {
+    const info = await one("SELECT name, launch_date AS launchDate FROM index_info WHERE code = ?", code);
+    if (!info) throw new MarketError(404, "NOT_FOUND", "没有这个指数。");
+    const launchDate = text(info, "launchDate") ?? "";
+    if (launchDate > priceDate) {
+      return { ok: false, reason: "not_listed", message: `${text(info, "name")} 在这一天还没有发布。`, listDate: launchDate };
+    }
+    const bars = (await barsBefore("index_daily", code, priceDate, range)).filter((bar) => bar.tradeDate >= launchDate);
+    const suspended = bars.at(-1)?.tradeDate !== priceDate;
+    return {
+      ok: true,
+      asOf,
+      priceDate,
+      kind,
+      code,
+      name: text(info, "name") ?? code,
+      nameAsOf: true,
+      industryName: null,
+      listDate: launchDate,
+      listLabel: "发布",
+      historyTruncated: false,
+      volumeKnown: false,
+      bars,
+      quote: quoteFrom(bars, priceDate, suspended, false),
+      events: [],
+    };
+  }
+
+  if (kind === "industry") {
+    const info = await one("SELECT name, start_date AS startDate FROM industry_info WHERE code = ?", code);
+    if (!info) throw new MarketError(404, "NOT_FOUND", "没有这个行业指数。");
+    const startDate = text(info, "startDate") ?? "";
+    if (startDate > priceDate) {
+      return { ok: false, reason: "not_listed", message: `${text(info, "name")} 指数在这一天还没有点位。`, listDate: startDate };
+    }
+    const bars = (await barsBefore("industry_daily", code, priceDate, range)).filter((bar) => bar.tradeDate >= startDate);
+    return {
+      ok: true,
+      asOf,
+      priceDate,
+      kind,
+      code,
+      name: text(info, "name") ?? code,
+      nameAsOf: true,
+      industryName: null,
+      listDate: startDate,
+      listLabel: "序列起点",
+      historyTruncated: false,
+      volumeKnown: false,
+      bars,
+      quote: quoteFrom(bars, priceDate, bars.at(-1)?.tradeDate !== priceDate, false),
+      events: [],
+    };
+  }
+
+  const stock = await one(
+    `SELECT code, name, list_date AS listDate, delist_date AS delistDate, sw_name AS industryName
+     FROM stock WHERE code = ?`,
+    code,
+  );
+  if (!stock) throw new MarketError(404, "NOT_FOUND", "库里没有这只股票。");
+  const listDate = text(stock, "listDate");
+  const delistDate = text(stock, "delistDate");
+  if (!listDate || listDate > asOf) {
+    return {
+      ok: false,
+      reason: "not_listed",
+      message: listDate ? `${text(stock, "name")} 于 ${listDate} 上市，这一天还没有。` : "上市日未知，观察日不展示。",
+      listDate,
+    };
+  }
+  const cap = delistDate && delistDate <= asOf ? previousDay(delistDate) : priceDate;
+  const nameRow = await one(
+    `
+    SELECT name, is_pit AS isPit FROM stock_name
+    WHERE code = ? AND start_date <= ? AND (end_date IS NULL OR end_date > ?)
+    ORDER BY start_date DESC LIMIT 1
+    `,
+    code,
+    asOf,
+    asOf,
+  );
+  const bars = (await barsBefore("stock_daily", code, cap, range)).filter((bar) => bar.tradeDate >= listDate && bar.tradeDate <= cap);
+  const events = (await many(
+    `${EVENT_SQL} AND (',' || symbols || ',') LIKE ? ORDER BY event_date DESC, id DESC`,
+    asOf,
+    `%,${code},%`,
+  )).map(mapEvent);
+  const delisted = Boolean(delistDate && delistDate <= asOf);
+  const lastDate = bars.at(-1)?.tradeDate ?? null;
+  const first = bars[0]?.tradeDate;
+  const historyTruncated = Boolean(first && listDate < first && daysBetween(listDate, first) > 31);
+  return {
+    ok: true,
+    asOf,
+    priceDate,
+    kind: "stock",
+    code,
+    name: text(nameRow, "name") ?? text(stock, "name") ?? code,
+    nameAsOf: num(nameRow, "isPit") === 1,
+    industryName: text(stock, "industryName"),
+    listDate,
+    listLabel: "上市",
+    historyTruncated,
+    volumeKnown: true,
+    bars,
+    quote: quoteFrom(bars, priceDate, !delisted && lastDate != null && lastDate < priceDate, delisted),
+    events,
+  };
+}
+
+function previousDay(iso: string): string {
+  const [year, month, day] = iso.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  date.setUTCDate(date.getUTCDate() - 1);
+  return date.toISOString().slice(0, 10);
+}
+
+function daysBetween(start: string, end: string): number {
+  const a = Date.parse(`${start}T00:00:00Z`);
+  const b = Date.parse(`${end}T00:00:00Z`);
+  return Math.round((b - a) / 86_400_000);
+}
+
+export async function getStockMeta(code: string): Promise<{ listDate: string | null; name: string } | null> {
+  const row = await one("SELECT name, list_date AS listDate FROM stock WHERE code = ?", code);
+  if (!row) return null;
+  return { name: text(row, "name") ?? code, listDate: text(row, "listDate") };
+}

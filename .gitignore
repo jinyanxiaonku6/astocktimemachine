@@ -1,0 +1,51 @@
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# next.js / build output
+/.next/
+/out/
+/build
+/coverage
+*.tsbuildinfo
+next-env.d.ts
+
+# env files and secrets (TURSO_AUTH_TOKEN etc.)
+.env*
+*.pem
+
+# market data: never commit databases; production reads Turso
+*.sqlite
+*.sqlite-*
+*.sqlite.gz
+*.sqlite.building*
+*.db
+*.db-*
+/data/*.sqlite*
+/data/import.log
+/data/import_failures.txt
+/data-logs/
+
+# croc / split-transfer leftovers
+*.part[0-9]*
+*.zip
+croc*
+/seed-parts/
+
+# local tooling
+/pyenv/
+/scratch/
+__pycache__/
+*.pyc
+.DS_Store
+.vercel
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*

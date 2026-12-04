@@ -1,0 +1,137 @@
+export type Category = "policy" | "industry" | "company" | "market";
+
+export type EventItem = {
+  id: number;
+  eventDate: string;
+  category: Category;
+  title: string;
+  summary: string;
+  symbols: string[];
+  sourceName: string;
+  sourceUrl: string | null;
+  sourceNote: string | null;
+};
+
+export type IndexQuote = {
+  code: string;
+  name: string;
+  launchDate: string;
+  tradeDate: string;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+  prevClose: number | null;
+  pct: number | null;
+};
+
+export type IndustryQuote = {
+  code: string;
+  name: string;
+  startDate: string;
+  tradeDate: string;
+  close: number;
+  prevClose: number | null;
+  pct: number | null;
+};
+
+export type StockQuote = {
+  code: string;
+  name: string;
+  nameAsOf: boolean;
+  industryName: string | null;
+  listDate: string;
+  close: number | null;
+  prevClose: number | null;
+  pct: number | null;
+  amount: number | null;
+  volume: number | null;
+  tradeDate: string | null;
+  suspended: boolean;
+};
+
+export type StockSort = "pct" | "pct_asc" | "amount" | "code";
+
+export type StockPage = {
+  asOf: string;
+  priceDate: string;
+  sort: StockSort;
+  total: number;
+  offset: number;
+  limit: number;
+  stocks: StockQuote[];
+};
+
+export type Session = {
+  asOf: string;
+  priceDate: string;
+  previousPriceDate: string | null;
+  previousTradingDay: string | null;
+  nextTradingDay: string | null;
+  shanghaiToday: string;
+  indices: IndexQuote[];
+  industries: IndustryQuote[];
+  events: EventItem[];
+  breadth: { up: number; down: number; flat: number; suspended: number; listed: number; traded: number };
+  coverage: {
+    builtAt: string;
+    priceMax: string;
+    stockCount: number;
+    eventCount: number;
+    adjust: string;
+    vendor: string;
+  };
+  notes: string[];
+};
+
+export type Bar = {
+  tradeDate: string;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+  volume: number | null;
+  amount: number | null;
+};
+
+export type Kline = {
+  ok: true;
+  asOf: string;
+  priceDate: string;
+  kind: "index" | "industry" | "stock";
+  code: string;
+  name: string;
+  nameAsOf: boolean;
+  industryName: string | null;
+  listDate: string | null;
+  listLabel: string;
+  historyTruncated: boolean;
+  volumeKnown: boolean;
+  bars: Bar[];
+  quote: {
+    tradeDate: string | null;
+    open: number | null;
+    high: number | null;
+    low: number | null;
+    close: number | null;
+    prevClose: number | null;
+    pct: number | null;
+    amount: number | null;
+    volume: number | null;
+    suspended: boolean;
+    delisted: boolean;
+  };
+  events: EventItem[];
+};
+
+export type KlineMiss = {
+  ok: false;
+  reason: "not_listed" | "not_found";
+  message: string;
+  listDate?: string | null;
+};
+
+export type Selection = {
+  kind: "index" | "industry" | "stock";
+  code: string;
+};
