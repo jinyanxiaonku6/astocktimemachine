@@ -120,6 +120,11 @@ export function MarketApp({ urlDate }: { urlDate: string | null }) {
     setDateReady(true);
   }, [urlDate]);
 
+  const hasTotalMv = Boolean(session?.coverage.hasTotalMv);
+  useEffect(() => {
+    if (session && !hasTotalMv && sort === "mv") setSort("pct");
+  }, [session, hasTotalMv, sort]);
+
   useEffect(() => {
     if (!dateReady) return;
     function prefetchSession(date: string | null | undefined) {
@@ -705,9 +710,12 @@ export function MarketApp({ urlDate }: { urlDate: string | null }) {
                     ["pct", "涨幅"],
                     ["pct_asc", "跌幅"],
                     ["amount", "成交额"],
+                    ["mv", "总市值"],
                     ["code", "代码"],
                   ] as const
-                ).map(([key, label]) => (
+                )
+                  .filter(([key]) => key !== "mv" || session?.coverage.hasTotalMv)
+                  .map(([key, label]) => (
                   <Button key={key} size="sm" variant={sort === key ? "default" : "outline"} onClick={() => setSort(key)}>
                     {label}
                   </Button>
@@ -722,6 +730,9 @@ export function MarketApp({ urlDate }: { urlDate: string | null }) {
                       <th className="px-2 py-1.5 text-right font-normal">涨跌</th>
                       <th className="hidden px-2 py-1.5 text-right font-normal sm:table-cell">收盘</th>
                       <th className="hidden px-3 py-1.5 text-right font-normal md:table-cell">成交额</th>
+                      {session?.coverage.hasTotalMv && (
+                        <th className="hidden px-3 py-1.5 text-right font-normal lg:table-cell">总市值</th>
+                      )}
                     </tr>
                   </thead>
                   <tbody>
@@ -747,6 +758,11 @@ export function MarketApp({ urlDate }: { urlDate: string | null }) {
                           <td className="hidden px-3 py-1.5 text-right tabular-nums md:table-cell">
                             {stock.amount == null ? "—" : formatAmount(stock.amount)}
                           </td>
+                          {session?.coverage.hasTotalMv && (
+                            <td className="hidden px-3 py-1.5 text-right tabular-nums lg:table-cell">
+                              {stock.totalMv == null ? "—" : formatAmount(stock.totalMv)}
+                            </td>
+                          )}
                         </tr>
                       );
                     })}
@@ -766,6 +782,7 @@ export function MarketApp({ urlDate }: { urlDate: string | null }) {
               </ScrollArea>
               <p className="border-t border-border px-3 py-2 text-[11px] leading-4 text-muted-foreground">
                 沪深北全部 A 股（含后来退市的），只列观察日已上市、未退市的公司。列表按当天成交的股票分页；停牌股可用搜索找到。未收录更名的，显示现行简称。
+                {session?.coverage.hasTotalMv ? " 总市值＝当天不复权收盘价 × 当天总股本（含 B 股、H 股等全部股份，按巨潮股本变动记录）；缺股本记录的显示“—”，按总市值排序时不列出。" : ""}
               </p>
             </section>
 
@@ -882,6 +899,12 @@ export function MarketApp({ urlDate }: { urlDate: string | null }) {
                         {formatNumber(kline.quote.low ?? 0)}
                         {kline.volumeKnown && kline.quote.amount != null ? ` · 额 ${formatAmount(kline.quote.amount)}` : ""}
                         {kline.volumeKnown && kline.quote.volume != null ? ` · 量 ${formatHands(kline.quote.volume)}` : ""}
+                        {kline.quote.totalMv != null ? ` · 总市值 ${formatAmount(kline.quote.totalMv)}` : ""}
+                      </p>
+                    )}
+                    {kline.quote.open == null && kline.quote.totalMv != null && (
+                      <p className="mt-1 text-xs tabular-nums text-muted-foreground">
+                        总市值 {formatAmount(kline.quote.totalMv)}（按 {kline.quote.totalMvDate} 收盘）
                       </p>
                     )}
                   </>

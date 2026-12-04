@@ -40,6 +40,31 @@ async function meta(): Promise<Record<string, string>> {
   return Object.fromEntries(rows.map((row) => [String(row.key), String(row.value)]));
 }
 
+type MvSupport = { column: boolean; index: boolean };
+const globalForMv = globalThis as typeof globalThis & { __mvSupport?: { at: number; value: MvSupport } };
+const MV_TTL_MS = 5 * 60 * 1000;
+
+/**
+ * Whether stock_daily already has total_mv (总市值, 元) and its
+ * (trade_date, total_mv) index. Cached for a few minutes so the app keeps
+ * working against a database that has not been migrated yet.
+ */
+export async function mvSupport(): Promise<MvSupport> {
+  const cached = globalForMv.__mvSupport;
+  if (cached && Date.now() - cached.at < MV_TTL_MS) return cached.value;
+  const [cols, idx] = await Promise.all([
+    many("SELECT name FROM pragma_table_info('stock_daily') WHERE name = 'total_mv'"),
+    many("SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'idx_stock_daily_mv'"),
+  ]);
+  const value = { column: cols.length > 0, index: idx.length > 0 };
+  globalForMv.__mvSupport = { at: Date.now(), value };
+  return value;
+}
+
+export function resetMvSupportCache() {
+  globalForMv.__mvSupport = undefined;
+}
+
 async function priceDateOf(asOf: string): Promise<string> {
   const row = await one("SELECT MAX(trade_date) AS d FROM trading_day WHERE trade_date <= ?", asOf);
   const priceDate = text(row, "d");
@@ -61,6 +86,7 @@ export async function getSession(input: string | null): Promise<Session> {
   const priceMax = info.price_max || priceDate;
 
   const forwardCap = today < priceMax ? today : priceMax;
+  const mv = await mvSupport();
   const [indexRows, industryRows, upcomingDays, stats, gap] = await Promise.all([
     many(
       `
@@ -178,6 +204,7 @@ export async function getSession(input: string | null): Promise<Session> {
       eventCount: Number(info.event_count ?? 0),
       adjust: "不复权",
       vendor: info.price_vendor ?? "",
+      hasTotalMv: mv.column,
     },
     notes,
   };
@@ -223,6 +250,7 @@ async function gapAdjustment(asOf: string, priceDate: string) {
 }
 
 const SORTS: Record<StockSort, { index: string; where: string; order: string }> = {
+  mv: { index: "INDEXED BY idx_stock_daily_mv", where: "AND d.total_mv IS NOT NULL", order: "d.total_mv DESC, d.code DESC" },
   pct: { index: "INDEXED BY idx_stock_daily_pct", where: "", order: "d.pct DESC, d.code DESC" },
   pct_asc: { index: "INDEXED BY idx_stock_daily_pct", where: "AND d.pct IS NOT NULL", order: "d.pct ASC, d.code" },
   amount: { index: "INDEXED BY idx_stock_daily_amount", where: "", order: "d.amount DESC, d.code DESC" },
@@ -254,6 +282,7 @@ function mapStock(row: Row, priceDate: string): StockQuote {
     pct: traded ? num(row, "pct") : null,
     amount: traded ? num(row, "amount") : null,
     volume: traded ? num(row, "volume") : null,
+    totalMv: num(row, "totalMv"),
     tradeDate,
     suspended: tradeDate != null && tradeDate < priceDate,
   };
@@ -277,7 +306,10 @@ export async function getStocks(params: {
   const asOf = parseAsOf(params.asOf);
   const priceDate = await priceDateOf(asOf);
   const sort = (params.sort || "pct") as StockSort;
-  if (!(sort in SORTS)) throw new MarketError(400, "BAD_SORT", "排序用 pct、pct_asc、amount 或 code。");
+  if (!(sort in SORTS)) throw new MarketError(400, "BAD_SORT", "排序用 pct、pct_asc、amount、mv 或 code。");
+  const mv = await mvSupport();
+  if (sort === "mv" && !mv.column) throw new MarketError(400, "NO_TOTAL_MV", "总市值数据还没上线，暂时不能按总市值排序。");
+  const mvCol = mv.column ? "d.total_mv AS totalMv" : "NULL AS totalMv";
   const limit = Math.min(100, Math.max(1, Number(params.limit) || 50));
   const offset = Math.max(0, Math.min(10_000, Number(params.offset) || 0));
   const industry = params.industry?.trim() || null;
@@ -310,7 +342,7 @@ export async function getStocks(params: {
       `
       SELECT s.code, s.name AS currentName, s.list_date AS listDate, s.sw_name AS industryName,
              n.name AS nameAsOf, n.is_pit AS nameIsPit,
-             d.close, d.prev_close AS prevClose, d.pct, d.volume, d.amount, d.trade_date AS tradeDate
+             d.close, d.prev_close AS prevClose, d.pct, d.volume, d.amount, ${mvCol}, d.trade_date AS tradeDate
       FROM stock s
       ${NAME_JOIN}
       LEFT JOIN stock_daily d
@@ -342,9 +374,11 @@ export async function getStocks(params: {
   const select = `
     SELECT d.code, s.name AS currentName, s.list_date AS listDate, s.sw_name AS industryName,
            n.name AS nameAsOf, n.is_pit AS nameIsPit,
-           d.close, d.prev_close AS prevClose, d.pct, d.volume, d.amount, d.trade_date AS tradeDate
+           d.close, d.prev_close AS prevClose, d.pct, d.volume, d.amount, ${mvCol}, d.trade_date AS tradeDate
   `;
-  const plan = SORTS[sort];
+  const base = SORTS[sort];
+  // Without the index (not yet migrated), sort that day's rows in memory.
+  const plan = sort === "mv" && !mv.index ? { ...base, index: "" } : base;
   let rows: Row[];
   let total: number;
   if (industry) {
@@ -412,6 +446,7 @@ export async function getStocks(params: {
 function compareStocks(a: StockQuote, b: StockQuote, sort: StockSort): number {
   if (sort === "code") return a.code.localeCompare(b.code);
   if (sort === "amount") return (b.amount ?? -1) - (a.amount ?? -1);
+  if (sort === "mv") return (b.totalMv ?? -1) - (a.totalMv ?? -1) || b.code.localeCompare(a.code);
   if (a.pct == null && b.pct == null) return a.code.localeCompare(b.code);
   if (a.pct == null) return 1;
   if (b.pct == null) return -1;
@@ -461,6 +496,8 @@ function quoteFrom(bars: Bar[], priceDate: string, suspended: boolean, delisted:
     pct: traded ? pct(last.close, prev?.close ?? null) : null,
     amount: traded ? last.amount : null,
     volume: traded ? last.volume : null,
+    totalMv: null as number | null,
+    totalMvDate: null as string | null,
     suspended,
     delisted,
   };
@@ -568,6 +605,13 @@ export async function getKline(input: string | null, kind: string, code: string,
   const lastDate = bars.at(-1)?.tradeDate ?? null;
   const first = bars[0]?.tradeDate;
   const historyTruncated = Boolean(first && listDate < first && daysBetween(listDate, first) > 31);
+  const quote = quoteFrom(bars, priceDate, !delisted && lastDate != null && lastDate < priceDate, delisted);
+  if (lastDate && !delisted && (await mvSupport()).column) {
+    // Last bar on or before the observation date only: no future data.
+    const mvRow = await one("SELECT total_mv AS v FROM stock_daily WHERE trade_date = ? AND code = ?", lastDate, code);
+    quote.totalMv = num(mvRow, "v");
+    quote.totalMvDate = quote.totalMv == null ? null : lastDate;
+  }
   return {
     ok: true,
     asOf,
@@ -582,7 +626,7 @@ export async function getKline(input: string | null, kind: string, code: string,
     historyTruncated,
     volumeKnown: true,
     bars,
-    quote: quoteFrom(bars, priceDate, !delisted && lastDate != null && lastDate < priceDate, delisted),
+    quote,
     events,
   };
 }

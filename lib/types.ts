@@ -46,11 +46,13 @@ export type StockQuote = {
   pct: number | null;
   amount: number | null;
   volume: number | null;
+  /** 总市值（元）= 当日不复权收盘价 × 当日总股本；无股本数据时为 null。 */
+  totalMv: number | null;
   tradeDate: string | null;
   suspended: boolean;
 };
 
-export type StockSort = "pct" | "pct_asc" | "amount" | "code";
+export type StockSort = "pct" | "pct_asc" | "amount" | "mv" | "code";
 
 export type StockPage = {
   asOf: string;
@@ -81,6 +83,7 @@ export type Session = {
     eventCount: number;
     adjust: string;
     vendor: string;
+    hasTotalMv: boolean;
   };
   notes: string[];
 };
@@ -119,6 +122,8 @@ export type Kline = {
     pct: number | null;
     amount: number | null;
     volume: number | null;
+    totalMv: number | null;
+    totalMvDate: string | null;
     suspended: boolean;
     delisted: boolean;
   };
