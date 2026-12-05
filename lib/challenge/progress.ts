@@ -7,6 +7,7 @@
 
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { ChallengeError, HOLD_DAYS, type ChallengeOrder } from "@/lib/challenge/game";
+import type { ChallengeMode } from "@/lib/challenge/margin";
 
 function secret(): string {
   const explicit = process.env.CHALLENGE_SECRET?.trim();
@@ -22,16 +23,17 @@ export function ordersDigest(orders: ChallengeOrder[]): string {
     .digest("hex");
 }
 
-function sign(id: string, step: number, orders: ChallengeOrder[]): string {
+// 普通模式的签名内容保持原样（上线前已发出去的凭证继续有效）；两融模式多带一个后缀，凭证不能在两种模式之间混用。
+function sign(id: string, step: number, orders: ChallengeOrder[], mode: ChallengeMode = "normal"): string {
   return createHmac("sha256", secret())
-    .update(`${id}|${step}|${orders.length}|${ordersDigest(orders)}`)
+    .update(`${id}|${step}|${orders.length}|${ordersDigest(orders)}${mode === "margin" ? "|margin" : ""}`)
     .digest("base64url")
     .slice(0, 27);
 }
 
 /** 给「已走到 step 天、已接受 orders」签发凭证。 */
-export function issueProgress(id: string, step: number, accepted: ChallengeOrder[]): string {
-  return `${step}.${accepted.length}.${sign(id, step, accepted)}`;
+export function issueProgress(id: string, step: number, accepted: ChallengeOrder[], mode: ChallengeMode = "normal"): string {
+  return `${step}.${accepted.length}.${sign(id, step, accepted, mode)}`;
 }
 
 /**
@@ -39,7 +41,7 @@ export function issueProgress(id: string, step: number, accepted: ChallengeOrder
  * - 第 0 天且订单都在第 0 天：不需要凭证（开局看到的就是开局行情）。
  * - 其余必须带凭证，且请求的天数只能是凭证那天（可在当天追加订单），或凭证那天的下一天（订单必须原样不变）。
  */
-export function verifyProgress(id: string, step: number, orders: ChallengeOrder[], token: unknown): void {
+export function verifyProgress(id: string, step: number, orders: ChallengeOrder[], token: unknown, mode: ChallengeMode = "normal"): void {
   if (step === 0 && orders.every((order) => order.step === 0)) return;
   const fail = () => new ChallengeError(403, "进度凭证无效，请重新开局或回到上次的进度。");
   if (typeof token !== "string") throw fail();
@@ -48,7 +50,7 @@ export function verifyProgress(id: string, step: number, orders: ChallengeOrder[
   const tokenStep = Number(match[1]);
   const count = Number(match[2]);
   if (tokenStep > HOLD_DAYS || count > orders.length) throw fail();
-  const expected = Buffer.from(sign(id, tokenStep, orders.slice(0, count)));
+  const expected = Buffer.from(sign(id, tokenStep, orders.slice(0, count), mode));
   const given = Buffer.from(match[3]);
   if (expected.length !== given.length || !timingSafeEqual(expected, given)) throw fail();
   if (step === tokenStep) {

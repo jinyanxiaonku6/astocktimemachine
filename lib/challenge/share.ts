@@ -7,12 +7,15 @@ export const SITE_ORIGIN =
   (typeof process !== "undefined" && process.env.NEXT_PUBLIC_SITE_ORIGIN?.trim()) ||
   "https://astocktimemachine.onrender.com";
 
-export function shareGameUrl(gameId: string): string {
-  return `${SITE_ORIGIN}/challenge?id=${gameId}`;
+export type ShareMode = "normal" | "margin";
+
+/** 普通模式的链接保持原样；两融局带 &mode=margin，朋友打开后直接是两融模式。 */
+export function shareGameUrl(gameId: string, mode: ShareMode = "normal"): string {
+  return `${SITE_ORIGIN}/challenge?id=${gameId}${mode === "margin" ? "&mode=margin" : ""}`;
 }
 
-export function shareHomeUrl(): string {
-  return `${SITE_ORIGIN}/challenge`;
+export function shareHomeUrl(mode: ShareMode = "normal"): string {
+  return `${SITE_ORIGIN}/challenge${mode === "margin" ? "?mode=margin" : ""}`;
 }
 
 export function shareGameCaption(gameId: string): string {
@@ -24,10 +27,11 @@ export function formatShareRank(rank: number, total: number): string {
 }
 
 export type ShareBar = { t: number; open: number; high: number; low: number; close: number };
-export type ShareMark = { t: number; side: "buy" | "sell" };
+export type ShareMark = { t: number; side: "buy" | "sell" | "liq" };
 
 export type GameSharePayload = {
   gameId: string;
+  mode?: ShareMode;
   name: string;
   code: string;
   startDate: string;
@@ -43,6 +47,7 @@ export type GameSharePayload = {
 
 export type SummarySharePayload = {
   nickname: string;
+  mode?: ShareMode;
   games: number;
   beatHoldPct: number | null;
   avgExcessVsHold: number | null;
@@ -57,15 +62,26 @@ export function chartBarsForShare(bars: ShareBar[]): ShareBar[] {
   return sliced.length > 0 ? sliced : bars.slice(-40);
 }
 
+const MARK_SIDE: Record<string, ShareMark["side"]> = {
+  buy: "buy",
+  margin_buy: "buy",
+  cover: "buy",
+  sell: "sell",
+  short: "sell",
+  liq_sell: "liq",
+  liq_cover: "liq",
+};
+
 export function marksFromLedger(ledger: { t: number; kind: string }[]): ShareMark[] {
   const seen = new Set<string>();
   const out: ShareMark[] = [];
   for (const item of ledger) {
-    if (item.kind !== "buy" && item.kind !== "sell") continue;
-    const key = `${item.t}:${item.kind}`;
+    const side = MARK_SIDE[item.kind];
+    if (!side) continue;
+    const key = `${item.t}:${side}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    out.push({ t: item.t, side: item.kind });
+    out.push({ t: item.t, side });
   }
   return out;
 }
@@ -89,6 +105,15 @@ export function isInProgress(saved: SavedHint | null | undefined): boolean {
 
 export function isStaleSave(saved: SavedHint | null | undefined): boolean {
   return Boolean(saved && saved.step > 0 && !saved.token);
+}
+
+/** 地址栏的 mode 参数：只有 margin 有效，其余都是普通。 */
+export function parseModeParam(search: string | URLSearchParams): ShareMode {
+  const params =
+    typeof search === "string"
+      ? new URLSearchParams(search.startsWith("?") ? search.slice(1) : search)
+      : search;
+  return params.get("mode") === "margin" ? "margin" : "normal";
 }
 
 export function parseChallengeQuery(search: string | URLSearchParams): { replay: string | null; startId: string | null } {

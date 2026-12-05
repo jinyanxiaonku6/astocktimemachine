@@ -16,10 +16,10 @@ import {
   type Player,
 } from "@/lib/challenge/client";
 import { ConfirmStartDialog, ShareGameButton, payloadFromView } from "@/components/challenge-share";
-import { decideBoot } from "@/lib/challenge/share";
+import { decideBoot, parseModeParam } from "@/lib/challenge/share";
 import { validateNickname } from "@/lib/challenge/nickname";
-import { NICKNAME_MAX, type BoardView } from "@/lib/challenge/score-types";
-import type { ChallengeOrder, ChallengeView, LedgerItem } from "@/lib/challenge/game";
+import { NICKNAME_MAX, type BoardView, type ScoreMode } from "@/lib/challenge/score-types";
+import type { ChallengeOrder, ChallengeSide, ChallengeView, LedgerItem, MarginView } from "@/lib/challenge/game";
 import { formatNumber, formatPct, toneClass } from "@/lib/format";
 import { quickLots } from "@/lib/paper-trading";
 import { cn } from "@/lib/utils";
@@ -43,6 +43,8 @@ type Saved = {
   token?: string;
   /** 这一局的成绩是否已经提交 */
   scoreSent?: boolean;
+  /** 普通 / 两融；旧存档没有这个字段，按普通 */
+  mode?: ScoreMode;
 };
 
 function loadSaved(): Saved | null {
@@ -69,12 +71,41 @@ async function requestView(saved: Saved, reveal: boolean): Promise<ChallengeView
   const response = await fetch("/api/challenge", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ id: saved.id, step: saved.step, orders: saved.orders, token: saved.token, reveal }),
+    body: JSON.stringify({ id: saved.id, step: saved.step, orders: saved.orders, token: saved.token, reveal, mode: saved.mode ?? "normal" }),
   });
   const body = await response.json();
   if (!response.ok) throw new Error(body?.message ?? "读取失败。");
   return body as ChallengeView;
 }
+
+const SIDE_LABEL: Record<ChallengeSide, string> = {
+  buy: "买入",
+  sell: "卖出",
+  margin_buy: "融资买入",
+  short: "融券卖出",
+  cover: "买券还券",
+};
+
+const MARKER_SPEC: Partial<Record<LedgerItem["kind"], { side: KlineMarker["side"]; text: string }>> = {
+  buy: { side: "buy", text: "买" },
+  sell: { side: "sell", text: "卖" },
+  margin_buy: { side: "buy", text: "融资买" },
+  short: { side: "sell", text: "融券卖" },
+  cover: { side: "buy", text: "还券买" },
+  liq_sell: { side: "liq", text: "强平卖" },
+  liq_cover: { side: "liq", text: "强平买券" },
+};
+
+const LEDGER_TONE: Partial<Record<LedgerItem["kind"], string>> = {
+  buy: "text-up",
+  margin_buy: "text-up",
+  cover: "text-up",
+  sell: "text-down",
+  short: "text-down",
+  liq_sell: "font-medium text-foreground",
+  liq_cover: "font-medium text-foreground",
+  liq_blocked: "text-muted-foreground",
+};
 
 const KIND_LABEL: Record<LedgerItem["kind"], string> = {
   buy: "买入",
@@ -82,7 +113,21 @@ const KIND_LABEL: Record<LedgerItem["kind"], string> = {
   dividend: "分红到账",
   bonus: "送转到账",
   rights: "配股",
+  margin_buy: "融资买入",
+  short: "融券卖出",
+  cover: "买券还券",
+  liq_sell: "强平卖出",
+  liq_cover: "强平买券",
+  liq_blocked: "强平顺延",
 };
+
+const MARGIN_RULES = [
+  "本金仍是 100 万元。融资只借现金不够的那部分，总持仓市值不能超过净资产的 2 倍（最多 1 倍杠杆）；融券卖出的市值不能超过净资产的 1 倍。同一时间只能做多或做空一只股票。",
+  "融资年息 7%，按融资余额计息；融券年息 9%，按融券卖出金额计息。利息按自然日累计（周末和假期也算，一年按 365 天），计入负债。",
+  "维持担保比例 =（现金 + 持仓市值）÷（融资负债 + 融券市值 + 应计利息）。收盘低于 130% 会被强制平仓：当天收盘价平掉全部持仓，并在 K 线上标出「强平」。平不掉（停牌、涨停时买券、跌停时卖出）就顺延到下一个能成交的收盘。第 20 天是结算日，不再强平。",
+  "收盘涨停不能买（融资买入、买券还券都不行），收盘跌停不能卖（卖券还款、融券卖出都不行）。当天买入的要到下一个交易日才能卖，当天融券卖出的要到下一个交易日才能还券。",
+  "手续费、印花税和普通模式相同。分红送转照常到账；融券期间遇到分红要补偿现金，送转股数计入应还数量；配股在两融局里按放弃处理。成绩仍按第 20 天净资产相对 100 万的收益计算，两融和普通的排行榜、我的战绩分开统计。",
+];
 
 function dayLabel(t: number) {
   return t === 0 ? "开局日" : `第 ${t} 天`;
@@ -104,7 +149,9 @@ export function ChallengeApp() {
   const [boardState, setBoardState] = useState<"idle" | "loading" | "off" | "failed">("idle");
   const [boardError, setBoardError] = useState<string | null>(null);
   const [replayId, setReplayId] = useState<string | null>(null);
-  const [pendingStart, setPendingStart] = useState<{ id: string; currentId: string } | null>(null);
+  const [pendingStart, setPendingStart] = useState<{ id: string; currentId: string; mode: ScoreMode } | null>(null);
+  const [startMode, setStartMode] = useState<ScoreMode>("normal");
+  const [rulesOpen, setRulesOpen] = useState(false);
   const submitting = useRef(false);
   const currentId = useRef<string | null>(null);
 
@@ -132,6 +179,7 @@ export function ChallengeApp() {
     if (!me.nickname) setNicknameOpen(true);
     const existing = loadSaved();
     const decision = decideBoot(window.location.search, existing);
+    const urlMode = parseModeParam(window.location.search);
     const begin = (id: string, persist: boolean) => {
       setNotice(null);
       setLots("1");
@@ -142,16 +190,18 @@ export function ChallengeApp() {
       setReplayId(null);
       setView(null);
       setSaved(null);
-      void run({ id, step: 0, orders: [], revealed: false }, false, persist);
+      setStartMode(urlMode);
+      void run({ id, step: 0, orders: [], revealed: false, mode: urlMode }, false, persist);
     };
     if (decision.action === "replay") {
       void (async () => {
         setBusy(true);
         try {
-          const stored = await fetchReplay({ id: decision.id, playerId: me.playerId });
+          const stored = await fetchReplay({ id: decision.id, playerId: me.playerId, mode: urlMode });
           setReplayId(decision.id);
-          await run({ id: decision.id, step: 20, orders: stored.orders, revealed: true, token: stored.token, scoreSent: true }, true, false);
-          const result = await fetchBoard({ id: decision.id, playerId: me.playerId }).catch(() => null);
+          setStartMode(urlMode);
+          await run({ id: decision.id, step: 20, orders: stored.orders, revealed: true, token: stored.token, scoreSent: true, mode: urlMode }, true, false);
+          const result = await fetchBoard({ id: decision.id, playerId: me.playerId, mode: urlMode }).catch(() => null);
           if (result) setBoard(result);
         } catch (err) {
           setError(err instanceof Error ? err.message : String(err));
@@ -166,8 +216,11 @@ export function ChallengeApp() {
       return;
     }
     if (decision.action === "confirm-start") {
-      setPendingStart({ id: decision.id, currentId: decision.currentId });
-      if (existing) void run(existing, existing.revealed);
+      setPendingStart({ id: decision.id, currentId: decision.currentId, mode: urlMode });
+      if (existing) {
+        setStartMode(existing.mode ?? "normal");
+        void run(existing, existing.revealed);
+      }
       return;
     }
     if (decision.action === "clear-stale") {
@@ -179,7 +232,10 @@ export function ChallengeApp() {
       setNotice("上次留下的进度是旧版本的，已经清掉，请新开一局。");
       return;
     }
-    if (decision.action === "resume" && existing) void run(existing, existing.revealed);
+    if (decision.action === "resume" && existing) {
+      setStartMode(existing.mode ?? "normal");
+      void run(existing, existing.revealed);
+    }
   }, [run]);
 
   const clearChallengeQuery = () => {
@@ -191,7 +247,9 @@ export function ChallengeApp() {
     clearChallengeQuery();
   };
 
-  const start = (id: string, keepQuery = false) => {
+  const start = (id: string, keepQuery = false, modeOverride?: ScoreMode) => {
+    const mode = modeOverride ?? startMode;
+    setStartMode(mode);
     setNotice(null);
     setLots("1");
     setBoard(null);
@@ -200,15 +258,15 @@ export function ChallengeApp() {
     setBoardError(null);
     setPendingStart(null);
     if (replayId) setReplayId(null);
-    if (keepQuery) window.history.replaceState(null, "", `/challenge?id=${id}`);
+    if (keepQuery) window.history.replaceState(null, "", `/challenge?id=${id}${mode === "margin" ? "&mode=margin" : ""}`);
     else clearChallengeQuery();
     // 先清掉上一局，免得上一局的结算状态在新局加载期间又触发一次排名请求
     setView(null);
     setSaved(null);
-    void run({ id, step: 0, orders: [], revealed: false }, false);
+    void run({ id, step: 0, orders: [], revealed: false, mode }, false);
   };
 
-  const trade = async (side: "buy" | "sell") => {
+  const trade = async (side: ChallengeSide) => {
     if (!saved || !view) return;
     const count = Number(lots);
     if (!Number.isInteger(count) || count < 1) {
@@ -218,8 +276,9 @@ export function ChallengeApp() {
     const next = { ...saved, orders: [...saved.orders, { step: saved.step, side, lots: count }] };
     const result = await run(next, false);
     if (!result) return;
-    if (result.rejected) setNotice(`${side === "buy" ? "买入" : "卖出"}没有成交：${result.rejected.reason}`);
-    else setNotice(`${side === "buy" ? "买入" : "卖出"} ${count} 手，成交价 ${formatNumber(result.today.close)}。`);
+    const label = SIDE_LABEL[side];
+    if (result.rejected) setNotice(`${label}没有成交：${result.rejected.reason}`);
+    else setNotice(`${label} ${count} 手，成交价 ${formatNumber(result.today.close)}。`);
   };
 
   const advance = () => {
@@ -250,22 +309,18 @@ export function ChallengeApp() {
     if (!view) return [];
     const grouped = new Map<string, KlineMarker & { lots: number }>();
     view.ledger.forEach((item, i) => {
-      if (item.kind !== "buy" && item.kind !== "sell") return;
+      const spec = MARKER_SPEC[item.kind];
+      if (!spec) return;
       const tradeDate = view.reveal ? view.reveal.ledgerDates[i] : `t:${item.t}`;
-      const key = `${tradeDate}-${item.kind}`;
+      const key = `${tradeDate}-${spec.side}-${spec.text}`;
       const lots = item.shares / 100;
       const prev = grouped.get(key);
       if (prev) {
         prev.lots += lots;
-        prev.text = `${item.kind === "buy" ? "买" : "卖"}${prev.lots}手`;
+        prev.text = `${spec.text}${prev.lots}手`;
         return;
       }
-      grouped.set(key, {
-        tradeDate,
-        side: item.kind,
-        lots,
-        text: `${item.kind === "buy" ? "买" : "卖"}${lots}手`,
-      });
+      grouped.set(key, { tradeDate, side: spec.side, lots, text: `${spec.text}${lots}手` });
     });
     return [...grouped.values()];
   }, [view]);
@@ -304,8 +359,8 @@ export function ChallengeApp() {
     setBoardState("loading");
     setBoardError(null);
     const job = scoreSent
-      ? fetchBoard({ id: saved.id, playerId: player.playerId })
-      : submitScore({ id: saved.id, orders: saved.orders, token: saved.token, playerId: player.playerId, nickname });
+      ? fetchBoard({ id: saved.id, playerId: player.playerId, mode: saved.mode })
+      : submitScore({ id: saved.id, orders: saved.orders, token: saved.token, playerId: player.playerId, nickname, mode: saved.mode });
     job
       .then((result) => {
         if (currentId.current !== result.game) return;
@@ -360,6 +415,8 @@ export function ChallengeApp() {
   };
 
   const account = view?.account;
+  const margin = view?.margin;
+  const isMargin = view?.mode === "margin";
   const today = view?.today;
   const reveal = view?.reveal;
   const holdDays = view?.holdDays ?? 20;
@@ -399,6 +456,21 @@ export function ChallengeApp() {
           T+1、手续费、分红送配照常，收盘涨停买不进、收盘跌停卖不出。走完 20 天揭晓答案。
         </p>
         <div className="mt-4 flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1" role="radiogroup" aria-label="模式">
+            {(["normal", "margin"] as const).map((item) => (
+              <Button
+                key={item}
+                size="sm"
+                role="radio"
+                aria-checked={startMode === item}
+                variant={startMode === item ? "default" : "outline"}
+                onClick={() => setStartMode(item)}
+                disabled={busy}
+              >
+                {item === "normal" ? "普通" : "两融"}
+              </Button>
+            ))}
+          </div>
           <Button size="sm" onClick={() => start(randomGameId())} disabled={busy}>
             新开一局
           </Button>
@@ -413,8 +485,12 @@ export function ChallengeApp() {
           <Button size="sm" variant="outline" onClick={enterCode} disabled={busy}>
             开始
           </Button>
+          <Button size="sm" variant="ghost" onClick={() => setRulesOpen((v) => !v)} aria-expanded={rulesOpen}>
+            {rulesOpen ? "收起两融规则" : "两融规则"}
+          </Button>
           {saved && (
             <span className="ml-auto flex items-center gap-2 text-sm">
+              {saved.mode === "margin" && <span className="bg-foreground px-1.5 text-xs text-background">两融</span>}
               局号
               <span className="font-mono text-base tracking-widest">{saved.id}</span>
               <Button size="xs" variant="outline" onClick={copyId}>
@@ -423,6 +499,18 @@ export function ChallengeApp() {
             </span>
           )}
         </div>
+        {(rulesOpen || (startMode === "margin" && !view)) && (
+          <section className="mt-3 max-w-4xl border border-border bg-card px-4 py-3 text-sm leading-6" aria-label="两融规则">
+            <p className="mb-1 text-base" style={{ fontFamily: KAI }}>
+              两融规则（简化版）
+            </p>
+            <ol className="list-decimal space-y-1 pl-5 text-muted-foreground">
+              {MARGIN_RULES.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ol>
+          </section>
+        )}
       </header>
 
       {error && (
@@ -442,6 +530,7 @@ export function ChallengeApp() {
           {reveal && (
             <section className="mt-6 border border-foreground/70 bg-card px-5 py-4" aria-label="结算">
               <p className="text-sm text-muted-foreground">
+                {isMargin && <span className="mr-2 bg-foreground px-1.5 text-xs text-background">两融</span>}
                 {reveal.startDate} 至 {reveal.endDate}，共 {holdDays} 个交易日
               </p>
               <h2 className="mt-1 text-3xl" style={{ fontFamily: KAI }}>
@@ -467,6 +556,7 @@ export function ChallengeApp() {
                 onToggle={() => setBoardOpen((v) => !v)}
                 onRetry={retryBoard}
                 replay={Boolean(replayId)}
+                margin={isMargin}
               />
               <div className="mt-4">
                 <ShareGameButton
@@ -518,6 +608,8 @@ export function ChallengeApp() {
                 <Row label="市值" value={formatNumber(account.marketValue)} />
               </section>
 
+              {margin && <MarginPanel margin={margin} />}
+
               {!finished && (
                 <section className="border border-border bg-card p-4">
                   <div className="flex items-center gap-2">
@@ -533,48 +625,91 @@ export function ChallengeApp() {
                       可买 {account.maxBuyLots} · 可卖 {account.maxSellLots}
                     </span>
                   </div>
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    {QUICK.map((item) => (
-                      <Button
-                        key={`b${item.label}`}
-                        size="xs"
-                        variant="outline"
-                        disabled={account.maxBuyLots < 1}
-                        onClick={() => setLots(String(quickLots(account.maxBuyLots, item.value)))}
-                      >
-                        买{item.label}
+                  {!isMargin && (
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {QUICK.map((item) => (
+                        <Button
+                          key={`b${item.label}`}
+                          size="xs"
+                          variant="outline"
+                          disabled={account.maxBuyLots < 1}
+                          onClick={() => setLots(String(quickLots(account.maxBuyLots, item.value)))}
+                        >
+                          买{item.label}
+                        </Button>
+                      ))}
+                      {QUICK.map((item) => (
+                        <Button
+                          key={`s${item.label}`}
+                          size="xs"
+                          variant="outline"
+                          disabled={account.maxSellLots < 1}
+                          onClick={() => setLots(String(quickLots(account.maxSellLots, item.value)))}
+                        >
+                          卖{item.label}
+                        </Button>
+                      ))}
+                    </div>
+                  )}
+                  {isMargin && margin ? (
+                    <>
+                      <div className="mt-3 grid grid-cols-2 gap-2">
+                        <Button className="bg-up text-white hover:bg-up/90" disabled={busy || today.suspended} onClick={() => trade("margin_buy")}>
+                          融资买入
+                        </Button>
+                        <Button className="bg-down text-white hover:bg-down/90" disabled={busy || today.suspended} onClick={() => trade("sell")}>
+                          卖券还款
+                        </Button>
+                        <Button variant="outline" className="border-down text-down" disabled={busy || today.suspended} onClick={() => trade("short")}>
+                          融券卖出
+                        </Button>
+                        <Button variant="outline" className="border-up text-up" disabled={busy || today.suspended} onClick={() => trade("cover")}>
+                          买券还券
+                        </Button>
+                      </div>
+                      <div className="mt-2 space-y-1 text-xs text-muted-foreground tabular-nums">
+                        {[
+                          ["融资买入", margin.maxMarginBuyLots],
+                          ["卖券还款", margin.maxRepayLots],
+                          ["融券卖出", margin.maxShortLots],
+                          ["买券还券", margin.maxCoverLots],
+                        ].map(([label, max]) => (
+                          <div key={label} className="flex items-center justify-between">
+                            <span>
+                              {label} 最多 {max} 手
+                            </span>
+                            <Button size="xs" variant="ghost" disabled={Number(max) < 1} onClick={() => setLots(String(max))}>
+                              填入
+                            </Button>
+                          </div>
+                        ))}
+                      </div>
+                      <Button className="mt-2 w-full" variant="outline" disabled={busy} onClick={advance}>
+                        {atEnd ? "结算揭晓" : "下一天"}
                       </Button>
-                    ))}
-                    {QUICK.map((item) => (
-                      <Button
-                        key={`s${item.label}`}
-                        size="xs"
-                        variant="outline"
-                        disabled={account.maxSellLots < 1}
-                        onClick={() => setLots(String(quickLots(account.maxSellLots, item.value)))}
-                      >
-                        卖{item.label}
+                    </>
+                  ) : (
+                    <div className="mt-3 grid grid-cols-3 gap-2">
+                      <Button className="bg-up text-white hover:bg-up/90" disabled={busy || today.suspended} onClick={() => trade("buy")}>
+                        买入
                       </Button>
-                    ))}
-                  </div>
-                  <div className="mt-3 grid grid-cols-3 gap-2">
-                    <Button className="bg-up text-white hover:bg-up/90" disabled={busy || today.suspended} onClick={() => trade("buy")}>
-                      买入
-                    </Button>
-                    <Button className="bg-down text-white hover:bg-down/90" disabled={busy || today.suspended} onClick={() => trade("sell")}>
-                      卖出
-                    </Button>
-                    <Button variant="outline" disabled={busy} onClick={advance}>
-                      {atEnd ? "结算揭晓" : "下一天"}
-                    </Button>
-                  </div>
+                      <Button className="bg-down text-white hover:bg-down/90" disabled={busy || today.suspended} onClick={() => trade("sell")}>
+                        卖出
+                      </Button>
+                      <Button variant="outline" disabled={busy} onClick={advance}>
+                        {atEnd ? "结算揭晓" : "下一天"}
+                      </Button>
+                    </div>
+                  )}
                   {notice && (
                     <p className={cn("mt-2 text-sm", notice.includes("没有成交") ? "text-up" : "text-muted-foreground")} role="status">
                       {notice}
                     </p>
                   )}
                   <p className="mt-2 text-xs leading-5 text-muted-foreground">
-                    按当天收盘价成交，100 股一手，佣金万五，卖出另收印花税万五。当天买入的要到下一个交易日才能卖。
+                    {isMargin
+                      ? "按当天收盘价成交，100 股一手，佣金万五，卖出和融券卖出另收印花税万五。融资买入先用现金，不够的部分记为融资负债；卖券还款先还负债。"
+                      : "按当天收盘价成交，100 股一手，佣金万五，卖出另收印花税万五。当天买入的要到下一个交易日才能卖。"}
                   </p>
                 </section>
               )}
@@ -590,14 +725,19 @@ export function ChallengeApp() {
                 {view.ledger.length === 0 && <p className="text-xs text-muted-foreground">还没有成交。</p>}
                 <ul className="space-y-1">
                   {view.ledger.map((item, i) => (
-                    <li key={i} className="flex justify-between gap-2 tabular-nums">
-                      <span className="text-muted-foreground">
-                        {reveal ? reveal.ledgerDates[i] : dayLabel(item.t)}
-                      </span>
-                      <span className={item.kind === "buy" ? "text-up" : item.kind === "sell" ? "text-down" : ""}>
-                        {KIND_LABEL[item.kind]}
-                      </span>
-                      <span>{ledgerText(item)}</span>
+                    <li key={i} className="tabular-nums">
+                      <div className="flex justify-between gap-2">
+                        <span className="text-muted-foreground">
+                          {reveal ? reveal.ledgerDates[i] : dayLabel(item.t)}
+                        </span>
+                        <span className={LEDGER_TONE[item.kind] ?? ""}>
+                          {KIND_LABEL[item.kind]}
+                        </span>
+                        <span>{ledgerText(item)}</span>
+                      </div>
+                      {item.note && item.kind !== "rights" && item.kind !== "liq_blocked" && item.kind !== "dividend" && (
+                        <p className="text-right text-xs text-muted-foreground">{item.note}</p>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -619,7 +759,7 @@ export function ChallengeApp() {
         <ConfirmStartDialog
           startId={pendingStart.id}
           currentId={pendingStart.currentId}
-          onConfirm={() => start(pendingStart.id, true)}
+          onConfirm={() => start(pendingStart.id, true, pendingStart.mode)}
           onCancel={() => {
             setPendingStart(null);
             clearChallengeQuery();
@@ -638,7 +778,9 @@ function LeaderboardBlock({
   onToggle,
   onRetry,
   replay,
+  margin,
 }: {
+  margin: boolean;
   board: BoardView | null;
   state: "idle" | "loading" | "off" | "failed";
   error: string | null;
@@ -670,11 +812,11 @@ function LeaderboardBlock({
     <div className="mt-4 border-t border-border pt-3" aria-label="本局号排名">
       <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
         <p className="text-lg" style={{ fontFamily: KAI }}>
-          本局号第 <span className="font-mono text-2xl tabular-nums">{me.rank}</span> 名
+          {margin ? "两融榜 · " : ""}本局号第 <span className="font-mono text-2xl tabular-nums">{me.rank}</span> 名
           <span className="ml-1 text-sm text-muted-foreground">/ {total} 人</span>
         </p>
         <p className="text-base" style={{ fontFamily: KAI }}>
-          {beaten == null ? "你是这个局号的第一位玩家" : `你跑赢了 ${beaten}% 的玩家`}
+          {beaten == null ? `你是这个局号${margin ? "两融榜" : ""}的第一位玩家` : `你跑赢了 ${beaten}% 的玩家`}
         </p>
         <Button size="sm" variant="outline" className="ml-auto" onClick={onToggle}>
           {open ? "收起排行榜" : `查看前 ${Math.min(top.length, 10)} 名`}
@@ -793,14 +935,54 @@ function ledgerText(item: LedgerItem): string {
   switch (item.kind) {
     case "buy":
     case "sell":
+    case "margin_buy":
+    case "short":
+    case "cover":
+    case "liq_sell":
+    case "liq_cover":
       return `${item.shares / 100} 手 @ ${formatNumber(item.price)}`;
+    case "liq_blocked":
+      return item.note ?? "强平顺延";
     case "dividend":
+      if (item.note) return `现金 ${formatNumber(item.amount)}（${item.note}）`;
       return `现金 +${formatNumber(item.amount - item.fee)}${item.fee > 0 ? `（扣税 ${formatNumber(item.fee)}）` : ""}`;
     case "bonus":
-      return `股数 +${item.shares}`;
+      return item.shares < 0 ? `应还股数 +${-item.shares}` : `股数 +${item.shares}`;
     case "rights":
       return item.note ?? `股数 +${item.shares}，现金 -${formatNumber(item.amount)}`;
   }
+}
+
+function MarginPanel({ margin }: { margin: MarginView }) {
+  const ratioText = margin.ratio == null ? "无负债" : `${(margin.ratio * 100).toFixed(1)}%`;
+  const debt = margin.loan + margin.interestFinance + margin.interestShort + margin.shortMarketValue;
+  return (
+    <section
+      className={cn("border bg-card p-4 text-sm", margin.liquidationRisk ? "border-up" : "border-border")}
+      aria-label="两融账户"
+    >
+      <p className="mb-1 text-muted-foreground">两融账户</p>
+      <Row label="融资负债" value={formatNumber(margin.loan)} />
+      <Row label="融资利息（年息 7%）" value={formatNumber(margin.interestFinance)} />
+      <Row label="融券数量" value={`${margin.shortShares} 股（可还 ${margin.shortSellable}）`} />
+      <Row label="融券市值" value={formatNumber(margin.shortMarketValue)} />
+      <Row label="融券利息（年息 9%）" value={formatNumber(margin.interestShort)} />
+      <Row label="负债合计" value={formatNumber(debt)} />
+      <Row
+        label="维持担保比例"
+        value={ratioText}
+        className={margin.liquidationRisk ? "font-medium text-up" : undefined}
+      />
+      <Row label="杠杆" value={margin.leverage == null ? "—" : `${margin.leverage.toFixed(2)} 倍`} />
+      {margin.liquidationRisk ? (
+        <p className="mt-1 text-xs text-up" role="status">
+          维持担保比例低于 {Math.round(margin.maintenanceMin * 100)}%，收盘会被强制平仓。
+        </p>
+      ) : (
+        <p className="mt-1 text-xs text-muted-foreground">低于 {Math.round(margin.maintenanceMin * 100)}% 收盘强平。</p>
+      )}
+    </section>
+  );
 }
 
 function Stat({ label, value, strong }: { label: string; value: number | null; strong?: boolean }) {

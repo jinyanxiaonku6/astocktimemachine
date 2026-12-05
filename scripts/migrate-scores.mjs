@@ -1,13 +1,16 @@
-// 建成绩表。默认只对本地 sqlite 文件执行：
+// 建成绩表 / 升级成绩表。默认只对本地 sqlite 文件执行：
 //   node scripts/migrate-scores.mjs                      -> data/scores.sqlite
 //   SCORES_DB=data/scores-preview.sqlite node scripts/migrate-scores.mjs
 // 要对线上 Turso 成绩库执行，必须显式给出 SCORES_MIGRATE_URL（libsql://…）和 SCORES_MIGRATE_TOKEN
-// （需要 schema_add 权限的令牌，只在执行迁移时临时使用，不要放进 Render 环境变量）。令牌不会被打印。
+// （需要 schema_add / schema_delete / data_delete 权限的临时令牌，只在执行迁移时使用，不要放进 Render 环境变量）。令牌不会被打印。
+//
+// 迁移文件按编号顺序执行：
+//   001 建表（IF NOT EXISTS，可重复执行）
+//   002 加 mode 列并重建表（一个事务；表里已有 mode 列时跳过，所以整个脚本可以重复执行）
 import { createClient } from "@libsql/client";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-const sql = readFileSync(path.join(process.cwd(), "migrations", "001_challenge_score.sql"), "utf8");
 const remote = process.env.SCORES_MIGRATE_URL?.trim();
 let client;
 let target;
@@ -21,11 +24,31 @@ if (remote) {
   client = createClient({ url: file.startsWith("file:") ? file : `file:${file}` });
   target = file;
 }
-const statements = sql
-  .split(/;\s*\n/)
-  .map((part) => part.replace(/^\s*--.*$/gm, "").trim())
-  .filter(Boolean);
-for (const statement of statements) await client.execute(statement);
+
+function statementsOf(name) {
+  const sql = readFileSync(path.join(process.cwd(), "migrations", name), "utf8");
+  return sql
+    .split(/;\s*\n/)
+    .map((part) => part.replace(/^\s*--.*$/gm, "").trim())
+    .filter(Boolean);
+}
+
+async function hasColumn(table, column) {
+  const rows = (await client.execute(`PRAGMA table_info(${table})`)).rows;
+  return rows.some((row) => row.name === column);
+}
+
+// 001
+for (const statement of statementsOf("001_challenge_score.sql")) await client.execute(statement);
+
+// 002
+if (await hasColumn("challenge_score", "mode")) {
+  console.log("002 已执行过，跳过");
+} else {
+  await client.batch(statementsOf("002_challenge_score_mode.sql"), "write");
+  console.log("002 已执行：challenge_score 加了 mode 列");
+}
+
 const rows = (await client.execute("SELECT name FROM sqlite_master WHERE name LIKE '%challenge_score%' ORDER BY name")).rows;
 console.log(`迁移完成：${target}`);
 console.log(rows.map((row) => `  ${row.name}`).join("\n"));

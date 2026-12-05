@@ -3,7 +3,7 @@ import { HOLD_DAYS } from "@/lib/challenge/game";
 import { issueProgress } from "@/lib/challenge/progress";
 import { clientIp, rateLimit } from "@/lib/challenge/ratelimit";
 import { storedOrders, validatePlayerId } from "@/lib/challenge/scores";
-import { NO_STORE, failure, readJson, scoresOffResponse, tooMany } from "@/lib/challenge/api";
+import { NO_STORE, failure, readJson, readMode, scoresOffResponse, tooMany } from "@/lib/challenge/api";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,12 +18,14 @@ export async function POST(request: Request) {
   const id = normalizeGameId(typeof body.id === "string" ? body.id : null);
   const playerId = validatePlayerId(body.playerId);
   if (!id || !playerId) return Response.json({ error: "BAD_REQUEST", message: "局号或玩家标识不对。" }, { status: 400 });
+  const mode = readMode(body);
+  if (mode instanceof Response) return mode;
   const limited = rateLimit(`replay-ip:${clientIp(request)}`, 120, 10 * 60 * 1000);
   if (!limited.ok) return tooMany(limited.retryAfterSec);
   try {
-    const orders = await storedOrders(playerId, id);
+    const orders = await storedOrders(playerId, id, mode);
     if (!orders) return Response.json({ error: "NO_SCORE", message: "你还没有这个局号的成绩。" }, { status: 403 });
-    return Response.json({ id, orders, token: issueProgress(id, HOLD_DAYS, orders) }, { headers: NO_STORE });
+    return Response.json({ id, orders, token: issueProgress(id, HOLD_DAYS, orders, mode) }, { headers: NO_STORE });
   } catch (error) {
     return failure(error);
   }

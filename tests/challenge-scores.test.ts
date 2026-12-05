@@ -68,15 +68,17 @@ const up = Array.from({ length: 21 }, (_, i) => Math.round((10 + i * 0.1) * 100)
 const game = fixtureGame("TESTAA", up);
 
 async function migrate() {
-  const sql = readFileSync(path.join(process.cwd(), "migrations", "001_challenge_score.sql"), "utf8")
-    .split("\n")
-    .filter((line) => !line.trim().startsWith("--"))
-    .join("\n")
-    .split(";")
-    .map((part) => part.trim())
-    .filter(Boolean);
   const db = createClient({ url: `file:${scoresFile}` });
-  await db.batch(sql, "write");
+  for (const name of ["001_challenge_score.sql", "002_challenge_score_mode.sql"]) {
+    const sql = readFileSync(path.join(process.cwd(), "migrations", name), "utf8")
+      .split("\n")
+      .filter((line) => !line.trim().startsWith("--"))
+      .join("\n")
+      .split(";")
+      .map((part) => part.trim())
+      .filter(Boolean);
+    await db.batch(sql, "write");
+  }
   db.close();
 }
 

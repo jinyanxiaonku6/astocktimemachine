@@ -5,7 +5,8 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ShareGameRowButton, ShareSummaryButton } from "@/components/challenge-share";
 import { fetchMyRecord, loadPlayer } from "@/lib/challenge/client";
-import type { MyRecordView } from "@/lib/challenge/score-types";
+import { parseModeParam } from "@/lib/challenge/share";
+import type { MyRecordView, ScoreMode } from "@/lib/challenge/score-types";
 import { formatPct, toneClass } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -27,18 +28,38 @@ export function ChallengeRecord() {
   const [error, setError] = useState<string | null>(null);
   const [off, setOff] = useState(false);
   const [playerId, setPlayerId] = useState<string | null>(null);
+  const [mode, setMode] = useState<ScoreMode>("normal");
+
+  useEffect(() => {
+    setMode(parseModeParam(window.location.search));
+  }, []);
+
+  const switchMode = (next: ScoreMode) => {
+    if (next === mode) return;
+    setData(null);
+    setError(null);
+    setMode(next);
+    window.history.replaceState(null, "", next === "margin" ? "/challenge/record?mode=margin" : "/challenge/record");
+  };
 
   useEffect(() => {
     const me = loadPlayer();
     setPlayerId(me.playerId);
-    fetchMyRecord({ playerId: me.playerId })
-      .then((result) => setData({ ...result, nickname: result.nickname ?? me.nickname }))
+    let cancelled = false;
+    fetchMyRecord({ playerId: me.playerId, mode })
+      .then((result) => {
+        if (!cancelled) setData({ ...result, nickname: result.nickname ?? me.nickname });
+      })
       .catch((err) => {
+        if (cancelled) return;
         const code = err && typeof err === "object" && "code" in err ? String((err as { code: unknown }).code) : "";
         if (code === "SCORES_DISABLED" || code === "SCORES_NOT_READY") setOff(true);
         else setError(err instanceof Error ? err.message : String(err));
       });
-  }, []);
+    return () => {
+      cancelled = true;
+    };
+  }, [mode]);
 
   const summary = data?.summary;
 
@@ -65,6 +86,22 @@ export function ChallengeRecord() {
         </div>
       </header>
 
+      <div className="mt-4 flex items-center gap-2" role="tablist" aria-label="战绩模式">
+        {(["normal", "margin"] as const).map((item) => (
+          <Button
+            key={item}
+            size="sm"
+            role="tab"
+            aria-selected={mode === item}
+            variant={mode === item ? "default" : "outline"}
+            onClick={() => switchMode(item)}
+          >
+            {item === "normal" ? "普通" : "两融"}
+          </Button>
+        ))}
+        {mode === "margin" && <span className="text-xs text-muted-foreground">两融战绩和排名单独计算，不与普通模式混在一起。</span>}
+      </div>
+
       {off && <p className="mt-6 text-muted-foreground">成绩榜暂未开通，战绩还不能记录。</p>}
       {error && (
         <p className="mt-6 border border-up/40 bg-card px-4 py-3 text-sm text-up" role="alert">
@@ -75,7 +112,7 @@ export function ChallengeRecord() {
 
       {data && summary && summary.games === 0 && (
         <p className="mt-10 text-center text-2xl text-muted-foreground" style={{ fontFamily: KAI }}>
-          还没有战绩，去走完一局吧。
+          {mode === "margin" ? "还没有两融战绩，去走完一局两融吧。" : "还没有战绩，去走完一局吧。"}
         </p>
       )}
 
@@ -142,7 +179,7 @@ export function ChallengeRecord() {
                     return (
                       <tr key={item.gameId} className="border-t border-border/60">
                         <td className="py-1.5 pr-3">
-                          <a className="font-mono tracking-widest underline underline-offset-4" href={`/challenge?replay=${item.gameId}`}>
+                          <a className="font-mono tracking-widest underline underline-offset-4" href={`/challenge?replay=${item.gameId}${mode === "margin" ? "&mode=margin" : ""}`}>
                             {item.gameId}
                           </a>
                         </td>
@@ -165,7 +202,7 @@ export function ChallengeRecord() {
                         <td className="py-1.5 pr-3 text-right">{item.tradeCount}</td>
                         <td className="py-1.5 pr-3 text-right text-muted-foreground">{localTime(item.createdAt)}</td>
                         <td className="py-1.5 text-right">
-                          {playerId && <ShareGameRowButton item={item} playerId={playerId} />}
+                          {playerId && <ShareGameRowButton item={item} playerId={playerId} mode={mode} />}
                         </td>
                       </tr>
                     );

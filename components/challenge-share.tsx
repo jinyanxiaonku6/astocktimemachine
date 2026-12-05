@@ -10,7 +10,7 @@ import {
   type SummarySharePayload,
 } from "@/lib/challenge/share";
 import { renderGameShareCard, renderSummaryShareCard, shareOrDownload } from "@/lib/challenge/share-card";
-import type { MyRecordView, RecordItem } from "@/lib/challenge/score-types";
+import type { MyRecordView, RecordItem, ScoreMode } from "@/lib/challenge/score-types";
 import type { ChallengeView } from "@/lib/challenge/game";
 
 const KAI = '"Kaiti SC","STKaiti","KaiTi","BiauKai","Songti SC","Noto Serif SC",serif';
@@ -24,6 +24,7 @@ export function payloadFromView(
   if (!reveal) return null;
   return {
     gameId: view.id,
+    mode: view.mode === "margin" ? "margin" : "normal",
     name: reveal.name,
     code: reveal.code,
     startDate: reveal.startDate,
@@ -42,6 +43,7 @@ export function payloadFromRecord(data: MyRecordView): SummarySharePayload {
   const best = pickBestGame(data.items);
   return {
     nickname: data.nickname ?? "匿名玩家",
+    mode: data.mode === "margin" ? "margin" : "normal",
     games: data.summary.games,
     beatHoldPct: data.summary.beatHoldPct,
     avgExcessVsHold: data.summary.avgExcessVsHold,
@@ -49,14 +51,15 @@ export function payloadFromRecord(data: MyRecordView): SummarySharePayload {
   };
 }
 
-async function payloadFromRecordItem(item: RecordItem, playerId: string): Promise<GameSharePayload> {
-  const stored = await fetchReplay({ id: item.gameId, playerId });
+async function payloadFromRecordItem(item: RecordItem, playerId: string, mode: ScoreMode): Promise<GameSharePayload> {
+  const stored = await fetchReplay({ id: item.gameId, playerId, mode });
   const view = await fetchChallengeView({
     id: item.gameId,
     step: 20,
     orders: stored.orders,
     token: stored.token,
     reveal: true,
+    mode,
   });
   const payload = payloadFromView(view, item.rank, item.total);
   if (!payload) throw new Error("还不能分享这一局，请稍后再试。");
@@ -128,13 +131,13 @@ export function ShareGameButton({
 }
 
 /** 战绩列表里点击时，用已有的复盘接口取 K 线和起止日期（该页本身没有这些字段）。 */
-export function ShareGameRowButton({ item, playerId }: { item: RecordItem; playerId: string }) {
+export function ShareGameRowButton({ item, playerId, mode = "normal" }: { item: RecordItem; playerId: string; mode?: ScoreMode }) {
   return (
     <ShareButton
       label="分享"
       size="xs"
       onShare={async () => {
-        const payload = await payloadFromRecordItem(item, playerId);
+        const payload = await payloadFromRecordItem(item, playerId, mode);
         const blob = await renderGameShareCard(payload);
         await shareOrDownload(blob, `时光盲盒-${payload.gameId}.png`, "时光盲盒战报", `用局号 ${payload.gameId} 来挑战我`);
       }}

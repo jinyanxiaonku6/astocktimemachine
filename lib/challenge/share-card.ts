@@ -7,6 +7,7 @@ import {
   shareGameCaption,
   shareGameUrl,
   shareHomeUrl,
+  type ShareMode,
   type GameSharePayload,
   type ShareBar,
   type ShareMark,
@@ -25,6 +26,7 @@ const C = {
   grid: "#efe8dc",
   up: "#b4332a",
   down: "#1d6b45",
+  liq: "#1c1916",
 };
 
 const SERIF = '"Noto Serif CJK SC","Noto Serif SC","Kaiti SC","STKaiti","KaiTi","Songti SC",serif';
@@ -101,7 +103,7 @@ function tone(value: number | null): string {
   return value > 0 ? C.up : C.down;
 }
 
-function drawHeader(ctx: CanvasRenderingContext2D, kicker: string, title: string) {
+function drawHeader(ctx: CanvasRenderingContext2D, kicker: string, title: string, mode: ShareMode = "normal") {
   ctx.fillStyle = C.muted;
   ctx.font = `500 22px ${SANS}`;
   ctx.letterSpacing = "6px";
@@ -110,9 +112,17 @@ function drawHeader(ctx: CanvasRenderingContext2D, kicker: string, title: string
   ctx.fillStyle = C.ink;
   ctx.font = `700 72px ${SERIF}`;
   ctx.fillText("时光盲盒", 72, 180);
+  if (mode === "margin") {
+    // 两融局：标题右侧一枚深色标签
+    const bx = 72 + ctx.measureText("时光盲盒").width + 28;
+    fillRound(ctx, bx, 128, 108, 60, 10, C.ink);
+    ctx.fillStyle = C.paper;
+    ctx.font = `700 36px ${SERIF}`;
+    ctx.fillText("两融", bx + 18, 171);
+  }
   ctx.fillStyle = C.muted;
   ctx.font = `28px ${SANS}`;
-  ctx.fillText(kicker, 72, 230);
+  ctx.fillText(mode === "margin" ? `${kicker} · 两融模式` : kicker, 72, 230);
   ctx.fillStyle = C.ink;
   ctx.font = `700 44px ${SERIF}`;
   ctx.fillText(title, 72, 300);
@@ -235,7 +245,15 @@ function drawKline(
     const bar = bars[i];
     const cx = px(i);
     ctx.beginPath();
-    if (mark.side === "buy") {
+    if (mark.side === "liq") {
+      const cy = py(bar.high) - 22;
+      ctx.moveTo(cx, cy - 11);
+      ctx.lineTo(cx + 11, cy);
+      ctx.lineTo(cx, cy + 11);
+      ctx.lineTo(cx - 11, cy);
+      ctx.closePath();
+      ctx.fillStyle = C.liq;
+    } else if (mark.side === "buy") {
       const tip = py(bar.low) + 6;
       ctx.moveTo(cx, tip);
       ctx.lineTo(cx - 8, tip + 14);
@@ -276,13 +294,13 @@ function paintBackground(ctx: CanvasRenderingContext2D) {
 
 export async function renderGameShareCard(payload: GameSharePayload): Promise<Blob> {
   await ensureFonts();
-  const url = shareGameUrl(payload.gameId);
+  const url = shareGameUrl(payload.gameId, payload.mode);
   const qr = await qrImage(url);
   const canvas = newCanvas();
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("无法生成图片。");
   paintBackground(ctx);
-  drawHeader(ctx, "单局战报", `局号  ${payload.gameId}`);
+  drawHeader(ctx, "单局战报", `局号  ${payload.gameId}`, payload.mode);
 
   ctx.fillStyle = C.ink;
   ctx.font = `700 56px ${SERIF}`;
@@ -328,13 +346,13 @@ export async function renderGameShareCard(payload: GameSharePayload): Promise<Bl
 
 export async function renderSummaryShareCard(payload: SummarySharePayload): Promise<Blob> {
   await ensureFonts();
-  const url = shareHomeUrl();
+  const url = shareHomeUrl(payload.mode);
   const qr = await qrImage(url);
   const canvas = newCanvas();
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("无法生成图片。");
   paintBackground(ctx);
-  drawHeader(ctx, "我的战绩", payload.nickname || "匿名玩家");
+  drawHeader(ctx, "我的战绩", payload.nickname || "匿名玩家", payload.mode);
 
   ctx.fillStyle = C.muted;
   ctx.font = `24px ${SANS}`;

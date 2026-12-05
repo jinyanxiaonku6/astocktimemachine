@@ -21,8 +21,11 @@ export type MyScore = {
   createdAt: string;
 };
 
+export type ScoreMode = "normal" | "margin";
+
 export type BoardView = {
   game: string;
+  mode?: ScoreMode;
   total: number;
   me: MyScore;
   top: BoardRow[];
@@ -63,6 +66,7 @@ export type RecordItem = {
 
 export type MyRecordView = {
   nickname: string | null;
+  mode?: ScoreMode;
   summary: RecordSummary;
   items: RecordItem[];
 };

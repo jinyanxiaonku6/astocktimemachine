@@ -126,11 +126,16 @@ export function limitBarsOf(bars: ChallengeBar[], actions: CorporateAction[]): L
 
 // ---------- 下单回放 ----------
 
-export type ChallengeOrder = { step: number; side: OrderSide; lots: number };
+/** 普通模式只有 buy / sell；两融模式多三种：融资买入、融券卖出、买券还券（sell 在两融里是卖券还款）。 */
+export type ChallengeSide = OrderSide | "margin_buy" | "short" | "cover";
+export const CHALLENGE_SIDES: readonly ChallengeSide[] = ["buy", "sell", "margin_buy", "short", "cover"];
+
+export type ChallengeOrder = { step: number; side: ChallengeSide; lots: number };
 
 export type LedgerItem = {
   t: number;
-  kind: "buy" | "sell" | "dividend" | "bonus" | "rights";
+  /** buy/sell/dividend/bonus/rights 普通模式用；其余只在两融模式出现 */
+  kind: "buy" | "sell" | "dividend" | "bonus" | "rights" | "margin_buy" | "short" | "cover" | "liq_sell" | "liq_cover" | "liq_blocked";
   price: number;
   shares: number;
   amount: number;
@@ -193,6 +198,34 @@ export type ChallengeView = {
   reveal?: RevealView;
   /** 进度凭证，由接口层签发；下一次请求要带上 */
   token?: string;
+  /** 只在两融模式出现；普通模式的回包里没有这两个字段 */
+  mode?: "margin";
+  margin?: MarginView;
+};
+
+/** 两融账户的明细。比例都是小数（1.3 = 130%）。 */
+export type MarginView = {
+  loan: number;
+  interestFinance: number;
+  interestShort: number;
+  shortShares: number;
+  shortSellable: number;
+  shortMarketValue: number;
+  shortProceeds: number;
+  longMarketValue: number;
+  /** 维持担保比例 = (现金 + 持仓市值) ÷ (融资负债 + 融券市值 + 应计利息)；没有负债时为 null */
+  ratio: number | null;
+  /** 总持仓市值 ÷ 净资产 */
+  leverage: number | null;
+  /** 当前低于 130%：下一次收盘会被强平（涨跌停受阻则顺延） */
+  liquidationRisk: boolean;
+  maxMarginBuyLots: number;
+  maxShortLots: number;
+  maxCoverLots: number;
+  maxRepayLots: number;
+  financeRate: number;
+  shortRate: number;
+  maintenanceMin: number;
 };
 
 export class ChallengeError extends Error {
@@ -292,9 +325,9 @@ export function parseOrders(raw: unknown): ChallengeOrder[] {
     const lots = Number(o?.lots);
     const side = o?.side;
     if (!Number.isInteger(step) || step < 0 || step > HOLD_DAYS) throw new ChallengeError(400, "交易日不对。");
-    if (side !== "buy" && side !== "sell") throw new ChallengeError(400, "买卖方向不对。");
+    if (typeof side !== "string" || !CHALLENGE_SIDES.includes(side as ChallengeSide)) throw new ChallengeError(400, "买卖方向不对。");
     if (!Number.isInteger(lots) || lots < 1 || lots > 1_000_000) throw new ChallengeError(400, "手数不对。");
-    return { step, side, lots };
+    return { step, side: side as ChallengeSide, lots };
   });
 }
 
@@ -318,6 +351,7 @@ export function playGame(game: GameData, stepInput: unknown, ordersInput: unknow
     const reason = (() => {
       if (order.step > step) return "还没到这一天。";
       if (order.step < lastStep) return "订单要按日期先后排列。";
+      if (order.side !== "buy" && order.side !== "sell") return "普通模式没有这个操作。";
       const day = game.days[order.step];
       const index = p.barIndexByDate.get(day);
       if (index == null) return "这一天停牌，不能交易。";

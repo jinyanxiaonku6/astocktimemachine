@@ -39,7 +39,8 @@ const SYNTHETIC_BASE = 1_500_000_000;
 
 export type KlineMarker = {
   tradeDate: string;
-  side: "buy" | "sell";
+  /** liq = 两融强平 */
+  side: "buy" | "sell" | "liq";
   text: string;
 };
 
@@ -290,8 +291,8 @@ export function KlineChart({
       list.push({
         time: toChartTime(marker.tradeDate, index),
         position: marker.side === "buy" ? "belowBar" : "aboveBar",
-        color: marker.side === "buy" ? "#b4332a" : "#1d6b45",
-        shape: marker.side === "buy" ? "arrowUp" : "arrowDown",
+        color: marker.side === "buy" ? "#b4332a" : marker.side === "liq" ? "#1c1916" : "#1d6b45",
+        shape: marker.side === "buy" ? "arrowUp" : marker.side === "liq" ? "square" : "arrowDown",
         text: marker.text,
       });
     }

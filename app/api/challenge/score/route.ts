@@ -4,7 +4,7 @@ import { HOLD_DAYS, parseOrders } from "@/lib/challenge/game";
 import { verifyProgress } from "@/lib/challenge/progress";
 import { clientIp, rateLimit } from "@/lib/challenge/ratelimit";
 import { boardFor, buildScoreRecord, insertScore, validateNickname, validatePlayerId } from "@/lib/challenge/scores";
-import { NO_STORE, failure, readJson, scoresOffResponse, tooMany } from "@/lib/challenge/api";
+import { NO_STORE, failure, readJson, readMode, scoresOffResponse, tooMany } from "@/lib/challenge/api";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -23,6 +23,8 @@ export async function POST(request: Request) {
   if (!id) return Response.json({ error: "BAD_ID", message: "局号是 6 位字母数字。" }, { status: 400 });
   const playerId = validatePlayerId(body.playerId);
   if (!playerId) return Response.json({ error: "BAD_PLAYER", message: "玩家标识不对，刷新页面重试。" }, { status: 400 });
+  const mode = readMode(body);
+  if (mode instanceof Response) return mode;
   const nickname = validateNickname(body.nickname);
   if (!nickname.ok) return Response.json({ error: "BAD_NICKNAME", message: nickname.reason }, { status: 400 });
 
@@ -33,11 +35,11 @@ export async function POST(request: Request) {
 
   try {
     const orders = parseOrders(body.orders ?? []);
-    verifyProgress(id, HOLD_DAYS, orders, body.token);
+    verifyProgress(id, HOLD_DAYS, orders, body.token, mode);
     const game = await getGame(id);
-    const record = buildScoreRecord(game, orders);
+    const record = buildScoreRecord(game, orders, mode);
     const inserted = await insertScore(playerId, nickname.value, record);
-    const board = await boardFor(id, playerId);
+    const board = await boardFor(id, playerId, mode);
     if (!board) return Response.json({ error: "SERVER", message: "成绩没有写进去，请稍后重试。" }, { status: 500 });
     return Response.json({ ...board, inserted }, { headers: NO_STORE });
   } catch (error) {

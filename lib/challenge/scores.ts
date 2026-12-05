@@ -1,7 +1,8 @@
 // 成绩的校验、重算、写入和查询。收益一律由服务器按「局号 + 订单」重算，不采信客户端上报的数字。
 
 import { MarketError } from "@/lib/db";
-import { ChallengeError, HOLD_DAYS, playGame, type ChallengeOrder, type GameData } from "@/lib/challenge/game";
+import { ChallengeError, HOLD_DAYS, type ChallengeOrder, type GameData } from "@/lib/challenge/game";
+import { countPlayerTrades, playByMode, type ChallengeMode } from "@/lib/challenge/margin";
 import { getScoresDb, scoreMany } from "@/lib/challenge/scores-db";
 import {
   type BoardRow,
@@ -21,6 +22,7 @@ export { validateNickname, validatePlayerId } from "@/lib/challenge/nickname";
 
 export type ScoreRecord = {
   gameId: string;
+  mode: ChallengeMode;
   playerReturn: number;
   holdReturn: number | null;
   benchReturn: number | null;
@@ -33,17 +35,18 @@ export type ScoreRecord = {
 };
 
 /** 按订单把这局从头走完到第 20 天并重算三个数字。只采用服务器接受的订单（遇到第一笔不合规就停）。 */
-export function buildScoreRecord(game: GameData, orders: ChallengeOrder[]): ScoreRecord {
-  const view = playGame(game, HOLD_DAYS, orders, true);
+export function buildScoreRecord(game: GameData, orders: ChallengeOrder[], mode: ChallengeMode = "normal"): ScoreRecord {
+  const view = playByMode(mode, game, HOLD_DAYS, orders, true);
   const reveal = view.reveal;
   if (!reveal) throw new ChallengeError(400, "这局还没走完。");
   const accepted = orders.slice(0, view.accepted);
   return {
     gameId: game.id,
+    mode,
     playerReturn: reveal.playerReturn,
     holdReturn: reveal.holdReturn,
     benchReturn: reveal.benchReturn,
-    tradeCount: view.ledger.filter((item) => item.kind === "buy" || item.kind === "sell").length,
+    tradeCount: countPlayerTrades(view.ledger),
     startDate: reveal.startDate,
     code: reveal.code,
     stockName: reveal.name,
@@ -65,13 +68,14 @@ export async function insertScore(playerId: string, nickname: string, record: Sc
   const result = await getScoresDb()
     .execute({
       sql: `INSERT INTO challenge_score
-              (game_id, player_id, nickname, player_return, hold_return, bench_return, trade_count,
+              (game_id, player_id, mode, nickname, player_return, hold_return, bench_return, trade_count,
                start_date, code, stock_name, board, orders, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT (game_id, player_id) DO NOTHING`,
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT (game_id, player_id, mode) DO NOTHING`,
       args: [
         record.gameId,
         playerId,
+        record.mode,
         nickname,
         record.playerReturn,
         record.holdReturn,
@@ -96,12 +100,13 @@ export async function insertScore(playerId: string, nickname: string, record: Sc
 }
 
 /** 本局号的排名视图。该玩家在这个局号没有成绩时返回 null（没玩完不给看，避免从别人的成绩反推走势）。 */
-export async function boardFor(gameId: string, playerId: string): Promise<BoardView | null> {
+export async function boardFor(gameId: string, playerId: string, mode: ChallengeMode = "normal"): Promise<BoardView | null> {
   const mine = await scoreMany(
     `SELECT player_return, hold_return, bench_return, trade_count, created_at
-     FROM challenge_score WHERE game_id = ? AND player_id = ?`,
+     FROM challenge_score WHERE game_id = ? AND player_id = ? AND mode = ?`,
     gameId,
     playerId,
+    mode,
   );
   if (mine.length === 0) return null;
   const myReturn = Number(mine[0].player_return);
@@ -110,16 +115,18 @@ export async function boardFor(gameId: string, playerId: string): Promise<BoardV
       `SELECT COUNT(*) AS total,
               SUM(CASE WHEN player_return > ? THEN 1 ELSE 0 END) AS higher,
               SUM(CASE WHEN player_return < ? THEN 1 ELSE 0 END) AS lower
-       FROM challenge_score WHERE game_id = ?`,
+       FROM challenge_score WHERE game_id = ? AND mode = ?`,
       myReturn,
       myReturn,
       gameId,
+      mode,
     ),
     scoreMany(
       `SELECT player_id, nickname, player_return, hold_return, trade_count
-       FROM challenge_score WHERE game_id = ?
+       FROM challenge_score WHERE game_id = ? AND mode = ?
        ORDER BY player_return DESC, created_at ASC, id ASC LIMIT ?`,
       gameId,
+      mode,
       TOP_N,
     ),
   ]);
@@ -152,7 +159,7 @@ export async function boardFor(gameId: string, playerId: string): Promise<BoardV
       isMe: String(row.player_id) === playerId,
     });
   });
-  return { game: gameId, total, me, top };
+  return { game: gameId, mode, total, me, top };
 }
 
 /** 改名：同步更新这个玩家已有的全部成绩行。返回更新的行数。 */
@@ -164,7 +171,7 @@ export async function renamePlayer(playerId: string, nickname: string): Promise<
   return result.rowsAffected;
 }
 
-export async function myRecord(playerId: string): Promise<MyRecordView> {
+export async function myRecord(playerId: string, mode: ChallengeMode = "normal"): Promise<MyRecordView> {
   const [summaryRows, listRows, nameRows] = await Promise.all([
     scoreMany(
       `SELECT COUNT(*) AS games,
@@ -175,8 +182,9 @@ export async function myRecord(playerId: string): Promise<MyRecordView> {
               SUM(CASE WHEN bench_return IS NOT NULL THEN 1 ELSE 0 END) AS benchGames,
               SUM(CASE WHEN bench_return IS NOT NULL AND player_return > bench_return THEN 1 ELSE 0 END) AS beatBench,
               AVG(CASE WHEN bench_return IS NOT NULL THEN player_return - bench_return END) AS avgExcessBench
-       FROM challenge_score WHERE player_id = ?`,
+       FROM challenge_score WHERE player_id = ? AND mode = ?`,
       playerId,
+      mode,
     ),
     scoreMany(
       // 一条 SQL：先取该玩家最近 50 局，再按局号汇总名次和人数（并列名次 = 收益更高的人数 + 1，与结算页一致）。
@@ -184,7 +192,7 @@ export async function myRecord(playerId: string): Promise<MyRecordView> {
       `WITH recent AS (
          SELECT game_id, start_date, code, stock_name, board, player_return, hold_return, bench_return, trade_count, created_at, id
          FROM challenge_score
-         WHERE player_id = ?
+         WHERE player_id = ? AND mode = ?
          ORDER BY created_at DESC, id DESC
          LIMIT ?
        )
@@ -193,12 +201,14 @@ export async function myRecord(playerId: string): Promise<MyRecordView> {
               COUNT(*) AS total,
               SUM(CASE WHEN s.player_return > r.player_return THEN 1 ELSE 0 END) + 1 AS rank
        FROM recent r
-       JOIN challenge_score s ON s.game_id = r.game_id
+       JOIN challenge_score s ON s.game_id = r.game_id AND s.mode = ?
        GROUP BY r.game_id, r.start_date, r.code, r.stock_name, r.board, r.player_return, r.hold_return, r.bench_return,
                 r.trade_count, r.created_at, r.id
        ORDER BY r.created_at DESC, r.id DESC`,
       playerId,
+      mode,
       RECORD_LIST_LIMIT,
+      mode,
     ),
     scoreMany(
       "SELECT nickname FROM challenge_score WHERE player_id = ? ORDER BY created_at DESC, id DESC LIMIT 1",
@@ -233,12 +243,12 @@ export async function myRecord(playerId: string): Promise<MyRecordView> {
     rank: Number(row.rank),
     total: Number(row.total),
   }));
-  return { nickname: nameRows[0] ? String(nameRows[0].nickname) : null, summary, items };
+  return { nickname: nameRows[0] ? String(nameRows[0].nickname) : null, mode, summary, items };
 }
 
 /** 复盘用：取这个玩家在这个局号当时被接受的订单；没有成绩返回 null。 */
-export async function storedOrders(playerId: string, gameId: string): Promise<ChallengeOrder[] | null> {
-  const rows = await scoreMany("SELECT orders FROM challenge_score WHERE game_id = ? AND player_id = ?", gameId, playerId);
+export async function storedOrders(playerId: string, gameId: string, mode: ChallengeMode = "normal"): Promise<ChallengeOrder[] | null> {
+  const rows = await scoreMany("SELECT orders FROM challenge_score WHERE game_id = ? AND player_id = ? AND mode = ?", gameId, playerId, mode);
   if (rows.length === 0) return null;
   try {
     const parsed = JSON.parse(String(rows[0].orders));

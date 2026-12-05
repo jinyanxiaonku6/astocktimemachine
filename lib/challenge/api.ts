@@ -1,6 +1,7 @@
 import { MarketError } from "@/lib/db";
 import { errorResponse } from "@/lib/http";
 import { ChallengeError } from "@/lib/challenge/game";
+import { parseMode, type ChallengeMode } from "@/lib/challenge/margin";
 import { scoresEnabled } from "@/lib/challenge/scores-db";
 
 export async function readJson(request: Request): Promise<Record<string, unknown> | Response> {
@@ -33,6 +34,15 @@ export function tooMany(retryAfterSec: number): Response {
     { error: "RATE_LIMITED", message: `操作太频繁，请 ${retryAfterSec} 秒后再试。` },
     { status: 429, headers: { "Retry-After": String(retryAfterSec) } },
   );
+}
+
+/** 请求里的 mode：没有就是普通；写错了返回 400。 */
+export function readMode(body: Record<string, unknown>): ChallengeMode | Response {
+  try {
+    return parseMode(body.mode);
+  } catch {
+    return Response.json({ error: "BAD_MODE", message: "模式不对。" }, { status: 400 });
+  }
 }
 
 export const NO_STORE = { "Cache-Control": "no-store" };

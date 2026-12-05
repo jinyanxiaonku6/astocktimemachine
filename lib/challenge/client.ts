@@ -1,5 +1,5 @@
 // 浏览器端：玩家标识、昵称，以及成绩接口的请求封装。不引用任何 node 模块。
-import type { BoardView, MyRecordView } from "@/lib/challenge/score-types";
+import type { BoardView, MyRecordView, ScoreMode } from "@/lib/challenge/score-types";
 import type { ChallengeOrder, ChallengeView } from "@/lib/challenge/game";
 
 const PLAYER_KEY = "hqtm:challenge:player:v1";
@@ -59,11 +59,11 @@ async function post<T>(path: string, payload: unknown): Promise<T> {
   return body as T;
 }
 
-export const submitScore = (p: { id: string; orders: ChallengeOrder[]; token?: string; playerId: string; nickname: string }) =>
+export const submitScore = (p: { id: string; orders: ChallengeOrder[]; token?: string; playerId: string; nickname: string; mode?: ScoreMode }) =>
   post<BoardView>("/api/challenge/score", p);
-export const fetchBoard = (p: { id: string; playerId: string }) => post<BoardView>("/api/challenge/leaderboard", p);
-export const fetchMyRecord = (p: { playerId: string }) => post<MyRecordView>("/api/challenge/my", p);
-export const fetchReplay = (p: { id: string; playerId: string }) =>
+export const fetchBoard = (p: { id: string; playerId: string; mode?: ScoreMode }) => post<BoardView>("/api/challenge/leaderboard", p);
+export const fetchMyRecord = (p: { playerId: string; mode?: ScoreMode }) => post<MyRecordView>("/api/challenge/my", p);
+export const fetchReplay = (p: { id: string; playerId: string; mode?: ScoreMode }) =>
   post<{ id: string; orders: ChallengeOrder[]; token: string }>("/api/challenge/replay", p);
 export const renameOnServer = (p: { playerId: string; nickname: string }) =>
   post<{ nickname: string; updated: number }>("/api/challenge/nickname", p);
@@ -74,4 +74,5 @@ export const fetchChallengeView = (p: {
   orders: ChallengeOrder[];
   token?: string;
   reveal?: boolean;
+  mode?: ScoreMode;
 }) => post<ChallengeView>("/api/challenge", p);
