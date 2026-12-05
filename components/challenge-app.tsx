@@ -184,7 +184,7 @@ export function ChallengeApp() {
           </Link>
         </div>
         <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
-          随机抽一天、一只股票，日期、名称和代码都藏起来。10 万元本金，20 个交易日，每天收盘选择买入、卖出或下一天。
+          随机抽一天、一只股票，日期、名称和代码都藏起来。100 万元本金，20 个交易日，每天收盘选择买入、卖出或下一天。
           T+1、手续费、分红送配照常，收盘涨停买不进、收盘跌停卖不出。走完 20 天揭晓答案。
         </p>
         <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -240,7 +240,7 @@ export function ChallengeApp() {
               <div className="mt-4 grid gap-4 sm:grid-cols-3">
                 <Stat label="你的收益" value={reveal.playerReturn} strong />
                 <Stat
-                  label={`开局买入持有${reveal.holdNotional > 100_000 ? `（10 万买不起一手，按 ${reveal.holdNotional / 10_000} 万测算）` : ""}`}
+                  label={`开局买入持有${reveal.holdNotional > 1_000_000 ? `（100 万买不起一手，按 ${reveal.holdNotional / 10_000} 万测算）` : ""}`}
                   value={reveal.holdReturn}
                 />
                 <Stat label="同期沪深300全收益" value={reveal.benchReturn} />

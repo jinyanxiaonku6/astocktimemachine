@@ -256,8 +256,8 @@ test("T+1, fees and settlement math", () => {
   const cash = round2(INITIAL_CASH - buyAmt - calcFees("buy", buyAmt).fee + sellAmt - calcFees("sell", sellAmt).fee);
   assert.equal(end.account.cash, cash);
   assert.ok(Math.abs(end.reveal!.playerReturn - (cash / INITIAL_CASH - 1)) < 1e-12);
-  // 开局买入持有：99 手（10 元 × 100 股 × 99 = 99,000，加佣金仍够），结算按 12 元估值
-  const lots = 99;
+  // 开局买入持有：999 手（10 元 × 100 股 × 999 = 999,000，加佣金仍够），结算按 12 元估值
+  const lots = 999;
   const holdCash = round2(INITIAL_CASH - lots * 1000 - calcFees("buy", lots * 1000).fee);
   const holdEquity = holdCash + lots * 100 * 12;
   assert.ok(Math.abs(end.reveal!.holdReturn! - (holdEquity / INITIAL_CASH - 1)) < 1e-9);
@@ -301,13 +301,26 @@ test("dividends are applied on the ex-date without revealing it", () => {
   assert.equal(limits[game.day0Index + 5].base, 9.5);
 });
 
-test("buy-and-hold scales the notional when 10万 cannot buy one lot", () => {
+test("100万 can buy a 1500-yuan stock; buy-and-hold uses the same 100万 notional", () => {
   const series = Array.from({ length: 21 }, () => 1500);
   const game = fixtureGame([...Array.from({ length: 25 }, () => 1500), ...series]);
   const hold = buyAndHoldReturn(game);
-  assert.equal(hold.notional, 1_000_000);
+  assert.equal(hold.notional, INITIAL_CASH);
   assert.ok(hold.ret != null && hold.ret < 0 && hold.ret > -0.001);
   assert.ok(benchReturn(game)! > 0);
+  const view = playGame(game, 0, [{ step: 0, side: "buy", lots: 1 }]);
+  assert.equal(view.rejected, undefined);
+  assert.equal(view.accepted, 1);
+  assert.equal(view.initialCash, INITIAL_CASH);
+  assert.ok(view.account.maxBuyLots >= 5);
+});
+
+test("buy-and-hold scales the notional only when 100万 still cannot buy one lot", () => {
+  const series = Array.from({ length: 21 }, () => 15_000);
+  const game = fixtureGame([...Array.from({ length: 25 }, () => 15_000), ...series]);
+  const hold = buyAndHoldReturn(game);
+  assert.equal(hold.notional, 10_000_000);
+  assert.ok(hold.ret != null && hold.ret < 0 && hold.ret > -0.001);
   const view = playGame(game, 0, [{ step: 0, side: "buy", lots: 1 }]);
   assert.equal(view.account.maxBuyLots, 0);
   assert.equal(view.rejected?.reason, "可用资金不足。");

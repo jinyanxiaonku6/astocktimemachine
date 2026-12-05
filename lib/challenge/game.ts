@@ -21,7 +21,7 @@ import { limitStatus, type Board, type LimitBar, type LimitStatus, exReferencePr
 export const HOLD_DAYS = 20;
 export const HISTORY_BARS = 60;
 export const MIN_PRIOR_BARS = 20;
-export const INITIAL_CASH = 100_000;
+export const INITIAL_CASH = 1_000_000;
 /** 沪深300全收益从 2005-04-08 起有点位，抽题从这天开始，保证结算时有对照。 */
 export const DRAW_FROM = "2005-04-08";
 /** 题库截止日固定下来：以后行情库往后更新，同一个局号仍抽到同一天同一只。 */
@@ -253,7 +253,7 @@ function equityAt(game: GameData, account: Account, date: string, base: number |
   return view.equity ?? account.initialCash;
 }
 
-/** 开局日收盘买入并持有到结算日（含分红送配）。10 万买不起一手时放大本金测算。 */
+/** 开局日收盘买入并持有到结算日（含分红送配）。100 万仍买不起一手（股价超过约 1 万元）时放大本金测算。 */
 export function buyAndHoldReturn(game: GameData): { ret: number | null; notional: number } {
   const close0 = game.bars[game.day0Index].close;
   const day0 = game.days[0];
