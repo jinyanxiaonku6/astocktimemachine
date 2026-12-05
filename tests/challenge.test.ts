@@ -199,7 +199,7 @@ function fixtureGame(closes: number[], extra: Partial<GameData> = {}): GameData 
   const day0Index = 25;
   const bars: ChallengeBar[] = all.map((date, i) => {
     const prev = closes[i - 1] ?? closes[i];
-    return { date, open: prev, high: Math.max(prev, closes[i]), low: Math.min(prev, closes[i]), close: closes[i], volume: 1000 };
+    return { date, open: prev, high: Math.max(prev, closes[i]), low: Math.min(prev, closes[i]), close: closes[i], volume: 1000, amount: 1000 * closes[i], totalMv: 1e9 };
   });
   const bench: Record<string, number> = {};
   all.slice(day0Index).forEach((date, i) => (bench[date] = 1000 + i * 5));

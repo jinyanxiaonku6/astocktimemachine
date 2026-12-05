@@ -96,6 +96,8 @@ export type Bar = {
   close: number;
   volume: number | null;
   amount: number | null;
+  /** 总市值（元）。看盘页 K 线目前不带这一项；时光盲盒悬停时如有则显示。 */
+  totalMv?: number | null;
 };
 
 export type Kline = {

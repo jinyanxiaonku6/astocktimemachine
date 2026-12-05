@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ChallengeChart, type ChallengeMarker } from "@/components/challenge-chart";
+import { KlineChart, type KlineMarker } from "@/components/kline-chart";
 import { normalizeGameId, randomGameId } from "@/lib/challenge/id";
 import type { ChallengeOrder, ChallengeView, LedgerItem } from "@/lib/challenge/game";
 import { formatNumber, formatPct, toneClass } from "@/lib/format";
@@ -127,18 +127,42 @@ export function ChallengeApp() {
     void run({ ...saved, step: saved.step + 1 }, false);
   };
 
-  const markers = useMemo<ChallengeMarker[]>(() => {
+  const chartBars = useMemo(() => {
     if (!view) return [];
-    return view.ledger
-      .filter((item) => item.kind === "buy" || item.kind === "sell")
-      .map((item) => ({ t: item.t, side: item.kind as "buy" | "sell", lots: item.shares / 100 }));
+    return view.bars.map((bar, i) => ({
+      tradeDate: view.reveal ? view.reveal.dates[i] : `t:${bar.t}`,
+      open: bar.open,
+      high: bar.high,
+      low: bar.low,
+      close: bar.close,
+      volume: bar.volume,
+      amount: bar.amount,
+      totalMv: bar.totalMv,
+    }));
   }, [view]);
 
-  const dates = useMemo(() => {
-    if (!view?.reveal) return undefined;
-    const map = new Map<number, string>();
-    view.bars.forEach((bar, i) => map.set(bar.t, view.reveal!.dates[i]));
-    return map;
+  const chartMarkers = useMemo<KlineMarker[]>(() => {
+    if (!view) return [];
+    const grouped = new Map<string, KlineMarker & { lots: number }>();
+    view.ledger.forEach((item, i) => {
+      if (item.kind !== "buy" && item.kind !== "sell") return;
+      const tradeDate = view.reveal ? view.reveal.ledgerDates[i] : `t:${item.t}`;
+      const key = `${tradeDate}-${item.kind}`;
+      const lots = item.shares / 100;
+      const prev = grouped.get(key);
+      if (prev) {
+        prev.lots += lots;
+        prev.text = `${item.kind === "buy" ? "买" : "卖"}${prev.lots}手`;
+        return;
+      }
+      grouped.set(key, {
+        tradeDate,
+        side: item.kind,
+        lots,
+        text: `${item.kind === "buy" ? "买" : "卖"}${lots}手`,
+      });
+    });
+    return [...grouped.values()];
   }, [view]);
 
   const copyId = async () => {
@@ -176,7 +200,7 @@ export function ChallengeApp() {
           <div>
             <p className="text-xs tracking-[0.35em] text-muted-foreground">A SHARE · CHALLENGE</p>
             <h1 className="text-4xl leading-none sm:text-5xl" style={{ fontFamily: KAI }}>
-              随机挑战
+              时光盲盒
             </h1>
           </div>
           <Link href="/" className="text-sm text-muted-foreground underline-offset-4 hover:underline">
@@ -248,7 +272,6 @@ export function ChallengeApp() {
               {reveal.holdBlockedAtOpen && (
                 <p className="mt-2 text-xs text-muted-foreground">开局日收盘涨停，实际买不进；持有收益按开局日收盘价假设买入计算。</p>
               )}
-              <p className="mt-3 text-xs text-muted-foreground">K 线上的箭头是你每一笔买卖的位置，横轴已换成真实日期。</p>
             </section>
           )}
 
@@ -261,9 +284,9 @@ export function ChallengeApp() {
                     {today.t} / {holdDays}
                   </span>
                 </p>
-                <p className="text-xs text-muted-foreground">不复权日 K · 红涨绿跌</p>
+                <p className="text-xs text-muted-foreground">不复权日 K · 红涨绿跌 · 灰线 5 日 · 蓝线 20 日</p>
               </div>
-              <ChallengeChart bars={view.bars} markers={markers} dates={dates} />
+              <KlineChart bars={chartBars} volumeKnown markers={chartMarkers} />
             </section>
 
             <aside className="flex flex-col gap-4">

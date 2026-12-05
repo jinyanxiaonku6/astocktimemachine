@@ -10,7 +10,9 @@ import {
   type LineData,
   type LogicalRange,
   type MouseEventParams,
+  type SeriesMarker,
   type Time,
+  type UTCTimestamp,
 } from "lightweight-charts";
 import {
   formatAmount,
@@ -33,30 +35,89 @@ type HoverState = {
 
 type BarLookup = Map<string, { bar: Bar; prevClose: number | null }>;
 
+const SYNTHETIC_BASE = 1_500_000_000;
+
+export type KlineMarker = {
+  tradeDate: string;
+  side: "buy" | "sell";
+  text: string;
+};
+
+function isIsoDate(value: string): boolean {
+  return /^\d{4}-\d{2}-\d{2}$/.test(value);
+}
+
+/** 真实日期用 YYYY-MM-DD；相对日用 t:-12 这种标记，图表内部换成等距时间戳，避免轴线露出真日期。 */
+function toChartTime(tradeDate: string, index: number): Time {
+  if (isIsoDate(tradeDate)) return tradeDate as Time;
+  const match = /^t:(-?\d+)$/.exec(tradeDate);
+  const t = match ? Number(match[1]) : index;
+  return (SYNTHETIC_BASE + t * 86_400) as UTCTimestamp;
+}
+
+function timeKey(time: Time): string {
+  if (typeof time === "string") return time;
+  if (typeof time === "number") return `ts:${time}`;
+  return timeToIso(time) ?? "";
+}
+
+function defaultDateLabel(bar: Bar): string {
+  if (isIsoDate(bar.tradeDate)) return `${formatCnDate(bar.tradeDate)} ${formatWeekday(bar.tradeDate)}`;
+  const match = /^t:(-?\d+)$/.exec(bar.tradeDate);
+  if (!match) return bar.tradeDate;
+  const t = Number(match[1]);
+  if (t === 0) return "开局日";
+  return t > 0 ? `第 ${t} 天` : `${t}天`;
+}
+
+function defaultTickLabel(bar: Bar): string {
+  if (isIsoDate(bar.tradeDate)) return bar.tradeDate.slice(2);
+  const match = /^t:(-?\d+)$/.exec(bar.tradeDate);
+  if (!match) return bar.tradeDate;
+  const t = Number(match[1]);
+  if (t === 0) return "开局日";
+  return t > 0 ? `第${t}天` : `${t}天`;
+}
+
+function usesSyntheticTime(bars: Bar[]): boolean {
+  return bars.some((bar) => !isIsoDate(bar.tradeDate));
+}
+
 function buildLookup(bars: Bar[]): BarLookup {
-  const byDate: BarLookup = new Map();
+  const byKey: BarLookup = new Map();
   for (let index = 0; index < bars.length; index += 1) {
-    byDate.set(bars[index].tradeDate, {
-      bar: bars[index],
+    const bar = bars[index];
+    byKey.set(timeKey(toChartTime(bar.tradeDate, index)), {
+      bar,
       prevClose: index > 0 ? bars[index - 1].close : null,
     });
   }
-  return byDate;
+  return byKey;
 }
 
 export function KlineChart({
   bars,
   volumeKnown,
   onRequestJump,
+  formatDate,
+  formatTick,
+  markers,
 }: {
   bars: Bar[];
   volumeKnown: boolean;
   onRequestJump?: (tradeDate: string) => void;
+  formatDate?: (bar: Bar) => string;
+  formatTick?: (bar: Bar) => string;
+  markers?: KlineMarker[];
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const tooltipRef = useRef<HTMLDivElement>(null);
   const onRequestJumpRef = useRef(onRequestJump);
   onRequestJumpRef.current = onRequestJump;
+  const formatDateRef = useRef(formatDate);
+  formatDateRef.current = formatDate;
+  const formatTickRef = useRef(formatTick);
+  formatTickRef.current = formatTick;
   const [hover, setHover] = useState<HoverState | null>(null);
 
   const chartRef = useRef<IChartApi | null>(null);
@@ -67,10 +128,17 @@ export function KlineChart({
   const byDateRef = useRef<BarLookup>(new Map());
   const prevBarCountRef = useRef(0);
   const hasFittedRef = useRef(false);
+  const synthetic = usesSyntheticTime(bars);
 
   useEffect(() => {
     const element = ref.current;
     if (!element || bars.length === 0) return;
+
+    const labelFor = (time: Time) => {
+      const found = byDateRef.current.get(timeKey(time));
+      if (!found) return "";
+      return (formatTickRef.current ?? defaultTickLabel)(found.bar);
+    };
 
     const chart: IChartApi = createChart(element, {
       autoSize: true,
@@ -85,7 +153,12 @@ export function KlineChart({
         horzLines: { color: "#efe8dc" },
       },
       rightPriceScale: { borderColor: "#ddd4c4" },
-      timeScale: { borderColor: "#ddd4c4", rightOffset: 2 },
+      timeScale: {
+        borderColor: "#ddd4c4",
+        rightOffset: 2,
+        ...(synthetic ? { tickMarkFormatter: labelFor } : {}),
+      },
+      ...(synthetic ? { localization: { timeFormatter: labelFor } } : {}),
       crosshair: { mode: CrosshairMode.Normal },
     });
 
@@ -131,9 +204,7 @@ export function KlineChart({
 
     const resolve = (param: MouseEventParams): HoverState | null => {
       if (param.time == null || param.point == null) return null;
-      const date = timeToIso(param.time);
-      if (!date) return null;
-      const found = byDateRef.current.get(date);
+      const found = byDateRef.current.get(timeKey(param.time));
       if (!found) return null;
       return { ...found, x: param.point.x, y: param.point.y };
     };
@@ -172,7 +243,7 @@ export function KlineChart({
     };
     // bars are applied in the update effect; this effect only (re)creates the chart shell.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [volumeKnown]);
+  }, [volumeKnown, synthetic]);
 
   useEffect(() => {
     const chart = chartRef.current;
@@ -187,8 +258,8 @@ export function KlineChart({
 
     byDateRef.current = buildLookup(bars);
     candles.setData(
-      bars.map((bar) => ({
-        time: bar.tradeDate as Time,
+      bars.map((bar, index) => ({
+        time: toChartTime(bar.tradeDate, index),
         open: bar.open,
         high: bar.high,
         low: bar.low,
@@ -199,18 +270,33 @@ export function KlineChart({
     ma20.setData(movingAverage(bars, 20));
     if (volumeRef.current) {
       volumeRef.current.setData(
-        bars.map((bar) => ({
-          time: bar.tradeDate as Time,
+        bars.map((bar, index) => ({
+          time: toChartTime(bar.tradeDate, index),
           value: bar.volume ?? 0,
           color: bar.close >= bar.open ? "rgba(180,51,42,0.38)" : "rgba(29,107,69,0.38)",
         })),
       );
     }
 
+    const list: SeriesMarker<Time>[] = [];
+    for (const marker of markers ?? []) {
+      const index = bars.findIndex((bar) => bar.tradeDate === marker.tradeDate);
+      if (index < 0) continue;
+      list.push({
+        time: toChartTime(marker.tradeDate, index),
+        position: marker.side === "buy" ? "belowBar" : "aboveBar",
+        color: marker.side === "buy" ? "#b4332a" : "#1d6b45",
+        shape: marker.side === "buy" ? "arrowUp" : "arrowDown",
+        text: marker.text,
+      });
+    }
+    list.sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : 0));
+    candles.setMarkers(list);
+
     restoreVisibleRange(timeScale, visible, previousCount, bars.length);
     prevBarCountRef.current = bars.length;
     hasFittedRef.current = true;
-  }, [bars]);
+  }, [bars, markers]);
 
   useLayoutEffect(() => {
     const tooltip = tooltipRef.current;
@@ -238,7 +324,12 @@ export function KlineChart({
           className="pointer-events-none absolute z-10 min-w-[168px] rounded-md border border-border bg-card/95 px-2.5 py-2 shadow-sm"
           style={{ left: hover.x + 16, top: hover.y + 16 }}
         >
-          <TooltipBody bar={hover.bar} prevClose={hover.prevClose} volumeKnown={volumeKnown} />
+          <TooltipBody
+            bar={hover.bar}
+            prevClose={hover.prevClose}
+            volumeKnown={volumeKnown}
+            dateLabel={(formatDate ?? defaultDateLabel)(hover.bar)}
+          />
         </div>
       )}
     </div>
@@ -289,10 +380,12 @@ function TooltipBody({
   bar,
   prevClose,
   volumeKnown,
+  dateLabel,
 }: {
   bar: Bar;
   prevClose: number | null;
   volumeKnown: boolean;
+  dateLabel: string;
 }) {
   const change = prevClose != null ? bar.close - prevClose : null;
   const pct = prevClose != null && prevClose !== 0 ? (bar.close - prevClose) / prevClose : null;
@@ -311,12 +404,13 @@ function TooltipBody({
   if (volumeKnown && bar.amount != null) {
     rows.push({ label: "成交额", value: formatAmount(bar.amount) });
   }
+  if (bar.totalMv != null) {
+    rows.push({ label: "总市值", value: formatAmount(bar.totalMv) });
+  }
 
   return (
     <>
-      <p className="text-[11px] leading-4 text-foreground">
-        {formatCnDate(bar.tradeDate)} {formatWeekday(bar.tradeDate)}
-      </p>
+      <p className="text-[11px] leading-4 text-foreground">{dateLabel}</p>
       <dl className="mt-1.5 grid grid-cols-[auto_1fr] gap-x-5 gap-y-0.5 text-xs leading-5">
         {rows.map((row) => (
           <Fragment key={row.label}>
@@ -338,7 +432,7 @@ function movingAverage(bars: Bar[], window: number): LineData[] {
     sum += bars[index].close;
     if (index >= window) sum -= bars[index - window].close;
     if (index >= window - 1) {
-      points.push({ time: bars[index].tradeDate as Time, value: sum / window });
+      points.push({ time: toChartTime(bars[index].tradeDate, index), value: sum / window });
     }
   }
   return points;

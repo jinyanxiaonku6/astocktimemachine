@@ -581,9 +581,9 @@ export function MarketApp({ urlDate }: { urlDate: string | null }) {
             )}
           </div>
           <div className="flex items-center gap-3 lg:ml-auto">
-            <a href="/challenge" className="text-sm text-foreground underline underline-offset-4 hover:text-up">
-              随机挑战
-            </a>
+            <Button nativeButton={false} variant="outline" size="sm" render={<a href="/challenge" />}>
+              时光盲盒
+            </Button>
             <AboutDialog />
           </div>
         </div>

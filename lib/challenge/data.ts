@@ -100,13 +100,15 @@ function toBar(row: Row): ChallengeBar {
     low: num(row, "low") ?? 0,
     close: num(row, "close") ?? 0,
     volume: num(row, "volume"),
+    amount: num(row, "amount"),
+    totalMv: num(row, "totalMv"),
   };
 }
 
 async function barsThrough(code: string, day0: string): Promise<ChallengeBar[]> {
   const rows = await many(
     `
-    SELECT trade_date AS d, open, high, low, close, volume
+    SELECT trade_date AS d, open, high, low, close, volume, amount, total_mv AS totalMv
     FROM stock_daily INDEXED BY idx_stock_daily_code
     WHERE code = ? AND trade_date <= ?
     ORDER BY trade_date DESC
@@ -127,7 +129,7 @@ async function loadGame(id: string, code: string, days: string[], dayIndex: numb
 
   const [afterRows, stockRow, nameRow, actionRows, benchRows] = await Promise.all([
     many(
-      `SELECT trade_date AS d, open, high, low, close, volume
+      `SELECT trade_date AS d, open, high, low, close, volume, amount, total_mv AS totalMv
        FROM stock_daily INDEXED BY idx_stock_daily_code
        WHERE code = ? AND trade_date > ? AND trade_date <= ?
        ORDER BY trade_date`,

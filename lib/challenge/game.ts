@@ -88,6 +88,8 @@ export type ChallengeBar = {
   low: number;
   close: number;
   volume: number | null;
+  amount: number | null;
+  totalMv: number | null;
 };
 
 export type GameData = {
@@ -182,7 +184,7 @@ export type ChallengeView = {
   step: number;
   holdDays: number;
   initialCash: number;
-  bars: Array<{ t: number; open: number; high: number; low: number; close: number; volume: number | null }>;
+  bars: Array<{ t: number; open: number; high: number; low: number; close: number; volume: number | null; amount: number | null; totalMv: number | null }>;
   today: TodayView;
   account: AccountSummary;
   ledger: LedgerItem[];
@@ -401,6 +403,8 @@ export function playGame(game: GameData, stepInput: unknown, ordersInput: unknow
     low: game.bars[i].low,
     close: game.bars[i].close,
     volume: game.bars[i].volume,
+    amount: game.bars[i].amount,
+    totalMv: game.bars[i].totalMv,
   }));
 
   const view: ChallengeView = {
