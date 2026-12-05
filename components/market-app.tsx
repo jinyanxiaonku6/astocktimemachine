@@ -31,8 +31,15 @@ import {
 } from "@/lib/format";
 import type { Category, EventItem, Kline, Selection, Session, StockPage, StockQuote, StockSort } from "@/lib/types";
 import {
+  DEFAULT_ASOF,
+  readStoredAsOf,
+  resolveInitialAsOf,
+  writeStoredAsOf,
+} from "@/lib/asof-storage";
+import {
   canNavigateTo,
   isForwardLocked,
+  lastTradeDate,
   loadAccount,
   minNavigableDate,
   stateAt,
@@ -49,8 +56,9 @@ const RANGES = [
 type SortKey = StockSort;
 const PAGE_SIZE = 50;
 
-export function MarketApp({ initialDate }: { initialDate: string }) {
-  const [asOf, setAsOf] = useState(initialDate);
+export function MarketApp({ urlDate }: { urlDate: string | null }) {
+  const [asOf, setAsOf] = useState(urlDate ?? DEFAULT_ASOF);
+  const [dateReady, setDateReady] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -101,7 +109,19 @@ export function MarketApp({ initialDate }: { initialDate: string }) {
 
   const controlSession = session?.asOf === asOf ? session : null;
 
+  useLayoutEffect(() => {
+    const resolved = resolveInitialAsOf({
+      urlDate,
+      storedDate: readStoredAsOf(),
+      lastTradeDate: lastTradeDate(readAccount()),
+    });
+    setAsOf(resolved);
+    writeStoredAsOf(resolved);
+    setDateReady(true);
+  }, [urlDate]);
+
   useEffect(() => {
+    if (!dateReady) return;
     function prefetchSession(date: string | null | undefined) {
       if (!date || sessionCacheRef.current.has(date) || sessionPrefetchRef.current.has(date)) return;
       sessionPrefetchRef.current.add(date);
@@ -120,6 +140,7 @@ export function MarketApp({ initialDate }: { initialDate: string }) {
     const url = new URL(window.location.href);
     url.searchParams.set("date", asOf);
     window.history.replaceState(null, "", url);
+    writeStoredAsOf(asOf);
 
     const cached = sessionCacheRef.current.get(asOf);
     if (cached) {
@@ -157,7 +178,7 @@ export function MarketApp({ initialDate }: { initialDate: string }) {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [asOf]);
+  }, [asOf, dateReady]);
 
   useEffect(() => {
     setPaperAccount(readAccount());
@@ -364,6 +385,7 @@ export function MarketApp({ initialDate }: { initialDate: string }) {
   const stocks = stockRows;
 
   useEffect(() => {
+    if (!dateReady) return;
     let cancelled = false;
     const handle = window.setTimeout(async () => {
       setEventLoading(true);
@@ -425,7 +447,7 @@ export function MarketApp({ initialDate }: { initialDate: string }) {
       cancelled = true;
       window.clearTimeout(handle);
     };
-  }, [asOf, eventCat, eventQuery, selection]);
+  }, [asOf, dateReady, eventCat, eventQuery, selection]);
 
   async function loadMoreEvents() {
     if (!eventCursor || eventLoading) return;

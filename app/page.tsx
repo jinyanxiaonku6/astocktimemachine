@@ -1,4 +1,5 @@
 import { MarketApp } from "@/components/market-app";
+import { isAsOfDate } from "@/lib/asof-storage";
 
 export const dynamic = "force-dynamic";
 
@@ -8,6 +9,6 @@ export default async function Home({
   searchParams: Promise<{ date?: string }>;
 }) {
   const { date } = await searchParams;
-  const initialDate = date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : "2007-10-16";
-  return <MarketApp initialDate={initialDate} />;
+  const urlDate = isAsOfDate(date) ? date : null;
+  return <MarketApp urlDate={urlDate} />;
 }
