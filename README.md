@@ -4,11 +4,11 @@
 
 Pick a calendar date and see A-share prices and events as of that day. Charts and the timeline stop there.
 
-界面是中文。线上试用：[https://hangqing-time-machine.onrender.com](https://hangqing-time-machine.onrender.com)（Render 免费实例，闲置后第一次打开可能要等一分钟左右唤醒）。也可在本地运行。
+界面是中文。线上试用：[https://astocktimemachine.onrender.com](https://astocktimemachine.onrender.com)（Render 免费实例，闲置后第一次打开可能要等一分钟左右唤醒）。也可在本地运行。
 
 ## 线上版（Render + Turso）
 
-- 在线地址：[https://hangqing-time-machine.onrender.com](https://hangqing-time-machine.onrender.com)
+- 在线地址：[https://astocktimemachine.onrender.com](https://astocktimemachine.onrender.com)
 - 网页跑在 Render 免费 Web Service（`render.yaml`），数据库在 Turso。
 - 环境变量：`TURSO_DATABASE_URL`（`libsql://…`）和 `TURSO_AUTH_TOKEN`，只在 Render 后台填写，不进 git。
 - 健康检查走 `/api/health`，不读数据库。过去日期的接口响应带 `Cache-Control: public, max-age=3600`，减少 Turso 读取。
