@@ -13,6 +13,7 @@ import {
 import { normalizeGameId, randomGameId } from "../lib/challenge/id";
 import {
   HOLD_DAYS,
+  HISTORY_BARS,
   INITIAL_CASH,
   ChallengeError,
   benchReturn,
@@ -229,7 +230,7 @@ test("anti-peek: only bars up to the step are sent, and no date/code/name before
   const view = playGame(game, 3, []);
   assert.equal(view.bars.at(-1)?.t, 3);
   assert.ok(view.bars.every((bar) => bar.t <= 3));
-  assert.ok(view.bars.length <= 60);
+  assert.ok(view.bars.length <= HISTORY_BARS + 3);
   const json = JSON.stringify(view);
   assert.equal(json.includes("600000"), false);
   assert.equal(json.includes("浦发"), false);
@@ -324,4 +325,76 @@ test("buy-and-hold scales the notional only when 100万 still cannot buy one lot
   const view = playGame(game, 0, [{ step: 0, side: "buy", lots: 1 }]);
   assert.equal(view.account.maxBuyLots, 0);
   assert.equal(view.rejected?.reason, "可用资金不足。");
+});
+
+
+test("history shown is at most HISTORY_BARS including the open day, and shorter histories are shown in full", () => {
+  // 130 根开局前 + 开局日 + 20 天持有：展示开局日前 119 根和开局日，共 120 根，再加上走到的持有日
+  const prior = 130;
+  const closes = [...Array.from({ length: prior }, (_, i) => 8 + (i % 5) * 0.02), ...Array.from({ length: 21 }, (_, i) => 10 + i * 0.05)];
+  const rebuilt = fixtureGame(closes);
+  const fixed: GameData = {
+    ...rebuilt,
+    day0Index: prior,
+    days: rebuilt.bars.slice(prior, prior + 21).map((bar) => bar.date),
+    offsets: rebuilt.bars.map((_, i) => i - prior),
+  };
+  const open = playGame(fixed, 0, []);
+  assert.equal(open.bars.length, HISTORY_BARS);
+  assert.equal(open.bars[0].t, -(HISTORY_BARS - 1));
+  assert.equal(open.bars.at(-1)?.t, 0);
+  assert.ok(open.bars.every((bar) => bar.t <= 0));
+  const mid = playGame(fixed, 5, []);
+  assert.equal(mid.bars.length, HISTORY_BARS + 5);
+  assert.equal(mid.bars.at(-1)?.t, 5);
+  assert.ok(JSON.stringify(mid).match(/\d{4}-\d{2}-\d{2}/) == null);
+
+  // 历史只有 40 根（含开局日）时有多少显示多少，不补齐到 120
+  const shortCloses = [...Array.from({ length: 40 }, (_, i) => 9 + (i % 3) * 0.1), ...Array.from({ length: 21 }, (_, i) => 10 + i * 0.05)];
+  const short = fixtureGame(shortCloses);
+  const shortFixed: GameData = {
+    ...short,
+    day0Index: 39,
+    days: short.bars.slice(39, 60).map((bar) => bar.date),
+    offsets: short.bars.map((_, i) => i - 39),
+  };
+  const shortView = playGame(shortFixed, 0, []);
+  assert.equal(shortView.bars.length, 40);
+  assert.equal(shortView.bars[0].t, -39);
+});
+
+test("longer history does not change settlement or buy-and-hold returns", () => {
+  const hold = Array.from({ length: 21 }, (_, i) => Math.round((10 + i * 0.1) * 100) / 100);
+  const shortCloses = [...Array.from({ length: 25 }, () => 10), ...hold];
+  const longCloses = [...Array.from({ length: 130 }, (_, i) => 8 + (i % 7) * 0.03), ...hold];
+  const short = fixtureGame(shortCloses);
+  const long0 = fixtureGame(longCloses);
+  const long: GameData = {
+    ...long0,
+    day0Index: 130,
+    days: long0.bars.slice(130, 151).map((bar) => bar.date),
+    offsets: long0.bars.map((_, i) => i - 130),
+    // 持有期和基准与短历史那局对齐，保证比的是「多出来的历史」而不是日期差
+    bench: Object.fromEntries(short.days.map((d, i) => [d, short.bench[short.days[i]]])),
+  };
+  // days/dates of long may differ because tradingDates starts from 2015-01-05 with more bars; rebuild bench on long.days
+  const longAligned: GameData = {
+    ...long,
+    days: long.days,
+    bench: Object.fromEntries(long.days.map((d, i) => [d, 1000 + i * 5])),
+  };
+  const shortAligned: GameData = {
+    ...short,
+    bench: Object.fromEntries(short.days.map((d, i) => [d, 1000 + i * 5])),
+  };
+  const orders = [
+    { step: 0, side: "buy" as const, lots: 100 },
+    { step: 8, side: "sell" as const, lots: 50 },
+  ];
+  const a = playGame(shortAligned, 20, orders, true).reveal!;
+  const b = playGame(longAligned, 20, orders, true).reveal!;
+  assert.equal(a.playerReturn, b.playerReturn);
+  assert.equal(a.holdReturn, b.holdReturn);
+  assert.equal(a.benchReturn, b.benchReturn);
+  assert.equal(a.holdBlockedAtOpen, b.holdBlockedAtOpen);
 });

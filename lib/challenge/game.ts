@@ -19,7 +19,7 @@ import {
 import { limitStatus, type Board, type LimitBar, type LimitStatus, exReferencePrice } from "@/lib/challenge/rules";
 
 export const HOLD_DAYS = 20;
-export const HISTORY_BARS = 60;
+export const HISTORY_BARS = 120;
 export const MIN_PRIOR_BARS = 20;
 export const INITIAL_CASH = 1_000_000;
 /** 沪深300全收益从 2005-04-08 起有点位，抽题从这天开始，保证结算时有对照。 */
@@ -101,7 +101,7 @@ export type GameData = {
   listDate: string | null;
   /** 市场交易日：days[0] 是抽中日，days[HOLD_DAYS] 是结算日 */
   days: string[];
-  /** 个股 K 线，升序：抽中日及之前最多 HISTORY_BARS + 30 根（多出的只用来推断 ST），加上持有期内的 */
+  /** 个股 K 线，升序：抽中日及之前最多 HISTORY_BARS + 30 根（多出的 30 根只用来推断 ST，不送给客户端），加上持有期内的 */
   bars: ChallengeBar[];
   /** 与 bars 对齐：相对抽中日的市场交易日偏移 */
   offsets: number[];

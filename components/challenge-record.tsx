@@ -116,10 +116,11 @@ export function ChallengeRecord() {
               对局记录{summary.games > data.items.length ? `（最近 ${data.items.length} 局）` : ""}，点局号复盘
             </p>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[760px] text-sm tabular-nums">
+              <table className="w-full min-w-[860px] text-sm tabular-nums">
                 <thead className="text-left text-xs text-muted-foreground">
                   <tr>
                     <th className="py-1 pr-3 font-normal">局号</th>
+                    <th className="py-1 pr-3 font-normal">本局号排名</th>
                     <th className="py-1 pr-3 font-normal">股票</th>
                     <th className="py-1 pr-3 font-normal">开局日</th>
                     <th className="py-1 pr-3 text-right font-normal">我的收益</th>
@@ -139,6 +140,9 @@ export function ChallengeRecord() {
                           <a className="font-mono tracking-widest underline underline-offset-4" href={`/challenge?replay=${item.gameId}`}>
                             {item.gameId}
                           </a>
+                        </td>
+                        <td className="py-1.5 pr-3 tabular-nums">
+                          第 {item.rank} / {item.total}
                         </td>
                         <td className="py-1.5 pr-3">
                           {item.stockName}

@@ -251,9 +251,29 @@ test("score table: first submission only, board rank and beaten percent, rename,
   assert.ok((record.summary.avgExcessVsHold ?? 0) < 0);
   assert.equal(record.items.length, 2);
   assert.equal(record.items[0].gameId, "SOLOAA", "新的在前");
+  assert.equal(record.items[0].rank, 1);
+  assert.equal(record.items[0].total, 1, "只有 1 人时是第 1 / 1");
+  assert.equal(record.items[1].gameId, "TESTAA");
+  assert.equal(record.items[1].rank, 2);
+  assert.equal(record.items[1].total, 3);
   const p2Record = await myRecord(p2);
   assert.equal(p2Record.summary.games, 1);
   assert.equal(p2Record.summary.beatHold, 0, "满仓买入的收益等于买入持有，不算跑赢");
+  assert.equal(p2Record.items[0].rank, 1);
+  assert.equal(p2Record.items[0].total, 3);
+
+  // 并列名次：再来一个和「我」收益相同的玩家，两人都是第 2，佛系变成第 4（与结算页 higher+1 口径一致）
+  const p4 = "player-dddddddddddddddd";
+  await insertScore(p4, "并列", mid, new Date("2026-12-01T05:00:00Z"));
+  const tied = await myRecord(me);
+  const tiedRow = tied.items.find((item) => item.gameId === g.id);
+  assert.equal(tiedRow?.rank, 2);
+  assert.equal(tiedRow?.total, 4);
+  const boardTied = await boardFor(g.id, me);
+  assert.equal(boardTied?.me.rank, 2);
+  assert.equal(boardTied?.me.total, 4);
+  const lastAfterTie = await boardFor(g.id, p3);
+  assert.equal(lastAfterTie?.me.rank, 4, "两人并列第 2 时下一名是第 4");
 
   // 复盘订单取回原样
   const stored = await storedOrders(me, g.id);

@@ -55,6 +55,10 @@ export type RecordItem = {
   benchReturn: number | null;
   tradeCount: number;
   createdAt: string;
+  /** 本局号名次（并列同名次，和结算页一样：收益更高的人数 + 1） */
+  rank: number;
+  /** 本局号交过成绩的人数 */
+  total: number;
 };
 
 export type MyRecordView = {

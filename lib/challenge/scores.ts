@@ -179,9 +179,24 @@ export async function myRecord(playerId: string): Promise<MyRecordView> {
       playerId,
     ),
     scoreMany(
-      `SELECT game_id, start_date, code, stock_name, board, player_return, hold_return, bench_return, trade_count, created_at
-       FROM challenge_score WHERE player_id = ?
-       ORDER BY created_at DESC, id DESC LIMIT ?`,
+      // 一条 SQL：先取该玩家最近 50 局，再按局号汇总名次和人数（并列名次 = 收益更高的人数 + 1，与结算页一致）。
+      // 读取行数约为 50 + 这 50 个局号的参赛人数之和（走 idx_challenge_score_game），不是每行一次查询，也不是全表扫描。
+      `WITH recent AS (
+         SELECT game_id, start_date, code, stock_name, board, player_return, hold_return, bench_return, trade_count, created_at, id
+         FROM challenge_score
+         WHERE player_id = ?
+         ORDER BY created_at DESC, id DESC
+         LIMIT ?
+       )
+       SELECT r.game_id, r.start_date, r.code, r.stock_name, r.board, r.player_return, r.hold_return, r.bench_return,
+              r.trade_count, r.created_at,
+              COUNT(*) AS total,
+              SUM(CASE WHEN s.player_return > r.player_return THEN 1 ELSE 0 END) + 1 AS rank
+       FROM recent r
+       JOIN challenge_score s ON s.game_id = r.game_id
+       GROUP BY r.game_id, r.start_date, r.code, r.stock_name, r.board, r.player_return, r.hold_return, r.bench_return,
+                r.trade_count, r.created_at, r.id
+       ORDER BY r.created_at DESC, r.id DESC`,
       playerId,
       RECORD_LIST_LIMIT,
     ),
@@ -215,6 +230,8 @@ export async function myRecord(playerId: string): Promise<MyRecordView> {
     benchReturn: numOrNull(row.bench_return),
     tradeCount: Number(row.trade_count),
     createdAt: String(row.created_at),
+    rank: Number(row.rank),
+    total: Number(row.total),
   }));
   return { nickname: nameRows[0] ? String(nameRows[0].nickname) : null, summary, items };
 }

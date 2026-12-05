@@ -102,6 +102,7 @@ export function KlineChart({
   formatDate,
   formatTick,
   markers,
+  initialVisibleBars,
 }: {
   bars: Bar[];
   volumeKnown: boolean;
@@ -109,6 +110,8 @@ export function KlineChart({
   formatDate?: (bar: Bar) => string;
   formatTick?: (bar: Bar) => string;
   markers?: KlineMarker[];
+  /** 首次打开时从右侧露出的根数；不设则全部放下。历史变长时用这个避免把 120 根挤在一屏里。 */
+  initialVisibleBars?: number;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const tooltipRef = useRef<HTMLDivElement>(null);
@@ -128,6 +131,8 @@ export function KlineChart({
   const byDateRef = useRef<BarLookup>(new Map());
   const prevBarCountRef = useRef(0);
   const hasFittedRef = useRef(false);
+  const initialVisibleRef = useRef(initialVisibleBars);
+  initialVisibleRef.current = initialVisibleBars;
   const synthetic = usesSyntheticTime(bars);
 
   useEffect(() => {
@@ -293,7 +298,7 @@ export function KlineChart({
     list.sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : 0));
     candles.setMarkers(list);
 
-    restoreVisibleRange(timeScale, visible, previousCount, bars.length);
+    restoreVisibleRange(timeScale, visible, previousCount, bars.length, initialVisibleRef.current);
     prevBarCountRef.current = bars.length;
     hasFittedRef.current = true;
   }, [bars, markers]);
@@ -341,6 +346,7 @@ function restoreVisibleRange(
   visible: LogicalRange | null,
   previousCount: number,
   nextCount: number,
+  initialVisibleBars?: number,
 ) {
   if (visible && previousCount > 0) {
     const width = visible.to - visible.from;
@@ -351,6 +357,11 @@ function restoreVisibleRange(
     } else {
       timeScale.setVisibleLogicalRange(visible);
     }
+    return;
+  }
+  if (initialVisibleBars && initialVisibleBars > 0 && nextCount > initialVisibleBars) {
+    const to = nextCount - 1 + 2;
+    timeScale.setVisibleLogicalRange({ from: to - initialVisibleBars, to });
     return;
   }
   timeScale.fitContent();

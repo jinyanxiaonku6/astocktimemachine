@@ -24,6 +24,8 @@ import { cn } from "@/lib/utils";
 
 const STORAGE_KEY = "hqtm:challenge:v1";
 const KAI = '"Kaiti SC","STKaiti","KaiTi","BiauKai","Songti SC","Noto Serif SC",serif';
+/** 开局后历史上限 120 根，初始只露出右侧约 80 根（接近原来 60 根历史加持有期的密度），可向左拖看更早的。 */
+const INITIAL_VISIBLE_BARS = 80;
 const QUICK = [
   { label: "1/4", value: 0.25 },
   { label: "1/2", value: 0.5 },
@@ -453,7 +455,7 @@ export function ChallengeApp() {
                 </p>
                 <p className="text-xs text-muted-foreground">不复权日 K · 红涨绿跌 · 灰线 5 日 · 蓝线 20 日</p>
               </div>
-              <KlineChart bars={chartBars} volumeKnown markers={chartMarkers} />
+              <KlineChart bars={chartBars} volumeKnown markers={chartMarkers} initialVisibleBars={INITIAL_VISIBLE_BARS} />
             </section>
 
             <aside className="flex flex-col gap-4">
