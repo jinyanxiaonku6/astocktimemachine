@@ -1,6 +1,6 @@
 // 浏览器端：玩家标识、昵称，以及成绩接口的请求封装。不引用任何 node 模块。
 import type { BoardView, MyRecordView } from "@/lib/challenge/score-types";
-import type { ChallengeOrder } from "@/lib/challenge/game";
+import type { ChallengeOrder, ChallengeView } from "@/lib/challenge/game";
 
 const PLAYER_KEY = "hqtm:challenge:player:v1";
 
@@ -67,3 +67,11 @@ export const fetchReplay = (p: { id: string; playerId: string }) =>
   post<{ id: string; orders: ChallengeOrder[]; token: string }>("/api/challenge/replay", p);
 export const renameOnServer = (p: { playerId: string; nickname: string }) =>
   post<{ nickname: string; updated: number }>("/api/challenge/nickname", p);
+
+export const fetchChallengeView = (p: {
+  id: string;
+  step: number;
+  orders: ChallengeOrder[];
+  token?: string;
+  reveal?: boolean;
+}) => post<ChallengeView>("/api/challenge", p);

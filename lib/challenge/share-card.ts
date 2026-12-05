@@ -1,0 +1,413 @@
+// 在浏览器里把战报画成竖版 PNG。只在客户端调用。
+import QRCode from "qrcode";
+import { formatPct } from "@/lib/format";
+import {
+  chartBarsForShare,
+  formatShareRank,
+  shareGameCaption,
+  shareGameUrl,
+  shareHomeUrl,
+  type GameSharePayload,
+  type ShareBar,
+  type ShareMark,
+  type SummarySharePayload,
+} from "@/lib/challenge/share";
+
+export const CARD_WIDTH = 1080;
+export const CARD_HEIGHT = 1440;
+
+const C = {
+  bg: "#f3efe4",
+  paper: "#faf7f1",
+  ink: "#1c1916",
+  muted: "#6f675c",
+  line: "#ddd4c4",
+  grid: "#efe8dc",
+  up: "#b4332a",
+  down: "#1d6b45",
+};
+
+const SERIF = '"Noto Serif CJK SC","Noto Serif SC","Kaiti SC","STKaiti","KaiTi","Songti SC",serif';
+const SANS = '"Noto Sans CJK SC","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif';
+
+const QR_SIZE = 200;
+const FOOTER = 280;
+
+async function ensureFonts() {
+  if (typeof document === "undefined" || !document.fonts) return;
+  try {
+    await document.fonts.ready;
+    await Promise.allSettled([
+      document.fonts.load(`72px ${SERIF}`),
+      document.fonts.load(`32px ${SANS}`),
+    ]);
+  } catch {
+    /* 用系统回退字体 */
+  }
+}
+
+function loadImage(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error("二维码生成失败。"));
+    img.src = src;
+  });
+}
+
+async function qrImage(url: string): Promise<HTMLImageElement> {
+  const dataUrl = await QRCode.toDataURL(url, {
+    width: QR_SIZE * 2,
+    margin: 1,
+    errorCorrectionLevel: "M",
+    color: { dark: C.ink, light: C.paper },
+  });
+  return loadImage(dataUrl);
+}
+
+function toBlob(canvas: HTMLCanvasElement): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("无法生成图片。"))), "image/png");
+  });
+}
+
+function fillRound(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number, color: string) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+  ctx.fillStyle = color;
+  ctx.fill();
+}
+
+function strokeRound(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number, color: string) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+}
+
+function tone(value: number | null): string {
+  if (value == null || value === 0) return C.ink;
+  return value > 0 ? C.up : C.down;
+}
+
+function drawHeader(ctx: CanvasRenderingContext2D, kicker: string, title: string) {
+  ctx.fillStyle = C.muted;
+  ctx.font = `500 22px ${SANS}`;
+  ctx.letterSpacing = "6px";
+  ctx.fillText("A SHARE · CHALLENGE", 72, 88);
+  ctx.letterSpacing = "0px";
+  ctx.fillStyle = C.ink;
+  ctx.font = `700 72px ${SERIF}`;
+  ctx.fillText("时光盲盒", 72, 180);
+  ctx.fillStyle = C.muted;
+  ctx.font = `28px ${SANS}`;
+  ctx.fillText(kicker, 72, 230);
+  ctx.fillStyle = C.ink;
+  ctx.font = `700 44px ${SERIF}`;
+  ctx.fillText(title, 72, 300);
+}
+
+function drawFooter(ctx: CanvasRenderingContext2D, url: string, qr: HTMLImageElement) {
+  const y = CARD_HEIGHT - FOOTER;
+  ctx.strokeStyle = C.line;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(72, y);
+  ctx.lineTo(CARD_WIDTH - 72, y);
+  ctx.stroke();
+
+  const qrX = CARD_WIDTH - 72 - QR_SIZE;
+  const qrY = y + 36;
+  fillRound(ctx, qrX - 8, qrY - 8, QR_SIZE + 16, QR_SIZE + 16, 8, C.paper);
+  ctx.drawImage(qr, qrX, qrY, QR_SIZE, QR_SIZE);
+
+  ctx.fillStyle = C.muted;
+  ctx.font = `24px ${SANS}`;
+  const label = "扫码或打开网址开始挑战";
+  ctx.fillText(label, 72, y + 80);
+  const textWidth = qrX - 96;
+  wrapText(ctx, url, 72, y + 124, textWidth, 36);
+}
+
+function wrapText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, maxWidth: number, lineHeight: number) {
+  ctx.fillStyle = C.ink;
+  ctx.font = `22px ${SANS}`;
+  // 优先在 ? 或 / 处折行
+  if (ctx.measureText(text).width <= maxWidth) {
+    ctx.fillText(text, x, y);
+    return;
+  }
+  const cut = text.lastIndexOf("?");
+  const head = cut > 0 ? text.slice(0, cut) : text;
+  const tail = cut > 0 ? text.slice(cut) : "";
+  if (tail && ctx.measureText(head).width <= maxWidth) {
+    ctx.fillText(head, x, y);
+    ctx.fillText(tail, x, y + lineHeight);
+    return;
+  }
+  let line = "";
+  let row = 0;
+  for (const ch of text) {
+    const next = line + ch;
+    if (ctx.measureText(next).width > maxWidth && line) {
+      ctx.fillText(line, x, y + row * lineHeight);
+      line = ch;
+      row += 1;
+    } else line = next;
+  }
+  if (line) ctx.fillText(line, x, y + row * lineHeight);
+}
+
+function drawKline(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  bars: ShareBar[],
+  marks: ShareMark[],
+) {
+  fillRound(ctx, x, y, w, h, 8, C.paper);
+  strokeRound(ctx, x, y, w, h, 8, C.line);
+  if (bars.length === 0) return;
+  const padL = 20;
+  const padR = 72;
+  const padT = 28;
+  const padB = 36;
+  const innerW = w - padL - padR;
+  const innerH = h - padT - padB;
+  const originX = x + padL;
+  const originY = y + padT;
+
+  let lo = Math.min(...bars.map((b) => b.low));
+  let hi = Math.max(...bars.map((b) => b.high));
+  if (hi === lo) {
+    hi += 1;
+    lo -= 1;
+  }
+  const span = hi - lo;
+  const slot = innerW / bars.length;
+  const py = (price: number) => originY + ((hi - price) / span) * innerH;
+  const px = (i: number) => originX + (i + 0.5) * slot;
+
+  ctx.strokeStyle = C.grid;
+  ctx.lineWidth = 1;
+  for (let g = 1; g <= 3; g += 1) {
+    const gy = originY + (innerH * g) / 4;
+    ctx.beginPath();
+    ctx.moveTo(originX, gy);
+    ctx.lineTo(originX + innerW, gy);
+    ctx.stroke();
+  }
+
+  const bodyW = Math.max(3, Math.min(10, slot * 0.62));
+  bars.forEach((bar, i) => {
+    const color = bar.close >= bar.open ? C.up : C.down;
+    const cx = px(i);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(cx, py(bar.high));
+    ctx.lineTo(cx, py(bar.low));
+    ctx.stroke();
+    const top = py(Math.max(bar.open, bar.close));
+    const bot = py(Math.min(bar.open, bar.close));
+    const bh = Math.max(2, bot - top);
+    ctx.fillStyle = color;
+    ctx.fillRect(cx - bodyW / 2, top, bodyW, bh);
+  });
+
+  const byT = new Map(bars.map((bar, i) => [bar.t, i]));
+  for (const mark of marks) {
+    const i = byT.get(mark.t);
+    if (i == null) continue;
+    const bar = bars[i];
+    const cx = px(i);
+    ctx.beginPath();
+    if (mark.side === "buy") {
+      const tip = py(bar.low) + 6;
+      ctx.moveTo(cx, tip);
+      ctx.lineTo(cx - 8, tip + 14);
+      ctx.lineTo(cx + 8, tip + 14);
+      ctx.closePath();
+      ctx.fillStyle = C.up;
+    } else {
+      const tip = py(bar.high) - 6;
+      ctx.moveTo(cx, tip);
+      ctx.lineTo(cx - 8, tip - 14);
+      ctx.lineTo(cx + 8, tip - 14);
+      ctx.closePath();
+      ctx.fillStyle = C.down;
+    }
+    ctx.fill();
+  }
+
+  ctx.fillStyle = C.muted;
+  ctx.font = `20px ${SANS}`;
+  ctx.textAlign = "right";
+  ctx.fillText(hi.toFixed(2), x + w - 16, originY + 8);
+  ctx.fillText(lo.toFixed(2), x + w - 16, originY + innerH + 4);
+  ctx.textAlign = "left";
+}
+
+function newCanvas(): HTMLCanvasElement {
+  const canvas = document.createElement("canvas");
+  canvas.width = CARD_WIDTH;
+  canvas.height = CARD_HEIGHT;
+  return canvas;
+}
+
+function paintBackground(ctx: CanvasRenderingContext2D) {
+  ctx.fillStyle = C.bg;
+  ctx.fillRect(0, 0, CARD_WIDTH, CARD_HEIGHT);
+  fillRound(ctx, 36, 36, CARD_WIDTH - 72, CARD_HEIGHT - 72, 16, C.paper);
+}
+
+export async function renderGameShareCard(payload: GameSharePayload): Promise<Blob> {
+  await ensureFonts();
+  const url = shareGameUrl(payload.gameId);
+  const qr = await qrImage(url);
+  const canvas = newCanvas();
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("无法生成图片。");
+  paintBackground(ctx);
+  drawHeader(ctx, "单局战报", `局号  ${payload.gameId}`);
+
+  ctx.fillStyle = C.ink;
+  ctx.font = `700 56px ${SERIF}`;
+  ctx.fillText(payload.name, 72, 390);
+  const nameW = ctx.measureText(payload.name).width;
+  ctx.fillStyle = C.muted;
+  ctx.font = `32px ${SANS}`;
+  ctx.fillText(payload.code, 72 + nameW + 24, 390);
+  ctx.font = `26px ${SANS}`;
+  ctx.fillText(`${payload.startDate} 至 ${payload.endDate}`, 72, 440);
+
+  const stats = [
+    { label: "你的收益", value: payload.playerReturn, strong: true },
+    { label: "买入持有", value: payload.holdReturn, strong: false },
+    { label: "沪深300全收益", value: payload.benchReturn, strong: false },
+  ];
+  stats.forEach((stat, i) => {
+    const sx = 72 + i * 320;
+    ctx.fillStyle = C.muted;
+    ctx.font = `22px ${SANS}`;
+    ctx.fillText(stat.label, sx, 510);
+    ctx.fillStyle = tone(stat.value);
+    ctx.font = stat.strong ? `700 54px ${SANS}` : `700 40px ${SANS}`;
+    ctx.fillText(stat.value == null ? "—" : formatPct(stat.value), sx, 572);
+  });
+
+  if (payload.rank != null && payload.total != null) {
+    ctx.fillStyle = C.ink;
+    ctx.font = `700 40px ${SERIF}`;
+    ctx.fillText(`本局号排名  ${formatShareRank(payload.rank, payload.total)}`, 72, 650);
+  }
+
+  const bars = chartBarsForShare(payload.bars);
+  drawKline(ctx, 72, 690, CARD_WIDTH - 144, 380, bars, payload.marks);
+
+  ctx.fillStyle = C.ink;
+  ctx.font = `700 36px ${SERIF}`;
+  ctx.fillText(shareGameCaption(payload.gameId), 72, 1128);
+
+  drawFooter(ctx, url, qr);
+  return toBlob(canvas);
+}
+
+export async function renderSummaryShareCard(payload: SummarySharePayload): Promise<Blob> {
+  await ensureFonts();
+  const url = shareHomeUrl();
+  const qr = await qrImage(url);
+  const canvas = newCanvas();
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("无法生成图片。");
+  paintBackground(ctx);
+  drawHeader(ctx, "我的战绩", payload.nickname || "匿名玩家");
+
+  ctx.fillStyle = C.muted;
+  ctx.font = `24px ${SANS}`;
+  ctx.fillText("跑赢买入持有的局数占比", 72, 420);
+  ctx.fillStyle = C.ink;
+  ctx.font = `700 120px ${SERIF}`;
+  const hero = payload.beatHoldPct == null ? "—" : `${Math.round(payload.beatHoldPct * 100)}%`;
+  ctx.fillText(hero, 72, 560);
+
+  const rows = [
+    { label: "对局数", text: String(payload.games), color: C.ink },
+    {
+      label: "平均超额收益",
+      text: payload.avgExcessVsHold == null ? "—" : formatPct(payload.avgExcessVsHold),
+      color: tone(payload.avgExcessVsHold),
+    },
+  ];
+  rows.forEach((row, i) => {
+    const ry = 660 + i * 150;
+    ctx.fillStyle = C.muted;
+    ctx.font = `24px ${SANS}`;
+    ctx.fillText(row.label, 72, ry);
+    ctx.fillStyle = row.color;
+    ctx.font = `700 56px ${SANS}`;
+    ctx.fillText(row.text, 72, ry + 70);
+  });
+
+  ctx.fillStyle = C.muted;
+  ctx.font = `24px ${SANS}`;
+  ctx.fillText("最好的一局", 72, 960);
+  if (payload.best) {
+    ctx.fillStyle = C.ink;
+    ctx.font = `700 44px ${SERIF}`;
+    const label = payload.best.stockName ? `${payload.best.gameId}  ${payload.best.stockName}` : payload.best.gameId;
+    ctx.fillText(label, 72, 1024);
+    ctx.fillStyle = tone(payload.best.playerReturn);
+    ctx.font = `700 48px ${SANS}`;
+    ctx.fillText(formatPct(payload.best.playerReturn), 72, 1088);
+  } else {
+    ctx.fillStyle = C.muted;
+    ctx.font = `32px ${SANS}`;
+    ctx.fillText("还没有对局", 72, 1024);
+  }
+
+  drawFooter(ctx, url, qr);
+  return toBlob(canvas);
+}
+
+export async function shareOrDownload(blob: Blob, filename: string, title: string, text?: string): Promise<"shared" | "downloaded"> {
+  const file = new File([blob], filename, { type: "image/png" });
+  const nav = navigator as Navigator & {
+    canShare?: (data?: ShareData) => boolean;
+    share?: (data: ShareData) => Promise<void>;
+  };
+  if (typeof nav.canShare === "function" && typeof nav.share === "function") {
+    const data: ShareData = { files: [file], title, text };
+    try {
+      if (nav.canShare(data)) {
+        await nav.share(data);
+        return "shared";
+      }
+    } catch (error) {
+      if (error instanceof Error && error.name === "AbortError") return "shared";
+      /* 分享失败则改为下载 */
+    }
+  }
+  const href = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = href;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  setTimeout(() => URL.revokeObjectURL(href), 2000);
+  return "downloaded";
+}

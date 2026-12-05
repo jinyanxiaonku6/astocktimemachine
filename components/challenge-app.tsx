@@ -15,6 +15,8 @@ import {
   submitScore,
   type Player,
 } from "@/lib/challenge/client";
+import { ConfirmStartDialog, ShareGameButton, payloadFromView } from "@/components/challenge-share";
+import { decideBoot } from "@/lib/challenge/share";
 import { validateNickname } from "@/lib/challenge/nickname";
 import { NICKNAME_MAX, type BoardView } from "@/lib/challenge/score-types";
 import type { ChallengeOrder, ChallengeView, LedgerItem } from "@/lib/challenge/game";
@@ -102,6 +104,7 @@ export function ChallengeApp() {
   const [boardState, setBoardState] = useState<"idle" | "loading" | "off" | "failed">("idle");
   const [boardError, setBoardError] = useState<string | null>(null);
   const [replayId, setReplayId] = useState<string | null>(null);
+  const [pendingStart, setPendingStart] = useState<{ id: string; currentId: string } | null>(null);
   const submitting = useRef(false);
   const currentId = useRef<string | null>(null);
 
@@ -127,16 +130,28 @@ export function ChallengeApp() {
     const me = loadPlayer();
     setPlayer(me);
     if (!me.nickname) setNicknameOpen(true);
-    const replay = normalizeGameId(new URLSearchParams(window.location.search).get("replay"));
-    if (replay) {
+    const existing = loadSaved();
+    const decision = decideBoot(window.location.search, existing);
+    const begin = (id: string, persist: boolean) => {
+      setNotice(null);
+      setLots("1");
+      setBoard(null);
+      setBoardOpen(false);
+      setBoardState("idle");
+      setBoardError(null);
+      setReplayId(null);
+      setView(null);
+      setSaved(null);
+      void run({ id, step: 0, orders: [], revealed: false }, false, persist);
+    };
+    if (decision.action === "replay") {
       void (async () => {
         setBusy(true);
         try {
-          const stored = await fetchReplay({ id: replay, playerId: me.playerId });
-          setReplayId(replay);
-          await run({ id: replay, step: 20, orders: stored.orders, revealed: true, token: stored.token, scoreSent: true }, true, false);
-          // 复盘时顺便取这个局号的排名
-          const result = await fetchBoard({ id: replay, playerId: me.playerId }).catch(() => null);
+          const stored = await fetchReplay({ id: decision.id, playerId: me.playerId });
+          setReplayId(decision.id);
+          await run({ id: decision.id, step: 20, orders: stored.orders, revealed: true, token: stored.token, scoreSent: true }, true, false);
+          const result = await fetchBoard({ id: decision.id, playerId: me.playerId }).catch(() => null);
           if (result) setBoard(result);
         } catch (err) {
           setError(err instanceof Error ? err.message : String(err));
@@ -146,9 +161,16 @@ export function ChallengeApp() {
       })();
       return;
     }
-    const existing = loadSaved();
-    if (existing && existing.step > 0 && !existing.token) {
-      // 旧版本留下的进度没有凭证，接口不会放行，只能重新开局
+    if (decision.action === "start") {
+      begin(decision.id, true);
+      return;
+    }
+    if (decision.action === "confirm-start") {
+      setPendingStart({ id: decision.id, currentId: decision.currentId });
+      if (existing) void run(existing, existing.revealed);
+      return;
+    }
+    if (decision.action === "clear-stale") {
       try {
         window.localStorage.removeItem(STORAGE_KEY);
       } catch {
@@ -157,24 +179,29 @@ export function ChallengeApp() {
       setNotice("上次留下的进度是旧版本的，已经清掉，请新开一局。");
       return;
     }
-    if (existing) void run(existing, existing.revealed);
+    if (decision.action === "resume" && existing) void run(existing, existing.revealed);
   }, [run]);
 
-  const leaveReplay = () => {
-    if (replayId) {
-      setReplayId(null);
-      window.history.replaceState(null, "", "/challenge");
-    }
+  const clearChallengeQuery = () => {
+    if (window.location.search) window.history.replaceState(null, "", "/challenge");
   };
 
-  const start = (id: string) => {
+  const leaveReplay = () => {
+    if (replayId) setReplayId(null);
+    clearChallengeQuery();
+  };
+
+  const start = (id: string, keepQuery = false) => {
     setNotice(null);
     setLots("1");
     setBoard(null);
     setBoardOpen(false);
     setBoardState("idle");
     setBoardError(null);
-    leaveReplay();
+    setPendingStart(null);
+    if (replayId) setReplayId(null);
+    if (keepQuery) window.history.replaceState(null, "", `/challenge?id=${id}`);
+    else clearChallengeQuery();
     // 先清掉上一局，免得上一局的结算状态在新局加载期间又触发一次排名请求
     setView(null);
     setSaved(null);
@@ -441,6 +468,12 @@ export function ChallengeApp() {
                 onRetry={retryBoard}
                 replay={Boolean(replayId)}
               />
+              <div className="mt-4">
+                <ShareGameButton
+                  payload={payloadFromView(view, board?.me.rank ?? null, board?.me.total ?? null)}
+                  disabled={busy}
+                />
+              </div>
             </section>
           )}
 
@@ -580,6 +613,17 @@ export function ChallengeApp() {
           required={!nickname}
           onSave={saveNickname}
           onCancel={() => setNicknameOpen(false)}
+        />
+      )}
+      {pendingStart && (
+        <ConfirmStartDialog
+          startId={pendingStart.id}
+          currentId={pendingStart.currentId}
+          onConfirm={() => start(pendingStart.id, true)}
+          onCancel={() => {
+            setPendingStart(null);
+            clearChallengeQuery();
+          }}
         />
       )}
     </div>

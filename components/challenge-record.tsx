@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { ShareGameRowButton, ShareSummaryButton } from "@/components/challenge-share";
 import { fetchMyRecord, loadPlayer } from "@/lib/challenge/client";
 import type { MyRecordView } from "@/lib/challenge/score-types";
 import { formatPct, toneClass } from "@/lib/format";
@@ -25,9 +26,11 @@ export function ChallengeRecord() {
   const [data, setData] = useState<MyRecordView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [off, setOff] = useState(false);
+  const [playerId, setPlayerId] = useState<string | null>(null);
 
   useEffect(() => {
     const me = loadPlayer();
+    setPlayerId(me.playerId);
     fetchMyRecord({ playerId: me.playerId })
       .then((result) => setData({ ...result, nickname: result.nickname ?? me.nickname }))
       .catch((err) => {
@@ -51,6 +54,7 @@ export function ChallengeRecord() {
             {data?.nickname && <p className="mt-2 text-sm text-muted-foreground">{data.nickname}</p>}
           </div>
           <div className="flex items-center gap-3">
+            {data && data.summary.games > 0 && <ShareSummaryButton data={data} />}
             <Button nativeButton={false} variant="outline" size="sm" render={<a href="/challenge" />}>
               回到时光盲盒
             </Button>
@@ -116,7 +120,7 @@ export function ChallengeRecord() {
               对局记录{summary.games > data.items.length ? `（最近 ${data.items.length} 局）` : ""}，点局号复盘
             </p>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[860px] text-sm tabular-nums">
+              <table className="w-full min-w-[940px] text-sm tabular-nums">
                 <thead className="text-left text-xs text-muted-foreground">
                   <tr>
                     <th className="py-1 pr-3 font-normal">局号</th>
@@ -128,7 +132,8 @@ export function ChallengeRecord() {
                     <th className="py-1 pr-3 text-right font-normal">超额</th>
                     <th className="py-1 pr-3 text-right font-normal">沪深300</th>
                     <th className="py-1 pr-3 text-right font-normal">笔数</th>
-                    <th className="py-1 text-right font-normal">时间</th>
+                    <th className="py-1 pr-3 text-right font-normal">时间</th>
+                    <th className="py-1 text-right font-normal">分享</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -158,7 +163,10 @@ export function ChallengeRecord() {
                           {item.benchReturn == null ? "—" : formatPct(item.benchReturn)}
                         </td>
                         <td className="py-1.5 pr-3 text-right">{item.tradeCount}</td>
-                        <td className="py-1.5 text-right text-muted-foreground">{localTime(item.createdAt)}</td>
+                        <td className="py-1.5 pr-3 text-right text-muted-foreground">{localTime(item.createdAt)}</td>
+                        <td className="py-1.5 text-right">
+                          {playerId && <ShareGameRowButton item={item} playerId={playerId} />}
+                        </td>
                       </tr>
                     );
                   })}
