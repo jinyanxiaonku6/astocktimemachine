@@ -191,6 +191,8 @@ export type ChallengeView = {
   accepted: number;
   rejected?: { index: number; reason: string };
   reveal?: RevealView;
+  /** 进度凭证，由接口层签发；下一次请求要带上 */
+  token?: string;
 };
 
 export class ChallengeError extends Error {
@@ -280,7 +282,7 @@ export function benchReturn(game: GameData): number | null {
   return end / start - 1;
 }
 
-function parseOrders(raw: unknown): ChallengeOrder[] {
+export function parseOrders(raw: unknown): ChallengeOrder[] {
   if (raw == null) return [];
   if (!Array.isArray(raw)) throw new ChallengeError(400, "orders 格式不对。");
   if (raw.length > MAX_ORDERS) throw new ChallengeError(400, `一局最多 ${MAX_ORDERS} 笔。`);

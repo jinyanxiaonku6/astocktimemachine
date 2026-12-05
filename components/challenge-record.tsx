@@ -1,0 +1,169 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { fetchMyRecord, loadPlayer } from "@/lib/challenge/client";
+import type { MyRecordView } from "@/lib/challenge/score-types";
+import { formatPct, toneClass } from "@/lib/format";
+import { cn } from "@/lib/utils";
+
+const KAI = '"Kaiti SC","STKaiti","KaiTi","BiauKai","Songti SC","Noto Serif SC",serif';
+
+function pct(value: number | null, digits = 1) {
+  return value == null ? "—" : `${(value * 100).toFixed(digits)}%`;
+}
+
+function localTime(iso: string) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+export function ChallengeRecord() {
+  const [data, setData] = useState<MyRecordView | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [off, setOff] = useState(false);
+
+  useEffect(() => {
+    const me = loadPlayer();
+    fetchMyRecord({ playerId: me.playerId })
+      .then((result) => setData({ ...result, nickname: result.nickname ?? me.nickname }))
+      .catch((err) => {
+        const code = err && typeof err === "object" && "code" in err ? String((err as { code: unknown }).code) : "";
+        if (code === "SCORES_DISABLED" || code === "SCORES_NOT_READY") setOff(true);
+        else setError(err instanceof Error ? err.message : String(err));
+      });
+  }, []);
+
+  const summary = data?.summary;
+
+  return (
+    <div className="mx-auto min-h-screen max-w-[1100px] px-4 pb-10 sm:px-6">
+      <header className="border-b border-foreground/80 pt-6 pb-4">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-xs tracking-[0.35em] text-muted-foreground">A SHARE · CHALLENGE</p>
+            <h1 className="text-4xl leading-none sm:text-5xl" style={{ fontFamily: KAI }}>
+              我的战绩
+            </h1>
+            {data?.nickname && <p className="mt-2 text-sm text-muted-foreground">{data.nickname}</p>}
+          </div>
+          <div className="flex items-center gap-3">
+            <Button nativeButton={false} variant="outline" size="sm" render={<a href="/challenge" />}>
+              回到时光盲盒
+            </Button>
+            <Link href="/" className="text-sm text-muted-foreground underline-offset-4 hover:underline">
+              回到看盘
+            </Link>
+          </div>
+        </div>
+      </header>
+
+      {off && <p className="mt-6 text-muted-foreground">成绩榜暂未开通，战绩还不能记录。</p>}
+      {error && (
+        <p className="mt-6 border border-up/40 bg-card px-4 py-3 text-sm text-up" role="alert">
+          {error}
+        </p>
+      )}
+      {!data && !error && !off && <p className="mt-6 text-muted-foreground">加载中……</p>}
+
+      {data && summary && summary.games === 0 && (
+        <p className="mt-10 text-center text-2xl text-muted-foreground" style={{ fontFamily: KAI }}>
+          还没有战绩，去走完一局吧。
+        </p>
+      )}
+
+      {data && summary && summary.games > 0 && (
+        <>
+          <section className="mt-6 border border-foreground/70 bg-card px-5 py-5" aria-label="战绩汇总">
+            <p className="text-sm text-muted-foreground">跑赢买入持有的局数占比</p>
+            <p className="mt-1 text-6xl tabular-nums" style={{ fontFamily: KAI }}>
+              {pct(summary.beatHoldPct, 0)}
+            </p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {summary.holdGames} 局中跑赢 {summary.beatHold} 局
+            </p>
+            <div className="mt-5 grid gap-4 border-t border-border pt-4 sm:grid-cols-3">
+              <div>
+                <p className="text-xs text-muted-foreground">平均超额收益（相对买入持有）</p>
+                <p className={cn("mt-1 text-2xl tabular-nums", toneClass(summary.avgExcessVsHold))}>
+                  {summary.avgExcessVsHold == null ? "—" : formatPct(summary.avgExcessVsHold)}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">对局数</p>
+                <p className="mt-1 text-2xl tabular-nums">{summary.games}</p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">平均收益</p>
+                <p className={cn("mt-1 text-2xl tabular-nums", toneClass(summary.avgReturn))}>
+                  {summary.avgReturn == null ? "—" : formatPct(summary.avgReturn)}
+                </p>
+              </div>
+            </div>
+            <p className="mt-4 border-t border-border pt-3 text-xs text-muted-foreground">
+              对照沪深300全收益：跑赢 {pct(summary.beatBenchPct, 0)} 的局数，平均超额{" "}
+              <span className={toneClass(summary.avgExcessVsBench)}>
+                {summary.avgExcessVsBench == null ? "—" : formatPct(summary.avgExcessVsBench)}
+              </span>
+            </p>
+          </section>
+
+          <section className="mt-6 border border-border bg-card p-4" aria-label="对局记录">
+            <p className="mb-2 text-sm text-muted-foreground">
+              对局记录{summary.games > data.items.length ? `（最近 ${data.items.length} 局）` : ""}，点局号复盘
+            </p>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[760px] text-sm tabular-nums">
+                <thead className="text-left text-xs text-muted-foreground">
+                  <tr>
+                    <th className="py-1 pr-3 font-normal">局号</th>
+                    <th className="py-1 pr-3 font-normal">股票</th>
+                    <th className="py-1 pr-3 font-normal">开局日</th>
+                    <th className="py-1 pr-3 text-right font-normal">我的收益</th>
+                    <th className="py-1 pr-3 text-right font-normal">买入持有</th>
+                    <th className="py-1 pr-3 text-right font-normal">超额</th>
+                    <th className="py-1 pr-3 text-right font-normal">沪深300</th>
+                    <th className="py-1 pr-3 text-right font-normal">笔数</th>
+                    <th className="py-1 text-right font-normal">时间</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.items.map((item) => {
+                    const excess = item.holdReturn == null ? null : item.playerReturn - item.holdReturn;
+                    return (
+                      <tr key={item.gameId} className="border-t border-border/60">
+                        <td className="py-1.5 pr-3">
+                          <a className="font-mono tracking-widest underline underline-offset-4" href={`/challenge?replay=${item.gameId}`}>
+                            {item.gameId}
+                          </a>
+                        </td>
+                        <td className="py-1.5 pr-3">
+                          {item.stockName}
+                          <span className="ml-1 font-mono text-xs text-muted-foreground">{item.code}</span>
+                        </td>
+                        <td className="py-1.5 pr-3">{item.startDate}</td>
+                        <td className={cn("py-1.5 pr-3 text-right", toneClass(item.playerReturn))}>{formatPct(item.playerReturn)}</td>
+                        <td className={cn("py-1.5 pr-3 text-right", toneClass(item.holdReturn))}>
+                          {item.holdReturn == null ? "—" : formatPct(item.holdReturn)}
+                        </td>
+                        <td className={cn("py-1.5 pr-3 text-right", toneClass(excess))}>{excess == null ? "—" : formatPct(excess)}</td>
+                        <td className={cn("py-1.5 pr-3 text-right", toneClass(item.benchReturn))}>
+                          {item.benchReturn == null ? "—" : formatPct(item.benchReturn)}
+                        </td>
+                        <td className="py-1.5 pr-3 text-right">{item.tradeCount}</td>
+                        <td className="py-1.5 text-right text-muted-foreground">{localTime(item.createdAt)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </>
+      )}
+    </div>
+  );
+}

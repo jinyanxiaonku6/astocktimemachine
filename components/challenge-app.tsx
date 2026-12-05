@@ -1,11 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { KlineChart, type KlineMarker } from "@/components/kline-chart";
 import { normalizeGameId, randomGameId } from "@/lib/challenge/id";
+import {
+  fetchBoard,
+  fetchReplay,
+  loadPlayer,
+  renameOnServer,
+  savePlayer,
+  submitScore,
+  type Player,
+} from "@/lib/challenge/client";
+import { validateNickname } from "@/lib/challenge/nickname";
+import { NICKNAME_MAX, type BoardView } from "@/lib/challenge/score-types";
 import type { ChallengeOrder, ChallengeView, LedgerItem } from "@/lib/challenge/game";
 import { formatNumber, formatPct, toneClass } from "@/lib/format";
 import { quickLots } from "@/lib/paper-trading";
@@ -19,7 +30,16 @@ const QUICK = [
   { label: "全部", value: 1 },
 ];
 
-type Saved = { id: string; step: number; orders: ChallengeOrder[]; revealed: boolean };
+type Saved = {
+  id: string;
+  step: number;
+  orders: ChallengeOrder[];
+  revealed: boolean;
+  /** 服务器签发的进度凭证 */
+  token?: string;
+  /** 这一局的成绩是否已经提交 */
+  scoreSent?: boolean;
+};
 
 function loadSaved(): Saved | null {
   try {
@@ -45,7 +65,7 @@ async function requestView(saved: Saved, reveal: boolean): Promise<ChallengeView
   const response = await fetch("/api/challenge", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ id: saved.id, step: saved.step, orders: saved.orders, reveal }),
+    body: JSON.stringify({ id: saved.id, step: saved.step, orders: saved.orders, token: saved.token, reveal }),
   });
   const body = await response.json();
   if (!response.ok) throw new Error(body?.message ?? "读取失败。");
@@ -73,15 +93,24 @@ export function ChallengeApp() {
   const [lots, setLots] = useState("1");
   const [codeInput, setCodeInput] = useState("");
   const [copied, setCopied] = useState(false);
+  const [player, setPlayer] = useState<Player | null>(null);
+  const [nicknameOpen, setNicknameOpen] = useState(false);
+  const [board, setBoard] = useState<BoardView | null>(null);
+  const [boardOpen, setBoardOpen] = useState(false);
+  const [boardState, setBoardState] = useState<"idle" | "loading" | "off" | "failed">("idle");
+  const [boardError, setBoardError] = useState<string | null>(null);
+  const [replayId, setReplayId] = useState<string | null>(null);
+  const submitting = useRef(false);
+  const currentId = useRef<string | null>(null);
 
-  const run = useCallback(async (next: Saved, reveal: boolean) => {
+  const run = useCallback(async (next: Saved, reveal: boolean, persist = true) => {
     setBusy(true);
     setError(null);
     try {
       const result = await requestView(next, reveal);
-      const accepted = { ...next, orders: next.orders.slice(0, result.accepted) };
+      const accepted = { ...next, orders: next.orders.slice(0, result.accepted), token: result.token };
       setSaved(accepted);
-      save(accepted);
+      if (persist) save(accepted);
       setView(result);
       return result;
     } catch (err) {
@@ -93,13 +122,60 @@ export function ChallengeApp() {
   }, []);
 
   useEffect(() => {
+    const me = loadPlayer();
+    setPlayer(me);
+    if (!me.nickname) setNicknameOpen(true);
+    const replay = normalizeGameId(new URLSearchParams(window.location.search).get("replay"));
+    if (replay) {
+      void (async () => {
+        setBusy(true);
+        try {
+          const stored = await fetchReplay({ id: replay, playerId: me.playerId });
+          setReplayId(replay);
+          await run({ id: replay, step: 20, orders: stored.orders, revealed: true, token: stored.token, scoreSent: true }, true, false);
+          // 复盘时顺便取这个局号的排名
+          const result = await fetchBoard({ id: replay, playerId: me.playerId }).catch(() => null);
+          if (result) setBoard(result);
+        } catch (err) {
+          setError(err instanceof Error ? err.message : String(err));
+        } finally {
+          setBusy(false);
+        }
+      })();
+      return;
+    }
     const existing = loadSaved();
+    if (existing && existing.step > 0 && !existing.token) {
+      // 旧版本留下的进度没有凭证，接口不会放行，只能重新开局
+      try {
+        window.localStorage.removeItem(STORAGE_KEY);
+      } catch {
+        /* ignore */
+      }
+      setNotice("上次留下的进度是旧版本的，已经清掉，请新开一局。");
+      return;
+    }
     if (existing) void run(existing, existing.revealed);
   }, [run]);
+
+  const leaveReplay = () => {
+    if (replayId) {
+      setReplayId(null);
+      window.history.replaceState(null, "", "/challenge");
+    }
+  };
 
   const start = (id: string) => {
     setNotice(null);
     setLots("1");
+    setBoard(null);
+    setBoardOpen(false);
+    setBoardState("idle");
+    setBoardError(null);
+    leaveReplay();
+    // 先清掉上一局，免得上一局的结算状态在新局加载期间又触发一次排名请求
+    setView(null);
+    setSaved(null);
     void run({ id, step: 0, orders: [], revealed: false }, false);
   };
 
@@ -186,6 +262,74 @@ export function ChallengeApp() {
     start(id);
   };
 
+  const finishedNow = Boolean(view?.reveal);
+  const savedId = saved?.id;
+  currentId.current = savedId ?? null;
+  const scoreSent = saved?.scoreSent;
+  const nickname = player?.nickname ?? null;
+
+  // 结算后：没提交过就提交成绩（服务器重算）；提交过就只取排名
+  useEffect(() => {
+    if (!finishedNow || !saved || !player || !nickname || replayId || board || boardState !== "idle" || submitting.current) return;
+    submitting.current = true;
+    setBoardState("loading");
+    setBoardError(null);
+    const job = scoreSent
+      ? fetchBoard({ id: saved.id, playerId: player.playerId })
+      : submitScore({ id: saved.id, orders: saved.orders, token: saved.token, playerId: player.playerId, nickname });
+    job
+      .then((result) => {
+        if (currentId.current !== result.game) return;
+        setBoard(result);
+        setBoardState("idle");
+        if (!scoreSent) {
+          const next = { ...saved, scoreSent: true };
+          setSaved(next);
+          save(next);
+        }
+      })
+      .catch((err) => {
+        const code = err && typeof err === "object" && "code" in err ? String((err as { code: unknown }).code) : "";
+        if (code === "SCORES_DISABLED" || code === "SCORES_NOT_READY") setBoardState("off");
+        else {
+          setBoardState("failed");
+          setBoardError(err instanceof Error ? err.message : String(err));
+        }
+      })
+      .finally(() => {
+        submitting.current = false;
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [finishedNow, savedId, scoreSent, player, nickname, replayId, board, boardState]);
+
+  const retryBoard = () => {
+    setBoardState("idle");
+    setBoardError(null);
+    setBoard(null);
+  };
+
+  const saveNickname = async (raw: string): Promise<string | null> => {
+    const checked = validateNickname(raw);
+    if (!checked.ok) return checked.reason;
+    if (!player) return "请稍后再试。";
+    const next = { ...player, nickname: checked.value };
+    try {
+      await renameOnServer({ playerId: player.playerId, nickname: checked.value });
+    } catch (err) {
+      const code = err && typeof err === "object" && "code" in err ? String((err as { code: unknown }).code) : "";
+      // 成绩榜没开通时昵称先只存在本机
+      if (code !== "SCORES_DISABLED" && code !== "SCORES_NOT_READY") return err instanceof Error ? err.message : String(err);
+    }
+    savePlayer(next);
+    setPlayer(next);
+    setNicknameOpen(false);
+    // 改名后排名里的昵称同步刷新
+    setBoard((prev) =>
+      prev ? { ...prev, top: prev.top.map((row) => (row.isMe ? { ...row, nickname: checked.value } : row)) } : prev,
+    );
+    return null;
+  };
+
   const account = view?.account;
   const today = view?.today;
   const reveal = view?.reveal;
@@ -203,9 +347,23 @@ export function ChallengeApp() {
               时光盲盒
             </h1>
           </div>
-          <Link href="/" className="text-sm text-muted-foreground underline-offset-4 hover:underline">
-            回到看盘
-          </Link>
+          <div className="flex flex-wrap items-center gap-3">
+            {nickname && (
+              <span className="flex items-center gap-1 text-sm text-muted-foreground">
+                昵称
+                <span className="text-foreground">{nickname}</span>
+                <Button size="xs" variant="ghost" onClick={() => setNicknameOpen(true)}>
+                  修改
+                </Button>
+              </span>
+            )}
+            <Button nativeButton={false} variant="outline" size="sm" render={<a href="/challenge/record" />}>
+              我的战绩
+            </Button>
+            <Link href="/" className="text-sm text-muted-foreground underline-offset-4 hover:underline">
+              回到看盘
+            </Link>
+          </div>
         </div>
         <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
           随机抽一天、一只股票，日期、名称和代码都藏起来。100 万元本金，20 个交易日，每天收盘选择买入、卖出或下一天。
@@ -272,6 +430,15 @@ export function ChallengeApp() {
               {reveal.holdBlockedAtOpen && (
                 <p className="mt-2 text-xs text-muted-foreground">开局日收盘涨停，实际买不进；持有收益按开局日收盘价假设买入计算。</p>
               )}
+              <LeaderboardBlock
+                board={board}
+                state={boardState}
+                error={boardError}
+                open={boardOpen}
+                onToggle={() => setBoardOpen((v) => !v)}
+                onRetry={retryBoard}
+                replay={Boolean(replayId)}
+              />
             </section>
           )}
 
@@ -404,6 +571,174 @@ export function ChallengeApp() {
           </div>
         </>
       )}
+
+      {nicknameOpen && (
+        <NicknameDialog
+          initial={nickname ?? ""}
+          required={!nickname}
+          onSave={saveNickname}
+          onCancel={() => setNicknameOpen(false)}
+        />
+      )}
+    </div>
+  );
+}
+
+function LeaderboardBlock({
+  board,
+  state,
+  error,
+  open,
+  onToggle,
+  onRetry,
+  replay,
+}: {
+  board: BoardView | null;
+  state: "idle" | "loading" | "off" | "failed";
+  error: string | null;
+  open: boolean;
+  onToggle: () => void;
+  onRetry: () => void;
+  replay: boolean;
+}) {
+  if (state === "off") return null;
+  if (!board) {
+    if (state === "failed") {
+      return (
+        <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-border pt-3 text-sm">
+          <span className="text-up">成绩没有提交成功：{error}</span>
+          <Button size="xs" variant="outline" onClick={onRetry}>
+            重试
+          </Button>
+        </div>
+      );
+    }
+    if (state === "loading") {
+      return <p className="mt-4 border-t border-border pt-3 text-sm text-muted-foreground">正在提交成绩……</p>;
+    }
+    return null;
+  }
+  const { me, top, total } = board;
+  const beaten = me.beatenPct == null ? null : Math.round(me.beatenPct * 1000) / 10;
+  return (
+    <div className="mt-4 border-t border-border pt-3" aria-label="本局号排名">
+      <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
+        <p className="text-lg" style={{ fontFamily: KAI }}>
+          本局号第 <span className="font-mono text-2xl tabular-nums">{me.rank}</span> 名
+          <span className="ml-1 text-sm text-muted-foreground">/ {total} 人</span>
+        </p>
+        <p className="text-base" style={{ fontFamily: KAI }}>
+          {beaten == null ? "你是这个局号的第一位玩家" : `你跑赢了 ${beaten}% 的玩家`}
+        </p>
+        <Button size="sm" variant="outline" className="ml-auto" onClick={onToggle}>
+          {open ? "收起排行榜" : `查看前 ${Math.min(top.length, 10)} 名`}
+        </Button>
+      </div>
+      {board.inserted === false && !replay && (
+        <p className="mt-1 text-xs text-muted-foreground">这个局号你已经提交过成绩，排名按第一次提交的结果计算。</p>
+      )}
+      {open && (
+        <table className="mt-3 w-full max-w-2xl text-sm tabular-nums">
+          <thead className="text-left text-xs text-muted-foreground">
+            <tr>
+              <th className="py-1 pr-3 font-normal">名次</th>
+              <th className="py-1 pr-3 font-normal">昵称</th>
+              <th className="py-1 pr-3 text-right font-normal">收益</th>
+              <th className="py-1 pr-3 text-right font-normal">买入持有</th>
+              <th className="py-1 text-right font-normal">成交笔数</th>
+            </tr>
+          </thead>
+          <tbody>
+            {top.map((row) => (
+              <tr key={`${row.rank}-${row.nickname}-${row.playerReturn}`} className={cn("border-t border-border/60", row.isMe && "bg-muted font-medium")}>
+                <td className="py-1 pr-3">{row.rank}</td>
+                <td className="py-1 pr-3">
+                  {row.nickname}
+                  {row.isMe && <span className="ml-1 text-xs text-muted-foreground">（你）</span>}
+                </td>
+                <td className={cn("py-1 pr-3 text-right", toneClass(row.playerReturn))}>{formatPct(row.playerReturn)}</td>
+                <td className={cn("py-1 pr-3 text-right", toneClass(row.holdReturn))}>
+                  {row.holdReturn == null ? "—" : formatPct(row.holdReturn)}
+                </td>
+                <td className="py-1 text-right">{row.tradeCount}</td>
+              </tr>
+            ))}
+            {!top.some((row) => row.isMe) && (
+              <tr className="border-t border-dashed border-border bg-muted font-medium">
+                <td className="py-1 pr-3">{me.rank}</td>
+                <td className="py-1 pr-3">
+                  你<span className="ml-1 text-xs text-muted-foreground">（榜外）</span>
+                </td>
+                <td className={cn("py-1 pr-3 text-right", toneClass(me.playerReturn))}>{formatPct(me.playerReturn)}</td>
+                <td className={cn("py-1 pr-3 text-right", toneClass(me.holdReturn))}>
+                  {me.holdReturn == null ? "—" : formatPct(me.holdReturn)}
+                </td>
+                <td className="py-1 text-right">{me.tradeCount}</td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      )}
+    </div>
+  );
+}
+
+function NicknameDialog({
+  initial,
+  required,
+  onSave,
+  onCancel,
+}: {
+  initial: string;
+  required: boolean;
+  onSave: (value: string) => Promise<string | null>;
+  onCancel: () => void;
+}) {
+  const [value, setValue] = useState(initial);
+  const [message, setMessage] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const submit = async () => {
+    setSaving(true);
+    setMessage(null);
+    const problem = await onSave(value);
+    setSaving(false);
+    if (problem) setMessage(problem);
+  };
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 px-4" role="dialog" aria-modal="true" aria-label="设置昵称">
+      <div className="w-full max-w-sm border border-foreground/70 bg-card p-5">
+        <h2 className="text-2xl" style={{ fontFamily: KAI }}>
+          {required ? "先起个昵称" : "修改昵称"}
+        </h2>
+        <p className="mt-2 text-sm leading-6 text-muted-foreground">
+          昵称会出现在每个局号的排行榜上。不需要注册登录，成绩记在这台设备上。
+        </p>
+        <Input
+          autoFocus
+          value={value}
+          maxLength={NICKNAME_MAX * 2}
+          onChange={(event) => setValue(event.target.value)}
+          onKeyDown={(event) => event.key === "Enter" && void submit()}
+          placeholder={`1–${NICKNAME_MAX} 个字，汉字、字母、数字`}
+          className="mt-3 bg-card"
+          aria-label="昵称"
+        />
+        {message && (
+          <p className="mt-2 text-sm text-up" role="alert">
+            {message}
+          </p>
+        )}
+        <div className="mt-4 flex justify-end gap-2">
+          {!required && (
+            <Button size="sm" variant="outline" onClick={onCancel} disabled={saving}>
+              取消
+            </Button>
+          )}
+          <Button size="sm" onClick={() => void submit()} disabled={saving}>
+            确定
+          </Button>
+        </div>
+      </div>
     </div>
   );
 }
