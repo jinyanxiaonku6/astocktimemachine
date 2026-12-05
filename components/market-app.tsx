@@ -930,7 +930,7 @@ export function MarketApp({ urlDate }: { urlDate: string | null }) {
               )}
             </section>
 
-            <section className="relative min-h-[28rem] border border-border bg-card">
+            <section className="relative min-h-[28rem] border border-border bg-card lg:min-h-[45rem] lg:self-stretch">
               <div className="lg:absolute lg:inset-0">
                 <PaperTradingPanel
                   code={selection.kind === "stock" ? selection.code : null}

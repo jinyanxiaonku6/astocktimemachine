@@ -423,7 +423,7 @@ export function PaperTradingPanel({
         </div>
       </div>
 
-      <div className="max-h-72 min-h-0 flex-1 overflow-auto border-t border-border px-3 py-2 lg:max-h-none">
+      <div className="max-h-72 min-h-0 flex-1 overflow-auto border-t border-border px-3 py-2 lg:max-h-none lg:min-h-64">
         <h4 className="text-xs text-muted-foreground">成交记录</h4>
         {shown.length === 0 ? (
           <p className="mt-1 text-xs text-muted-foreground">还没有成交。</p>
