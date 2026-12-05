@@ -2,7 +2,7 @@
 # Set TURSO_DATABASE_URL and TURSO_AUTH_TOKEN in the Render dashboard (not in git).
 services:
   - type: web
-    name: hangqing-time-machine
+    name: astocktimemachine
     runtime: node
     plan: free
     region: singapore
