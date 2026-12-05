@@ -461,7 +461,11 @@ export function quickLots(maxLots: number, fraction: number): number {
 
 export type OrderInput = { date: string; side: OrderSide; lots: number; price: number; code: string; name?: string };
 
-export function placeOrder(account: Account, order: OrderInput): Result<Account> {
+/**
+ * actions 可选：传入时按除权后的现金和持股校验（分红到账可用、送转股计入持仓）。
+ * 看盘页不传，行为不变。
+ */
+export function placeOrder(account: Account, order: OrderInput, actions: CorporateAction[] = []): Result<Account> {
   const { date, side, lots, price, code } = order;
   if (!code) return { ok: false, reason: "先选一只股票再买卖。" };
   if (!Number.isInteger(lots) || lots < 1) return { ok: false, reason: "数量要填整数手，至少 1 手。" };
@@ -470,7 +474,7 @@ export function placeOrder(account: Account, order: OrderInput): Result<Account>
   const shares = lots * LOT_SIZE;
   const amount = round2(price * shares);
   const fees = calcFees(side, amount);
-  const state = stateAt(account, date);
+  const state = stateAt(account, date, actions);
   const holding = holdingOf(state.holdings, code);
   if (side === "buy") {
     if (round2(amount + fees.fee) > state.cash + 1e-9) return { ok: false, reason: "可用资金不足。" };

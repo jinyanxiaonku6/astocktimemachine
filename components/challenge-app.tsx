@@ -1,0 +1,427 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { ChallengeChart, type ChallengeMarker } from "@/components/challenge-chart";
+import { normalizeGameId, randomGameId } from "@/lib/challenge/id";
+import type { ChallengeOrder, ChallengeView, LedgerItem } from "@/lib/challenge/game";
+import { formatNumber, formatPct, toneClass } from "@/lib/format";
+import { quickLots } from "@/lib/paper-trading";
+import { cn } from "@/lib/utils";
+
+const STORAGE_KEY = "hqtm:challenge:v1";
+const KAI = '"Kaiti SC","STKaiti","KaiTi","BiauKai","Songti SC","Noto Serif SC",serif';
+const QUICK = [
+  { label: "1/4", value: 0.25 },
+  { label: "1/2", value: 0.5 },
+  { label: "全部", value: 1 },
+];
+
+type Saved = { id: string; step: number; orders: ChallengeOrder[]; revealed: boolean };
+
+function loadSaved(): Saved | null {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const value = JSON.parse(raw) as Saved;
+    if (!normalizeGameId(value.id) || !Number.isInteger(value.step) || !Array.isArray(value.orders)) return null;
+    return value;
+  } catch {
+    return null;
+  }
+}
+
+function save(value: Saved) {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(value));
+  } catch {
+    /* 隐私模式等 */
+  }
+}
+
+async function requestView(saved: Saved, reveal: boolean): Promise<ChallengeView> {
+  const response = await fetch("/api/challenge", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ id: saved.id, step: saved.step, orders: saved.orders, reveal }),
+  });
+  const body = await response.json();
+  if (!response.ok) throw new Error(body?.message ?? "读取失败。");
+  return body as ChallengeView;
+}
+
+const KIND_LABEL: Record<LedgerItem["kind"], string> = {
+  buy: "买入",
+  sell: "卖出",
+  dividend: "分红到账",
+  bonus: "送转到账",
+  rights: "配股",
+};
+
+function dayLabel(t: number) {
+  return t === 0 ? "开局日" : `第 ${t} 天`;
+}
+
+export function ChallengeApp() {
+  const [saved, setSaved] = useState<Saved | null>(null);
+  const [view, setView] = useState<ChallengeView | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [lots, setLots] = useState("1");
+  const [codeInput, setCodeInput] = useState("");
+  const [copied, setCopied] = useState(false);
+
+  const run = useCallback(async (next: Saved, reveal: boolean) => {
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await requestView(next, reveal);
+      const accepted = { ...next, orders: next.orders.slice(0, result.accepted) };
+      setSaved(accepted);
+      save(accepted);
+      setView(result);
+      return result;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+      return null;
+    } finally {
+      setBusy(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const existing = loadSaved();
+    if (existing) void run(existing, existing.revealed);
+  }, [run]);
+
+  const start = (id: string) => {
+    setNotice(null);
+    setLots("1");
+    void run({ id, step: 0, orders: [], revealed: false }, false);
+  };
+
+  const trade = async (side: "buy" | "sell") => {
+    if (!saved || !view) return;
+    const count = Number(lots);
+    if (!Number.isInteger(count) || count < 1) {
+      setNotice("手数要填正整数。");
+      return;
+    }
+    const next = { ...saved, orders: [...saved.orders, { step: saved.step, side, lots: count }] };
+    const result = await run(next, false);
+    if (!result) return;
+    if (result.rejected) setNotice(`${side === "buy" ? "买入" : "卖出"}没有成交：${result.rejected.reason}`);
+    else setNotice(`${side === "buy" ? "买入" : "卖出"} ${count} 手，成交价 ${formatNumber(result.today.close)}。`);
+  };
+
+  const advance = () => {
+    if (!saved) return;
+    setNotice(null);
+    if (saved.step >= (view?.holdDays ?? 20)) {
+      void run({ ...saved, revealed: true }, true);
+      return;
+    }
+    void run({ ...saved, step: saved.step + 1 }, false);
+  };
+
+  const markers = useMemo<ChallengeMarker[]>(() => {
+    if (!view) return [];
+    return view.ledger
+      .filter((item) => item.kind === "buy" || item.kind === "sell")
+      .map((item) => ({ t: item.t, side: item.kind as "buy" | "sell", lots: item.shares / 100 }));
+  }, [view]);
+
+  const dates = useMemo(() => {
+    if (!view?.reveal) return undefined;
+    const map = new Map<number, string>();
+    view.bars.forEach((bar, i) => map.set(bar.t, view.reveal!.dates[i]));
+    return map;
+  }, [view]);
+
+  const copyId = async () => {
+    if (!saved) return;
+    try {
+      await navigator.clipboard.writeText(saved.id);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      /* ignore */
+    }
+  };
+
+  const enterCode = () => {
+    const id = normalizeGameId(codeInput);
+    if (!id) {
+      setError("局号是 6 位字母数字（不含 0、1、I、L、O）。");
+      return;
+    }
+    setCodeInput("");
+    start(id);
+  };
+
+  const account = view?.account;
+  const today = view?.today;
+  const reveal = view?.reveal;
+  const holdDays = view?.holdDays ?? 20;
+  const finished = Boolean(reveal);
+  const atEnd = (saved?.step ?? 0) >= holdDays;
+
+  return (
+    <div className="mx-auto min-h-screen max-w-[1400px] px-4 pb-10 sm:px-6" aria-busy={busy}>
+      <header className="border-b border-foreground/80 pt-6 pb-4">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-xs tracking-[0.35em] text-muted-foreground">A SHARE · CHALLENGE</p>
+            <h1 className="text-4xl leading-none sm:text-5xl" style={{ fontFamily: KAI }}>
+              随机挑战
+            </h1>
+          </div>
+          <Link href="/" className="text-sm text-muted-foreground underline-offset-4 hover:underline">
+            回到看盘
+          </Link>
+        </div>
+        <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
+          随机抽一天、一只股票，日期、名称和代码都藏起来。10 万元本金，20 个交易日，每天收盘选择买入、卖出或下一天。
+          T+1、手续费、分红送配照常，收盘涨停买不进、收盘跌停卖不出。走完 20 天揭晓答案。
+        </p>
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <Button size="sm" onClick={() => start(randomGameId())} disabled={busy}>
+            新开一局
+          </Button>
+          <Input
+            value={codeInput}
+            onChange={(event) => setCodeInput(event.target.value)}
+            onKeyDown={(event) => event.key === "Enter" && enterCode()}
+            placeholder="输入局号，和朋友玩同一局"
+            className="h-8 w-56 bg-card"
+            aria-label="局号"
+          />
+          <Button size="sm" variant="outline" onClick={enterCode} disabled={busy}>
+            开始
+          </Button>
+          {saved && (
+            <span className="ml-auto flex items-center gap-2 text-sm">
+              局号
+              <span className="font-mono text-base tracking-widest">{saved.id}</span>
+              <Button size="xs" variant="outline" onClick={copyId}>
+                {copied ? "已复制" : "复制"}
+              </Button>
+            </span>
+          )}
+        </div>
+      </header>
+
+      {error && (
+        <p className="mt-4 border border-up/40 bg-card px-4 py-3 text-sm text-up" role="alert">
+          {error}
+        </p>
+      )}
+
+      {!view && !busy && (
+        <div className="mt-10 text-center text-muted-foreground" style={{ fontFamily: KAI }}>
+          <p className="text-2xl">点「新开一局」开始，或者输入朋友给的局号。</p>
+        </div>
+      )}
+
+      {view && account && today && (
+        <>
+          {reveal && (
+            <section className="mt-6 border border-foreground/70 bg-card px-5 py-4" aria-label="结算">
+              <p className="text-sm text-muted-foreground">
+                {reveal.startDate} 至 {reveal.endDate}，共 {holdDays} 个交易日
+              </p>
+              <h2 className="mt-1 text-3xl" style={{ fontFamily: KAI }}>
+                {reveal.name}
+                <span className="ml-3 font-mono text-xl text-muted-foreground">{reveal.code}</span>
+              </h2>
+              <div className="mt-4 grid gap-4 sm:grid-cols-3">
+                <Stat label="你的收益" value={reveal.playerReturn} strong />
+                <Stat
+                  label={`开局买入持有${reveal.holdNotional > 100_000 ? `（10 万买不起一手，按 ${reveal.holdNotional / 10_000} 万测算）` : ""}`}
+                  value={reveal.holdReturn}
+                />
+                <Stat label="同期沪深300全收益" value={reveal.benchReturn} />
+              </div>
+              {reveal.holdBlockedAtOpen && (
+                <p className="mt-2 text-xs text-muted-foreground">开局日收盘涨停，实际买不进；持有收益按开局日收盘价假设买入计算。</p>
+              )}
+              <p className="mt-3 text-xs text-muted-foreground">K 线上的箭头是你每一笔买卖的位置，横轴已换成真实日期。</p>
+            </section>
+          )}
+
+          <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+            <section className="border border-border bg-card p-3">
+              <div className="mb-2 flex items-baseline justify-between px-1">
+                <p className="text-lg" style={{ fontFamily: KAI }}>
+                  {finished ? "复盘" : today.t === 0 ? "开局日" : `持有期第 ${today.t} 天`}
+                  <span className="ml-2 text-sm text-muted-foreground">
+                    {today.t} / {holdDays}
+                  </span>
+                </p>
+                <p className="text-xs text-muted-foreground">不复权日 K · 红涨绿跌</p>
+              </div>
+              <ChallengeChart bars={view.bars} markers={markers} dates={dates} />
+            </section>
+
+            <aside className="flex flex-col gap-4">
+              <section className="border border-border bg-card p-4">
+                <div className="flex items-baseline justify-between">
+                  <p className="text-sm text-muted-foreground">今日收盘</p>
+                  <StatusBadge suspended={today.suspended} limitUp={today.limitUp} limitDown={today.limitDown} />
+                </div>
+                <p className={cn("mt-1 text-3xl tabular-nums", toneClass(today.pct))}>
+                  {formatNumber(today.close)}
+                  {today.pct != null && <span className="ml-2 text-base">{formatPct(today.pct)}</span>}
+                </p>
+                {today.limitUpPrice != null && today.limitDownPrice != null && (
+                  <p className="mt-1 text-xs text-muted-foreground tabular-nums">
+                    涨停价 {formatNumber(today.limitUpPrice)} · 跌停价 {formatNumber(today.limitDownPrice)} · 限制 ±
+                    {Math.round(today.limitPct * 100)}%
+                  </p>
+                )}
+              </section>
+
+              <section className="border border-border bg-card p-4 text-sm">
+                <Row label="总资产" value={formatNumber(account.equity)} />
+                <Row label="收益" value={formatPct(account.returnPct)} className={toneClass(account.returnPct)} />
+                <Row label="现金" value={formatNumber(account.cash)} />
+                <Row label="持股" value={`${account.shares} 股（可卖 ${account.sellable}）`} />
+                {account.costPrice != null && <Row label="成本价" value={formatNumber(account.costPrice, 3)} />}
+                <Row label="市值" value={formatNumber(account.marketValue)} />
+              </section>
+
+              {!finished && (
+                <section className="border border-border bg-card p-4">
+                  <div className="flex items-center gap-2">
+                    <Input
+                      value={lots}
+                      onChange={(event) => setLots(event.target.value.replace(/[^0-9]/g, ""))}
+                      className="h-8 w-20 bg-background text-right tabular-nums"
+                      aria-label="手数"
+                      inputMode="numeric"
+                    />
+                    <span className="text-sm">手</span>
+                    <span className="ml-auto text-xs text-muted-foreground">
+                      可买 {account.maxBuyLots} · 可卖 {account.maxSellLots}
+                    </span>
+                  </div>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {QUICK.map((item) => (
+                      <Button
+                        key={`b${item.label}`}
+                        size="xs"
+                        variant="outline"
+                        disabled={account.maxBuyLots < 1}
+                        onClick={() => setLots(String(quickLots(account.maxBuyLots, item.value)))}
+                      >
+                        买{item.label}
+                      </Button>
+                    ))}
+                    {QUICK.map((item) => (
+                      <Button
+                        key={`s${item.label}`}
+                        size="xs"
+                        variant="outline"
+                        disabled={account.maxSellLots < 1}
+                        onClick={() => setLots(String(quickLots(account.maxSellLots, item.value)))}
+                      >
+                        卖{item.label}
+                      </Button>
+                    ))}
+                  </div>
+                  <div className="mt-3 grid grid-cols-3 gap-2">
+                    <Button className="bg-up text-white hover:bg-up/90" disabled={busy || today.suspended} onClick={() => trade("buy")}>
+                      买入
+                    </Button>
+                    <Button className="bg-down text-white hover:bg-down/90" disabled={busy || today.suspended} onClick={() => trade("sell")}>
+                      卖出
+                    </Button>
+                    <Button variant="outline" disabled={busy} onClick={advance}>
+                      {atEnd ? "结算揭晓" : "下一天"}
+                    </Button>
+                  </div>
+                  {notice && (
+                    <p className={cn("mt-2 text-sm", notice.includes("没有成交") ? "text-up" : "text-muted-foreground")} role="status">
+                      {notice}
+                    </p>
+                  )}
+                  <p className="mt-2 text-xs leading-5 text-muted-foreground">
+                    按当天收盘价成交，100 股一手，佣金万五，卖出另收印花税万五。当天买入的要到下一个交易日才能卖。
+                  </p>
+                </section>
+              )}
+
+              {finished && (
+                <Button onClick={() => start(randomGameId())} disabled={busy}>
+                  再来一局
+                </Button>
+              )}
+
+              <section className="border border-border bg-card p-4 text-sm">
+                <p className="mb-2 text-muted-foreground">流水</p>
+                {view.ledger.length === 0 && <p className="text-xs text-muted-foreground">还没有成交。</p>}
+                <ul className="space-y-1">
+                  {view.ledger.map((item, i) => (
+                    <li key={i} className="flex justify-between gap-2 tabular-nums">
+                      <span className="text-muted-foreground">
+                        {reveal ? reveal.ledgerDates[i] : dayLabel(item.t)}
+                      </span>
+                      <span className={item.kind === "buy" ? "text-up" : item.kind === "sell" ? "text-down" : ""}>
+                        {KIND_LABEL[item.kind]}
+                      </span>
+                      <span>{ledgerText(item)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            </aside>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function ledgerText(item: LedgerItem): string {
+  switch (item.kind) {
+    case "buy":
+    case "sell":
+      return `${item.shares / 100} 手 @ ${formatNumber(item.price)}`;
+    case "dividend":
+      return `现金 +${formatNumber(item.amount - item.fee)}${item.fee > 0 ? `（扣税 ${formatNumber(item.fee)}）` : ""}`;
+    case "bonus":
+      return `股数 +${item.shares}`;
+    case "rights":
+      return item.note ?? `股数 +${item.shares}，现金 -${formatNumber(item.amount)}`;
+  }
+}
+
+function Stat({ label, value, strong }: { label: string; value: number | null; strong?: boolean }) {
+  return (
+    <div>
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className={cn("tabular-nums", strong ? "text-4xl" : "text-3xl", toneClass(value))} style={{ fontFamily: KAI }}>
+        {value == null ? "—" : formatPct(value)}
+      </p>
+    </div>
+  );
+}
+
+function Row({ label, value, className }: { label: string; value: string; className?: string }) {
+  return (
+    <div className="flex justify-between py-0.5">
+      <span className="text-muted-foreground">{label}</span>
+      <span className={cn("tabular-nums", className)}>{value}</span>
+    </div>
+  );
+}
+
+function StatusBadge({ suspended, limitUp, limitDown }: { suspended: boolean; limitUp: boolean; limitDown: boolean }) {
+  if (suspended) return <span className="border border-border px-1.5 text-xs text-muted-foreground">停牌</span>;
+  if (limitUp) return <span className="bg-up px-1.5 text-xs text-white">收盘涨停 · 买不进</span>;
+  if (limitDown) return <span className="bg-down px-1.5 text-xs text-white">收盘跌停 · 卖不出</span>;
+  return null;
+}
