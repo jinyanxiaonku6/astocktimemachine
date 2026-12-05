@@ -69,7 +69,7 @@ const game = fixtureGame("TESTAA", up);
 
 async function migrate() {
   const db = createClient({ url: `file:${scoresFile}` });
-  for (const name of ["001_challenge_score.sql", "002_challenge_score_mode.sql"]) {
+  for (const name of ["001_challenge_score.sql", "002_challenge_score_mode.sql", "003_player_account.sql"]) {
     const sql = readFileSync(path.join(process.cwd(), "migrations", name), "utf8")
       .split("\n")
       .filter((line) => !line.trim().startsWith("--"))
@@ -282,9 +282,9 @@ test("score table: first submission only, board rank and beaten percent, rename,
   assert.deepEqual(stored, mid.orders);
   assert.equal(await storedOrders(me, "NOPEAA"), null);
 
-  // 表只有约定的列，没有改动其他表
+  // 只有成绩表和 003 新增的两张账号表，没有改动其他表
   const db = createClient({ url: `file:${scoresFile}` });
   const tables = await db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'");
-  assert.deepEqual(tables.rows.map((r) => r.name), ["challenge_score"]);
+  assert.deepEqual(tables.rows.map((r) => String(r.name)).sort(), ["challenge_score", "player_account", "player_login_link"]);
   db.close();
 });

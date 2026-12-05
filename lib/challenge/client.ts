@@ -30,6 +30,13 @@ export function loadPlayer(): Player {
   return fresh;
 }
 
+/** 退出登录后换成全新的匿名玩家（新的玩家标识，没有昵称），这台设备不再以账号身份出成绩。 */
+export function resetPlayer(): Player {
+  const fresh: Player = { playerId: randomPlayerId(), nickname: null };
+  savePlayer(fresh);
+  return fresh;
+}
+
 export function savePlayer(player: Player) {
   try {
     window.localStorage.setItem(PLAYER_KEY, JSON.stringify(player));
@@ -76,3 +83,55 @@ export const fetchChallengeView = (p: {
   reveal?: boolean;
   mode?: ScoreMode;
 }) => post<ChallengeView>("/api/challenge", p);
+
+// ---------- 账号 ----------
+
+export type AccountInfo = { playerId: string; name: string };
+export type MergePlan = { total: number; moved: number; replaced: number; dropped: number };
+
+/** 登录或扫码登录成功后：本机玩家换成账号的玩家标识；原来未注册的玩家标识记下来，回到页面后询问是否合并旧战绩。 */
+const MERGE_KEY = "hqtm:challenge:merge-from:v1";
+
+export function adoptAccount(account: AccountInfo) {
+  const previous = loadPlayer();
+  if (previous.playerId !== account.playerId) {
+    try {
+      window.localStorage.setItem(MERGE_KEY, previous.playerId);
+    } catch {
+      /* ignore */
+    }
+  }
+  savePlayer({ playerId: account.playerId, nickname: account.name });
+}
+
+export function pendingMergeFrom(): string | null {
+  try {
+    const value = window.localStorage.getItem(MERGE_KEY);
+    return value && /^[A-Za-z0-9_-]{16,64}$/.test(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+export function clearPendingMerge() {
+  try {
+    window.localStorage.removeItem(MERGE_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
+export const registerAccount = (p: { playerId: string; name: string }) =>
+  post<AccountInfo & { loginCode: string }>("/api/account/register", p);
+export const loginAccount = (p: { name: string; code: string }) => post<AccountInfo>("/api/account/login", p);
+export const renameAccountOnServer = (p: { name: string }) => post<AccountInfo>("/api/account/rename", p);
+export const createDeviceLink = () => post<{ token: string; expiresAt: string }>("/api/account/device-link", {});
+export const deviceLogin = (p: { token: string }) => post<AccountInfo>("/api/account/device-login", p);
+export const logoutAccount = () => post<{ ok: true }>("/api/account/logout", {});
+export const mergeAccount = (p: { fromPlayerId: string; dryRun?: boolean }) =>
+  post<{ plan: MergePlan; merged: boolean }>("/api/account/merge", p);
+export async function fetchMe(): Promise<AccountInfo | null> {
+  const response = await fetch("/api/account/me", { cache: "no-store" });
+  const body = await response.json().catch(() => ({}));
+  return body?.account ?? null;
+}

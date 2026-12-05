@@ -4,6 +4,7 @@ import { HOLD_DAYS, parseOrders } from "@/lib/challenge/game";
 import { verifyProgress } from "@/lib/challenge/progress";
 import { clientIp, rateLimit } from "@/lib/challenge/ratelimit";
 import { boardFor, buildScoreRecord, insertScore, validateNickname, validatePlayerId } from "@/lib/challenge/scores";
+import { resolveScoreName } from "@/lib/challenge/account";
 import { NO_STORE, failure, readJson, readMode, scoresOffResponse, tooMany } from "@/lib/challenge/api";
 
 export const runtime = "nodejs";
@@ -38,7 +39,8 @@ export async function POST(request: Request) {
     verifyProgress(id, HOLD_DAYS, orders, body.token, mode);
     const game = await getGame(id);
     const record = buildScoreRecord(game, orders, mode);
-    const inserted = await insertScore(playerId, nickname.value, record);
+    const name = await resolveScoreName(playerId, nickname.value);
+    const inserted = await insertScore(playerId, name, record);
     const board = await boardFor(id, playerId, mode);
     if (!board) return Response.json({ error: "SERVER", message: "成绩没有写进去，请稍后重试。" }, { status: 500 });
     return Response.json({ ...board, inserted }, { headers: NO_STORE });

@@ -7,6 +7,7 @@
 // 迁移文件按编号顺序执行：
 //   001 建表（IF NOT EXISTS，可重复执行）
 //   002 加 mode 列并重建表（一个事务；表里已有 mode 列时跳过，所以整个脚本可以重复执行）
+//   003 新增账号表 player_account / player_login_link（IF NOT EXISTS，只新增表，不改任何已有表，可重复执行）
 import { createClient } from "@libsql/client";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -49,7 +50,11 @@ if (await hasColumn("challenge_score", "mode")) {
   console.log("002 已执行：challenge_score 加了 mode 列");
 }
 
-const rows = (await client.execute("SELECT name FROM sqlite_master WHERE name LIKE '%challenge_score%' ORDER BY name")).rows;
+// 003
+await client.batch(statementsOf("003_player_account.sql"), "write");
+console.log("003 已执行：账号表就绪（只新增表）");
+
+const rows = (await client.execute("SELECT name FROM sqlite_master WHERE name LIKE '%challenge_score%' OR name LIKE 'player_%' ORDER BY name")).rows;
 console.log(`迁移完成：${target}`);
 console.log(rows.map((row) => `  ${row.name}`).join("\n"));
 client.close();

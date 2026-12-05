@@ -7,14 +7,25 @@ import { Input } from "@/components/ui/input";
 import { KlineChart, type KlineMarker } from "@/components/kline-chart";
 import { normalizeGameId, randomGameId } from "@/lib/challenge/id";
 import {
+  adoptAccount,
+  clearPendingMerge,
   fetchBoard,
+  fetchMe,
   fetchReplay,
   loadPlayer,
+  logoutAccount,
+  mergeAccount,
+  pendingMergeFrom,
+  renameAccountOnServer,
   renameOnServer,
+  resetPlayer,
   savePlayer,
   submitScore,
+  type AccountInfo,
+  type MergePlan,
   type Player,
 } from "@/lib/challenge/client";
+import { AuthDialog, DeviceLinkDialog, LoginCodeDialog, MergeDialog } from "@/components/challenge-account";
 import { ConfirmStartDialog, ShareGameButton, payloadFromView } from "@/components/challenge-share";
 import { decideBoot, parseModeParam } from "@/lib/challenge/share";
 import { validateNickname } from "@/lib/challenge/nickname";
@@ -152,6 +163,14 @@ export function ChallengeApp() {
   const [pendingStart, setPendingStart] = useState<{ id: string; currentId: string; mode: ScoreMode } | null>(null);
   const [startMode, setStartMode] = useState<ScoreMode>("normal");
   const [rulesOpen, setRulesOpen] = useState(false);
+  const [session, setSession] = useState<AccountInfo | null>(null);
+  const [authOpen, setAuthOpen] = useState(false);
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [newCode, setNewCode] = useState<{ name: string; code: string } | null>(null);
+  const [merge, setMerge] = useState<{ fromPlayerId: string; plan: MergePlan } | null>(null);
+  const [mergeBusy, setMergeBusy] = useState(false);
+  const [mergeError, setMergeError] = useState<string | null>(null);
+  const [nameNotice, setNameNotice] = useState<string | null>(null);
   const submitting = useRef(false);
   const currentId = useRef<string | null>(null);
 
@@ -237,6 +256,82 @@ export function ChallengeApp() {
       void run(existing, existing.revealed);
     }
   }, [run]);
+
+  // 账号：读取会话；有会话但这台设备的玩家标识不是账号的（例如清过浏览器数据），换成账号的再刷新；
+  // 登录后若这台设备原来有未注册的玩家标识，问是否合并旧战绩。
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const info = await fetchMe().catch(() => null);
+      if (cancelled || !info) return;
+      setSession(info);
+      const local = loadPlayer();
+      if (local.playerId !== info.playerId) {
+        adoptAccount(info);
+        window.location.reload();
+        return;
+      }
+      if (local.nickname !== info.name) {
+        const next = { ...local, nickname: info.name };
+        savePlayer(next);
+        setPlayer(next);
+        setNicknameOpen(false);
+      }
+      const from = pendingMergeFrom();
+      if (!from) return;
+      if (from === info.playerId) {
+        clearPendingMerge();
+        return;
+      }
+      try {
+        const result = await mergeAccount({ fromPlayerId: from, dryRun: true });
+        if (cancelled) return;
+        if (result.plan.total > 0) setMerge({ fromPlayerId: from, plan: result.plan });
+        else clearPendingMerge();
+      } catch {
+        /* 旧玩家已经注册或暂时查不到：这次不提示 */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const registered = (info: AccountInfo & { loginCode: string }) => {
+    const next = { playerId: info.playerId, nickname: info.name };
+    savePlayer(next);
+    setPlayer(next);
+    setSession({ playerId: info.playerId, name: info.name });
+    setAuthOpen(false);
+    setNicknameOpen(false);
+    setNewCode({ name: info.name, code: info.loginCode });
+    setBoard((prev) => (prev ? { ...prev, top: prev.top.map((row) => (row.isMe ? { ...row, nickname: info.name } : row)) } : prev));
+    if (boardState === "failed") retryBoard();
+  };
+
+  const logout = async () => {
+    try {
+      await logoutAccount();
+    } catch {
+      /* 清不掉也照样换成匿名玩家 */
+    }
+    resetPlayer();
+    window.location.reload();
+  };
+
+  const doMerge = async () => {
+    if (!merge) return;
+    setMergeBusy(true);
+    setMergeError(null);
+    try {
+      await mergeAccount({ fromPlayerId: merge.fromPlayerId });
+      clearPendingMerge();
+      window.location.reload();
+    } catch (err) {
+      setMergeError(err instanceof Error ? err.message : String(err));
+      setMergeBusy(false);
+    }
+  };
 
   const clearChallengeQuery = () => {
     if (window.location.search) window.history.replaceState(null, "", "/challenge");
@@ -375,7 +470,25 @@ export function ChallengeApp() {
       .catch((err) => {
         const code = err && typeof err === "object" && "code" in err ? String((err as { code: unknown }).code) : "";
         if (code === "SCORES_DISABLED" || code === "SCORES_NOT_READY") setBoardState("off");
-        else {
+        else if (scoreSent && err && typeof err === "object" && "status" in err && (err as { status: unknown }).status === 403) {
+          // 这局的成绩是换身份之前提交的（现在的玩家名下没有）。
+          if (pendingMergeFrom()) {
+            // 还有旧战绩没处理：合并之后排名自然就有了，先不重复提交
+            setBoardState("failed");
+            setBoardError("这局成绩在这台设备原来的匿名身份名下。合并旧战绩后会显示排名。");
+          } else {
+            // 否则用同一份订单和凭证，以当前账号重新提交一次
+            const next = { ...saved, scoreSent: false };
+            setSaved(next);
+            save(next);
+            setBoardState("idle");
+          }
+        } else if (code === "NAME_TAKEN") {
+          setBoardState("failed");
+          setBoardError(err instanceof Error ? err.message : String(err));
+          setNameNotice("这个昵称已被注册用户占用，成绩还没提交。请换一个名字，换好后会自动提交。");
+          setNicknameOpen(true);
+        } else {
           setBoardState("failed");
           setBoardError(err instanceof Error ? err.message : String(err));
         }
@@ -398,7 +511,12 @@ export function ChallengeApp() {
     if (!player) return "请稍后再试。";
     const next = { ...player, nickname: checked.value };
     try {
-      await renameOnServer({ playerId: player.playerId, nickname: checked.value });
+      if (session) {
+        const info = await renameAccountOnServer({ name: checked.value });
+        setSession(info);
+      } else {
+        await renameOnServer({ playerId: player.playerId, nickname: checked.value });
+      }
     } catch (err) {
       const code = err && typeof err === "object" && "code" in err ? String((err as { code: unknown }).code) : "";
       // 成绩榜没开通时昵称先只存在本机
@@ -407,6 +525,8 @@ export function ChallengeApp() {
     savePlayer(next);
     setPlayer(next);
     setNicknameOpen(false);
+    setNameNotice(null);
+    if (boardState === "failed") retryBoard();
     // 改名后排名里的昵称同步刷新
     setBoard((prev) =>
       prev ? { ...prev, top: prev.top.map((row) => (row.isMe ? { ...row, nickname: checked.value } : row)) } : prev,
@@ -442,6 +562,22 @@ export function ChallengeApp() {
                   修改
                 </Button>
               </span>
+            )}
+            {session ? (
+              <>
+                <Button size="sm" variant="outline" onClick={() => setLinkOpen(true)}>
+                  登录新设备
+                </Button>
+                <Button size="sm" variant="outline" onClick={() => void logout()}>
+                  退出
+                </Button>
+              </>
+            ) : (
+              player && (
+                <Button size="sm" variant="outline" onClick={() => setAuthOpen(true)}>
+                  注册 / 登录
+                </Button>
+              )
             )}
             <Button nativeButton={false} variant="outline" size="sm" render={<a href="/challenge/record" />}>
               我的战绩
@@ -751,8 +887,30 @@ export function ChallengeApp() {
         <NicknameDialog
           initial={nickname ?? ""}
           required={!nickname}
+          registered={Boolean(session)}
+          notice={nameNotice}
           onSave={saveNickname}
-          onCancel={() => setNicknameOpen(false)}
+          onCancel={() => {
+            setNicknameOpen(false);
+            setNameNotice(null);
+          }}
+        />
+      )}
+      {authOpen && player && <AuthDialog player={player} onRegistered={registered} onClose={() => setAuthOpen(false)} />}
+      {newCode && <LoginCodeDialog name={newCode.name} code={newCode.code} onDone={() => setNewCode(null)} />}
+      {linkOpen && <DeviceLinkDialog onClose={() => setLinkOpen(false)} />}
+      {merge && session && (
+        <MergeDialog
+          name={session.name}
+          plan={merge.plan}
+          busy={mergeBusy}
+          error={mergeError}
+          onMerge={() => void doMerge()}
+          onLater={() => setMerge(null)}
+          onNever={() => {
+            clearPendingMerge();
+            setMerge(null);
+          }}
         />
       )}
       {pendingStart && (
@@ -874,11 +1032,15 @@ function LeaderboardBlock({
 function NicknameDialog({
   initial,
   required,
+  registered,
+  notice,
   onSave,
   onCancel,
 }: {
   initial: string;
   required: boolean;
+  registered: boolean;
+  notice: string | null;
   onSave: (value: string) => Promise<string | null>;
   onCancel: () => void;
 }) {
@@ -899,8 +1061,15 @@ function NicknameDialog({
           {required ? "先起个昵称" : "修改昵称"}
         </h2>
         <p className="mt-2 text-sm leading-6 text-muted-foreground">
-          昵称会出现在每个局号的排行榜上。不需要注册登录，成绩记在这台设备上。
+          {registered
+            ? "ID 全站唯一，不区分大小写，没被别人占用才能改。改名后排行榜上显示新名字，战绩不变。"
+            : "昵称会出现在每个局号的排行榜上。不需要注册登录，成绩记在这台设备上；注册后 ID 全站唯一，还能换设备登录。"}
         </p>
+        {notice && (
+          <p className="mt-2 text-sm text-up" role="status">
+            {notice}
+          </p>
+        )}
         <Input
           autoFocus
           value={value}

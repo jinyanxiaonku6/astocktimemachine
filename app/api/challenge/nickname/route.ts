@@ -1,11 +1,12 @@
 import { clientIp, rateLimit } from "@/lib/challenge/ratelimit";
 import { renamePlayer, validateNickname, validatePlayerId } from "@/lib/challenge/scores";
+import { checkAnonymousRename } from "@/lib/challenge/account";
 import { NO_STORE, failure, readJson, scoresOffResponse, tooMany } from "@/lib/challenge/api";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// POST { playerId, nickname }：改昵称，同步更新这个玩家已有的成绩行。每个玩家每小时 10 次。
+// POST { playerId, nickname }：未注册玩家改昵称，同步更新这个玩家已有的成绩行。昵称被注册用户占用不行；已注册的玩家要登录后用 /api/account/rename。每个玩家每小时 10 次。
 export async function POST(request: Request) {
   const body = await readJson(request);
   if (body instanceof Response) return body;
@@ -20,6 +21,7 @@ export async function POST(request: Request) {
   const player = rateLimit(`nick-player:${playerId}`, 10, 60 * 60 * 1000);
   if (!player.ok) return tooMany(player.retryAfterSec);
   try {
+    await checkAnonymousRename(playerId, nickname.value);
     const updated = await renamePlayer(playerId, nickname.value);
     return Response.json({ nickname: nickname.value, updated }, { headers: NO_STORE });
   } catch (error) {

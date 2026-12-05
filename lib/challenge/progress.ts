@@ -8,14 +8,7 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { ChallengeError, HOLD_DAYS, type ChallengeOrder } from "@/lib/challenge/game";
 import type { ChallengeMode } from "@/lib/challenge/margin";
-
-function secret(): string {
-  const explicit = process.env.CHALLENGE_SECRET?.trim();
-  if (explicit) return explicit;
-  const derived = process.env.TURSO_WRITE_AUTH_TOKEN?.trim() || process.env.TURSO_AUTH_TOKEN?.trim();
-  if (derived) return createHash("sha256").update(`hqtm-challenge-secret:${derived}`).digest("hex");
-  return "hqtm-local-dev-secret";
-}
+import { secret } from "@/lib/challenge/secret";
 
 export function ordersDigest(orders: ChallengeOrder[]): string {
   return createHash("sha256")

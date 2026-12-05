@@ -3,6 +3,7 @@ import { errorResponse } from "@/lib/http";
 import { ChallengeError } from "@/lib/challenge/game";
 import { parseMode, type ChallengeMode } from "@/lib/challenge/margin";
 import { scoresEnabled } from "@/lib/challenge/scores-db";
+import { AccountError } from "@/lib/challenge/account";
 
 export async function readJson(request: Request): Promise<Record<string, unknown> | Response> {
   try {
@@ -15,6 +16,9 @@ export async function readJson(request: Request): Promise<Record<string, unknown
 }
 
 export function failure(error: unknown): Response {
+  if (error instanceof AccountError) {
+    return Response.json({ error: error.code, message: error.message, ...(error.extra ?? {}) }, { status: error.status });
+  }
   if (error instanceof ChallengeError) {
     return Response.json({ error: "CHALLENGE", message: error.message }, { status: error.status });
   }
