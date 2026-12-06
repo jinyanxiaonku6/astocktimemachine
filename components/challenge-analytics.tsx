@@ -189,7 +189,7 @@ export function ChallengeCurveDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-3xl">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto p-4 sm:max-w-3xl sm:p-6">
         <DialogHeader>
           <DialogTitle>
             单局收益曲线
@@ -216,7 +216,7 @@ export function ChallengeCurveDialog({
 
         {reveal && curve && !loading && (
           <>
-            <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 sm:grid-cols-6">
+            <div className="grid grid-cols-3 gap-x-3 gap-y-2 sm:grid-cols-6 sm:gap-x-4 sm:gap-y-2.5">
               <MetricStat label="本局收益" value={signedPct(reveal.playerReturn)} tone={reveal.playerReturn} />
               <MetricStat label="最大回撤" value={signedPct(curve.maxDrawdown)} tone={curve.maxDrawdown} sub={ddSub} />
               <MetricStat
@@ -349,36 +349,55 @@ function SingleGameEquityChart({ curve }: { curve: ChallengeEquityCurve }) {
   }, [curve]);
 
   return (
-    <div className="relative h-[280px] w-full">
-      <div ref={ref} className="h-full w-full" />
-      {hover && (
-        <div className="pointer-events-none absolute right-3 top-3 z-10 min-w-[185px] rounded-md border border-border bg-card/95 px-2.5 py-2 text-xs shadow-sm">
-          <p className="text-foreground">
-            {hover.point.date}
-            <span className="ml-1.5 text-muted-foreground">第 {hover.point.t} 天</span>
-          </p>
-          <dl className="mt-1.5 grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5 tabular-nums">
-            <Fragment>
-              <dt className="text-muted-foreground">我的收益</dt>
-              <dd className="text-right" style={{ color: ACCOUNT_COLOR }}>
-                {formatPct(hover.point.returnPct)}
-              </dd>
-              <dt className="text-muted-foreground">净资产</dt>
-              <dd className="text-right text-foreground">{formatNumber(hover.point.equity / 10000, 2)} 万</dd>
-              <dt className="text-muted-foreground">当日回撤</dt>
-              <dd className={cn("text-right", toneClass(hover.drawdown))}>{formatPct(hover.drawdown)}</dd>
-              <dt className="text-muted-foreground">买入持有</dt>
-              <dd className="text-right" style={{ color: HOLD_COLOR }}>
-                {hover.point.holdReturnPct == null ? "—" : formatPct(hover.point.holdReturnPct)}
-              </dd>
-              <dt className="text-muted-foreground">沪深300</dt>
-              <dd className="text-right" style={{ color: BENCH_COLOR }}>
-                {hover.point.benchReturnPct == null ? "—" : formatPct(hover.point.benchReturnPct)}
-              </dd>
-            </Fragment>
-          </dl>
-        </div>
-      )}
+    <div>
+      {/* 手机端固定在图上方的紧凑读数条，避免手指按住曲线时遮挡 */}
+      <div className="mb-1.5 min-h-[20px] text-[11px] tabular-nums text-muted-foreground sm:hidden">
+        {hover ? (
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+            <span className="text-foreground">
+              {hover.point.date}（T+{hover.point.t}）
+            </span>
+            <span style={{ color: ACCOUNT_COLOR }}>我 {formatPct(hover.point.returnPct)}</span>
+            <span className={toneClass(hover.drawdown)}>回撤 {formatPct(hover.drawdown)}</span>
+            <span style={{ color: HOLD_COLOR }}>
+              持有 {hover.point.holdReturnPct == null ? "—" : formatPct(hover.point.holdReturnPct)}
+            </span>
+          </div>
+        ) : (
+          <span>按住或左右滑动曲线可查看每日净值与回撤</span>
+        )}
+      </div>
+      <div className="relative h-[220px] w-full sm:h-[280px]">
+        <div ref={ref} className="h-full w-full" />
+        {hover && (
+          <div className="pointer-events-none absolute right-3 top-3 z-10 hidden min-w-[185px] rounded-md border border-border bg-card/95 px-2.5 py-2 text-xs shadow-sm sm:block">
+            <p className="text-foreground">
+              {hover.point.date}
+              <span className="ml-1.5 text-muted-foreground">第 {hover.point.t} 天</span>
+            </p>
+            <dl className="mt-1.5 grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5 tabular-nums">
+              <Fragment>
+                <dt className="text-muted-foreground">我的收益</dt>
+                <dd className="text-right" style={{ color: ACCOUNT_COLOR }}>
+                  {formatPct(hover.point.returnPct)}
+                </dd>
+                <dt className="text-muted-foreground">净资产</dt>
+                <dd className="text-right text-foreground">{formatNumber(hover.point.equity / 10000, 2)} 万</dd>
+                <dt className="text-muted-foreground">当日回撤</dt>
+                <dd className={cn("text-right", toneClass(hover.drawdown))}>{formatPct(hover.drawdown)}</dd>
+                <dt className="text-muted-foreground">买入持有</dt>
+                <dd className="text-right" style={{ color: HOLD_COLOR }}>
+                  {hover.point.holdReturnPct == null ? "—" : formatPct(hover.point.holdReturnPct)}
+                </dd>
+                <dt className="text-muted-foreground">沪深300</dt>
+                <dd className="text-right" style={{ color: BENCH_COLOR }}>
+                  {hover.point.benchReturnPct == null ? "—" : formatPct(hover.point.benchReturnPct)}
+                </dd>
+              </Fragment>
+            </dl>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -543,12 +562,14 @@ export function CareerHistorySection({
   if (history.length < 2) return null;
 
   return (
-    <section className="mt-6 border border-border bg-card p-4" aria-label="跨局历史曲线">
+    <section className="mt-4 border border-border bg-card p-3 sm:mt-6 sm:p-4" aria-label="跨局历史曲线">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-sm font-medium text-foreground">
             跨局历史曲线
-            <span className="ml-2 text-xs font-normal text-muted-foreground">共 {history.length} 局 · 点击图上任意一局看单局 20 日曲线</span>
+            <span className="ml-2 text-xs font-normal text-muted-foreground">
+              共 {history.length} 局<span className="hidden sm:inline"> · 点击图上任意一局看单局 20 日曲线</span>
+            </span>
           </h2>
           <p className="mt-0.5 text-xs text-muted-foreground">
             按游玩先后连乘滚存净值
@@ -604,15 +625,33 @@ export function CareerHistorySection({
         </div>
       )}
 
-      <div className="relative mt-2 h-[240px] w-full">
+      {/* 手机端固定在图上方的紧凑读数条 */}
+      <div className="mt-2 min-h-[20px] text-[11px] tabular-nums text-muted-foreground sm:hidden">
+        {hover ? (
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+            <span className="text-foreground">
+              第{hover.index}局 {hover.stockName}
+            </span>
+            <span className={toneClass(hover.playerReturn)}>单局 {formatPct(hover.playerReturn)}</span>
+            <span style={{ color: ACCOUNT_COLOR }}>累计 {formatPct(hover.cumReturn)}</span>
+            <span>第{hover.rank}/{hover.total}</span>
+          </div>
+        ) : hoverOrigin ? (
+          <span className="text-foreground">起点 · 0.00%</span>
+        ) : (
+          <span>点击或按住图上任意一局可查看详情</span>
+        )}
+      </div>
+
+      <div className="relative mt-1.5 h-[200px] w-full sm:mt-2 sm:h-[240px]">
         <div ref={ref} className="h-full w-full cursor-pointer" />
         {hoverOrigin && (
-          <div className="pointer-events-none absolute right-3 top-3 z-10 rounded-md border border-border bg-card/95 px-2.5 py-1.5 text-xs shadow-sm">
+          <div className="pointer-events-none absolute right-3 top-3 z-10 hidden rounded-md border border-border bg-card/95 px-2.5 py-1.5 text-xs shadow-sm sm:block">
             <p className="text-foreground">起点 · 0.00%</p>
           </div>
         )}
         {hover && (
-          <div className="pointer-events-none absolute right-3 top-3 z-10 min-w-[200px] rounded-md border border-border bg-card/95 px-2.5 py-2 text-xs shadow-sm">
+          <div className="pointer-events-none absolute right-3 top-3 z-10 hidden min-w-[200px] rounded-md border border-border bg-card/95 px-2.5 py-2 text-xs shadow-sm sm:block">
             <p className="text-foreground">
               第 {hover.index} 局 · <span className="font-mono">{hover.gameId}</span>
             </p>
@@ -694,7 +733,7 @@ export function GameBoardDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto p-4 sm:max-w-xl sm:p-6">
         <DialogHeader>
           <DialogTitle>
             {mode === "margin" ? "两融榜 · " : ""}局号排名{" "}

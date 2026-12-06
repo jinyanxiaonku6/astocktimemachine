@@ -93,14 +93,14 @@ export function MarginTradePanel({
   };
 
   return (
-    <section className="border border-border bg-card p-4" aria-label="两融交易">
+    <section className="border border-border bg-card p-3 sm:p-4" aria-label="两融交易">
       {/* 共享手数输入 + 预估金额 */}
       <div className="flex items-center gap-2">
         <span className="text-xs text-muted-foreground">数量</span>
         <Input
           value={lots}
           onChange={(event) => onLotsChange(event.target.value.replace(/[^0-9]/g, ""))}
-          className="h-8 w-24 bg-background text-right tabular-nums"
+          className="h-9 w-24 bg-background text-right text-base tabular-nums sm:h-8 sm:text-sm"
           aria-label="手数"
           inputMode="numeric"
         />
@@ -167,7 +167,7 @@ export function MarginTradePanel({
                   type="button"
                   size="xs"
                   variant="outline"
-                  className="h-7 px-1 text-[11px] tabular-nums"
+                  className="h-8 px-1 text-xs tabular-nums sm:h-7 sm:text-[11px]"
                   disabled={disabledMarket || n < 1}
                   title={n >= 1 ? `无杠杆买入 ${n} 手` : "现金不足"}
                   onClick={() => pickLots(n, "long")}
@@ -199,7 +199,7 @@ export function MarginTradePanel({
                   type="button"
                   size="xs"
                   variant="outline"
-                  className="h-7 border-up/35 px-1 text-[11px] tabular-nums text-up hover:bg-up/5 hover:text-up"
+                  className="h-8 border-up/35 px-1 text-xs tabular-nums text-up hover:bg-up/5 hover:text-up sm:h-7 sm:text-[11px]"
                   disabled={disabledMarket || n < 1}
                   title={n >= 1 ? `加仓 ${n} 手至约 ${item.label}` : "已达到或无法买入"}
                   onClick={() => pickLots(n, "long")}
@@ -227,7 +227,7 @@ export function MarginTradePanel({
                   type="button"
                   size="xs"
                   variant="outline"
-                  className="h-7 px-1 text-[11px] tabular-nums"
+                  className="h-8 px-1 text-xs tabular-nums sm:h-7 sm:text-[11px]"
                   disabled={disabledMarket || n < 1}
                   title={n >= 1 ? `卖出 ${n} 手` : "无可卖持仓"}
                   onClick={() => pickLots(n, "long")}
@@ -246,7 +246,7 @@ export function MarginTradePanel({
           <Button
             type="button"
             size="sm"
-            className="bg-up text-white hover:bg-up/90"
+            className="h-10 bg-up text-white hover:bg-up/90 sm:h-8"
             disabled={disabledMarket || hasShort || (buySide === "buy" ? account.maxBuyLots < 1 : margin.maxMarginBuyLots < 1)}
             onClick={() => onTrade(buySide)}
           >
@@ -255,7 +255,7 @@ export function MarginTradePanel({
           <Button
             type="button"
             size="sm"
-            className="bg-down text-white hover:bg-down/90"
+            className="h-10 bg-down text-white hover:bg-down/90 sm:h-8"
             disabled={disabledMarket || margin.maxRepayLots < 1}
             onClick={() => onTrade("sell")}
           >
@@ -290,7 +290,7 @@ export function MarginTradePanel({
                   type="button"
                   size="xs"
                   variant="outline"
-                  className="h-7 border-down/35 px-1 text-[11px] tabular-nums text-down hover:bg-down/5 hover:text-down"
+                  className="h-8 border-down/35 px-1 text-xs tabular-nums text-down hover:bg-down/5 hover:text-down sm:h-7 sm:text-[11px]"
                   disabled={disabledMarket || n < 1}
                   title={n >= 1 ? `融券卖出 ${n} 手` : "无可融券额度"}
                   onClick={() => pickLots(n, "short")}
@@ -316,7 +316,7 @@ export function MarginTradePanel({
                   type="button"
                   size="xs"
                   variant="outline"
-                  className="h-7 px-1 text-[11px] tabular-nums"
+                  className="h-8 px-1 text-xs tabular-nums sm:h-7 sm:text-[11px]"
                   disabled={disabledMarket || n < 1}
                   title={n >= 1 ? `买券还券 ${n} 手` : "无可还融券"}
                   onClick={() => pickLots(n, "short")}
@@ -336,7 +336,7 @@ export function MarginTradePanel({
             type="button"
             size="sm"
             variant="outline"
-            className="border-down text-down hover:bg-down/10 hover:text-down"
+            className="h-10 border-down text-down hover:bg-down/10 hover:text-down sm:h-8"
             disabled={disabledMarket || margin.maxShortLots < 1}
             onClick={() => onTrade("short")}
           >
@@ -346,7 +346,7 @@ export function MarginTradePanel({
             type="button"
             size="sm"
             variant="outline"
-            className="border-up text-up hover:bg-up/10 hover:text-up"
+            className="h-10 border-up text-up hover:bg-up/10 hover:text-up sm:h-8"
             disabled={disabledMarket || margin.maxCoverLots < 1}
             onClick={() => onTrade("cover")}
           >
@@ -357,7 +357,7 @@ export function MarginTradePanel({
 
       {/* 切天按钮独立分隔 */}
       <div className="mt-3 border-t border-border/70 pt-3">
-        <Button type="button" className="w-full" variant="outline" disabled={busy} onClick={onAdvance}>
+        <Button type="button" className="h-10 w-full sm:h-9" variant="outline" disabled={busy} onClick={onAdvance}>
           {atEnd ? "结算揭晓" : "下一天"}
         </Button>
       </div>

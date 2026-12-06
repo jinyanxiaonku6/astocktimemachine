@@ -544,19 +544,19 @@ export function ChallengeApp() {
   const atEnd = (saved?.step ?? 0) >= holdDays;
 
   return (
-    <div className="mx-auto min-h-screen max-w-[1400px] px-4 pb-10 sm:px-6" aria-busy={busy}>
-      <header className="border-b border-foreground/80 pt-6 pb-4">
-        <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="mx-auto min-h-screen max-w-[1400px] px-3 pb-10 sm:px-6" aria-busy={busy}>
+      <header className="border-b border-foreground/80 pt-3 pb-3 sm:pt-6 sm:pb-4">
+        <div className="flex flex-wrap items-end justify-between gap-2 sm:gap-4">
           <div>
-            <p className="text-xs tracking-[0.35em] text-muted-foreground">A SHARE · CHALLENGE</p>
-            <h1 className="text-4xl leading-none sm:text-5xl" style={{ fontFamily: KAI }}>
+            <p className="text-[10px] tracking-[0.3em] text-muted-foreground sm:text-xs sm:tracking-[0.35em]">A SHARE · CHALLENGE</p>
+            <h1 className="text-3xl leading-none sm:text-5xl" style={{ fontFamily: KAI }}>
               时光盲盒
             </h1>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-3">
             {nickname && (
-              <span className="flex items-center gap-1 text-sm text-muted-foreground">
-                昵称
+              <span className="flex items-center gap-1 text-xs text-muted-foreground sm:text-sm">
+                <span className="hidden sm:inline">昵称</span>
                 <span className="text-foreground">{nickname}</span>
                 <Button size="xs" variant="ghost" onClick={() => setNicknameOpen(true)}>
                   修改
@@ -565,33 +565,33 @@ export function ChallengeApp() {
             )}
             {session ? (
               <>
-                <Button size="sm" variant="outline" onClick={() => setLinkOpen(true)}>
+                <Button size="xs" className="sm:h-8 sm:px-3 sm:text-sm" variant="outline" onClick={() => setLinkOpen(true)}>
                   登录新设备
                 </Button>
-                <Button size="sm" variant="outline" onClick={() => void logout()}>
+                <Button size="xs" className="sm:h-8 sm:px-3 sm:text-sm" variant="outline" onClick={() => void logout()}>
                   退出
                 </Button>
               </>
             ) : (
               player && (
-                <Button size="sm" variant="outline" onClick={() => setAuthOpen(true)}>
+                <Button size="xs" className="sm:h-8 sm:px-3 sm:text-sm" variant="outline" onClick={() => setAuthOpen(true)}>
                   注册 / 登录
                 </Button>
               )
             )}
-            <Button nativeButton={false} variant="outline" size="sm" render={<a href="/challenge/record" />}>
+            <Button nativeButton={false} variant="outline" size="xs" className="sm:h-8 sm:px-3 sm:text-sm" render={<a href="/challenge/record" />}>
               我的战绩
             </Button>
-            <Link href="/" className="text-sm text-muted-foreground underline-offset-4 hover:underline">
+            <Link href="/" className="text-xs text-muted-foreground underline-offset-4 hover:underline sm:text-sm">
               回到看盘
             </Link>
           </div>
         </div>
-        <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
+        <p className={cn("mt-2.5 max-w-3xl text-xs leading-5 text-muted-foreground sm:mt-3 sm:text-sm sm:leading-6", view && "hidden sm:block")}>
           随机抽一天、一只股票，日期、名称和代码都藏起来。100 万元本金，20 个交易日，每天收盘选择买入、卖出或下一天。
           T+1、手续费、分红送配照常，收盘涨停买不进、收盘跌停卖不出。走完 20 天揭晓答案。
         </p>
-        <div className="mt-4 flex flex-wrap items-center gap-2">
+        <div className="mt-3 flex flex-wrap items-center gap-1.5 sm:mt-4 sm:gap-2">
           <div className="flex items-center gap-1" role="radiogroup" aria-label="模式">
             {(["normal", "margin"] as const).map((item) => (
               <Button
@@ -614,21 +614,21 @@ export function ChallengeApp() {
             value={codeInput}
             onChange={(event) => setCodeInput(event.target.value)}
             onKeyDown={(event) => event.key === "Enter" && enterCode()}
-            placeholder="输入局号，和朋友玩同一局"
-            className="h-8 w-56 bg-card"
+            placeholder="输入局号"
+            className="h-8 w-32 bg-card text-base sm:w-56 sm:text-sm"
             aria-label="局号"
           />
           <Button size="sm" variant="outline" onClick={enterCode} disabled={busy}>
             开始
           </Button>
           <Button size="sm" variant="ghost" onClick={() => setRulesOpen((v) => !v)} aria-expanded={rulesOpen}>
-            {rulesOpen ? "收起两融规则" : "两融规则"}
+            {rulesOpen ? "收起规则" : "两融规则"}
           </Button>
           {saved && (
-            <span className="ml-auto flex items-center gap-2 text-sm">
-              {saved.mode === "margin" && <span className="bg-foreground px-1.5 text-xs text-background">两融</span>}
+            <span className="flex items-center gap-1.5 text-xs sm:ml-auto sm:gap-2 sm:text-sm">
+              {saved.mode === "margin" && <span className="bg-foreground px-1.5 text-[11px] text-background sm:text-xs">两融</span>}
               局号
-              <span className="font-mono text-base tracking-widest">{saved.id}</span>
+              <span className="font-mono text-sm tracking-widest sm:text-base">{saved.id}</span>
               <Button size="xs" variant="outline" onClick={copyId}>
                 {copied ? "已复制" : "复制"}
               </Button>
@@ -673,7 +673,7 @@ export function ChallengeApp() {
                 {reveal.name}
                 <span className="ml-3 font-mono text-xl text-muted-foreground">{reveal.code}</span>
               </h2>
-              <div className="mt-4 grid gap-4 sm:grid-cols-4">
+              <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
                 <Stat label="你的收益" value={reveal.playerReturn} strong />
                 <Stat label="最大回撤" value={reveal.curve?.maxDrawdown ?? null} />
                 <Stat
@@ -725,54 +725,68 @@ export function ChallengeApp() {
             </section>
           )}
 
-          <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-            <div className="flex min-w-0 flex-col gap-4">
-              <section className="border border-border bg-card p-3">
-                <div className="mb-2 flex items-baseline justify-between px-1">
-                  <p className="text-lg" style={{ fontFamily: KAI }}>
-                    {finished ? "复盘" : today.t === 0 ? "开局日" : `持有期第 ${today.t} 天`}
-                    <span className="ml-2 text-sm text-muted-foreground">
-                      {today.t} / {holdDays}
-                    </span>
-                  </p>
-                  <p className="text-xs text-muted-foreground">不复权日 K · 红涨绿跌 · 灰 MA5 · 橙 MA10 · 蓝 MA20 · 下方 MACD</p>
-                </div>
-                <KlineChart bars={chartBars} volumeKnown markers={chartMarkers} initialVisibleBars={INITIAL_VISIBLE_BARS} warmupCloses={chartWarmupCloses} />
-              </section>
-
-              <div className={cn("grid gap-4", margin && "md:grid-cols-2")}>
-                <section className="border border-border bg-card p-4 text-sm" aria-label="账户概览">
-                  <p className="mb-1 text-muted-foreground">账户概览</p>
-                  <div className={cn(!margin && "grid gap-x-8 sm:grid-cols-2")}>
-                    <Row label="总资产" value={formatNumber(account.equity)} />
-                    <Row label="收益" value={formatPct(account.returnPct)} className={toneClass(account.returnPct)} />
-                    <Row label="现金" value={formatNumber(account.cash)} />
-                    <Row label="持股" value={`${account.shares} 股（可卖 ${account.sellable}）`} />
-                    {account.costPrice != null && <Row label="成本价" value={formatNumber(account.costPrice, 3)} />}
-                    <Row label="市值" value={formatNumber(account.marketValue)} />
-                  </div>
-                </section>
-
-                {margin && <MarginPanel margin={margin} />}
+          <div className="mt-3 grid items-start gap-3 sm:mt-6 sm:gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+            <section className="min-w-0 border border-border bg-card p-2.5 sm:p-3 lg:col-start-1 lg:row-start-1">
+              <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 px-1 sm:mb-2">
+                <p className="text-base sm:text-lg" style={{ fontFamily: KAI }}>
+                  {finished ? "复盘" : today.t === 0 ? "开局日" : `持有期第 ${today.t} 天`}
+                  <span className="ml-2 text-xs text-muted-foreground sm:text-sm">
+                    {today.t} / {holdDays}
+                  </span>
+                </p>
+                <p className="text-[11px] text-muted-foreground sm:text-xs">
+                  <span className="hidden sm:inline">不复权日 K · 红涨绿跌 · </span>灰 MA5 · 橙 MA10 · 蓝 MA20 · MACD
+                </p>
               </div>
-            </div>
+              <KlineChart
+                bars={chartBars}
+                volumeKnown
+                markers={chartMarkers}
+                initialVisibleBars={INITIAL_VISIBLE_BARS}
+                warmupCloses={chartWarmupCloses}
+                heightClassName="h-[310px] sm:h-[460px] lg:h-[540px]"
+              />
+            </section>
 
-            <aside className="flex flex-col gap-4">
-              <section className="border border-border bg-card p-4">
-                <div className="flex items-baseline justify-between">
-                  <p className="text-sm text-muted-foreground">今日收盘</p>
+            <aside className="flex flex-col gap-3 sm:gap-4 lg:col-start-2 lg:row-start-1 lg:row-span-2">
+              <section className="border border-border bg-card p-3 sm:p-4">
+                <div className="flex items-baseline justify-between gap-2">
+                  <p className="text-xs text-muted-foreground sm:text-sm">今日收盘</p>
                   <StatusBadge suspended={today.suspended} limitUp={today.limitUp} limitDown={today.limitDown} />
                 </div>
-                <p className={cn("mt-1 text-3xl tabular-nums", toneClass(today.pct))}>
-                  {formatNumber(today.close)}
-                  {today.pct != null && <span className="ml-2 text-base">{formatPct(today.pct)}</span>}
-                </p>
-                {today.limitUpPrice != null && today.limitDownPrice != null && (
-                  <p className="mt-1 text-xs text-muted-foreground tabular-nums">
-                    涨停价 {formatNumber(today.limitUpPrice)} · 跌停价 {formatNumber(today.limitDownPrice)} · 限制 ±
-                    {Math.round(today.limitPct * 100)}%
+                <div className="mt-0.5 flex flex-wrap items-baseline justify-between gap-x-3 sm:mt-1 sm:block">
+                  <p className={cn("text-2xl tabular-nums sm:text-3xl", toneClass(today.pct))}>
+                    {formatNumber(today.close)}
+                    {today.pct != null && <span className="ml-2 text-sm sm:text-base">{formatPct(today.pct)}</span>}
                   </p>
-                )}
+                  {today.limitUpPrice != null && today.limitDownPrice != null && (
+                    <p className="mt-0.5 text-[11px] text-muted-foreground tabular-nums sm:mt-1 sm:text-xs">
+                      涨停 {formatNumber(today.limitUpPrice)} · 跌停 {formatNumber(today.limitDownPrice)} · ±
+                      {Math.round(today.limitPct * 100)}%
+                    </p>
+                  )}
+                </div>
+                {/* 手机端专属 1 行资产速览：不用滑到下方账户卡片就能边看图边下单 */}
+                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-0.5 border-t border-border/60 pt-2 text-xs tabular-nums lg:hidden">
+                  <span>
+                    <span className="text-muted-foreground">资产 </span>
+                    {formatNumber(account.equity / 10000, 2)}万
+                  </span>
+                  <span className={toneClass(account.returnPct)}>{formatPct(account.returnPct)}</span>
+                  <span>
+                    <span className="text-muted-foreground">持仓 </span>
+                    {account.shares > 0
+                      ? `${account.shares / 100}手`
+                      : margin && margin.shortShares > 0
+                        ? `融券${margin.shortShares / 100}手`
+                        : "空仓"}
+                  </span>
+                  {margin && margin.leverage != null && margin.leverage > 0 && (
+                    <span className={margin.liquidationRisk ? "font-medium text-up" : "text-muted-foreground"}>
+                      杠杆 {margin.leverage.toFixed(2)}×
+                    </span>
+                  )}
+                </div>
               </section>
 
               {!finished &&
@@ -790,12 +804,12 @@ export function ChallengeApp() {
                     onAdvance={() => void advance()}
                   />
                 ) : (
-                  <section className="border border-border bg-card p-4">
+                  <section className="border border-border bg-card p-3 sm:p-4">
                     <div className="flex items-center gap-2">
                       <Input
                         value={lots}
                         onChange={(event) => setLots(event.target.value.replace(/[^0-9]/g, ""))}
-                        className="h-8 w-20 bg-background text-right tabular-nums"
+                        className="h-9 w-24 bg-background text-right text-base tabular-nums sm:h-8 sm:w-20 sm:text-sm"
                         aria-label="手数"
                         inputMode="numeric"
                       />
@@ -804,12 +818,13 @@ export function ChallengeApp() {
                         可买 {account.maxBuyLots} · 可卖 {account.maxSellLots}
                       </span>
                     </div>
-                    <div className="mt-2 flex flex-wrap gap-1.5">
+                    <div className="mt-2 grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap">
                       {QUICK.map((item) => (
                         <Button
                           key={`b${item.label}`}
                           size="xs"
                           variant="outline"
+                          className="h-8 sm:h-6"
                           disabled={account.maxBuyLots < 1}
                           onClick={() => setLots(String(quickLots(account.maxBuyLots, item.value)))}
                         >
@@ -821,6 +836,7 @@ export function ChallengeApp() {
                           key={`s${item.label}`}
                           size="xs"
                           variant="outline"
+                          className="h-8 sm:h-6"
                           disabled={account.maxSellLots < 1}
                           onClick={() => setLots(String(quickLots(account.maxSellLots, item.value)))}
                         >
@@ -829,13 +845,13 @@ export function ChallengeApp() {
                       ))}
                     </div>
                     <div className="mt-3 grid grid-cols-3 gap-2">
-                      <Button className="bg-up text-white hover:bg-up/90" disabled={busy || today.suspended} onClick={() => trade("buy")}>
+                      <Button className="h-10 bg-up text-white hover:bg-up/90 sm:h-9" disabled={busy || today.suspended} onClick={() => trade("buy")}>
                         买入
                       </Button>
-                      <Button className="bg-down text-white hover:bg-down/90" disabled={busy || today.suspended} onClick={() => trade("sell")}>
+                      <Button className="h-10 bg-down text-white hover:bg-down/90 sm:h-9" disabled={busy || today.suspended} onClick={() => trade("sell")}>
                         卖出
                       </Button>
-                      <Button variant="outline" disabled={busy} onClick={advance}>
+                      <Button className="h-10 sm:h-9" variant="outline" disabled={busy} onClick={advance}>
                         {atEnd ? "结算揭晓" : "下一天"}
                       </Button>
                     </div>
@@ -851,12 +867,12 @@ export function ChallengeApp() {
                 ))}
 
               {finished && (
-                <Button onClick={() => start(randomGameId())} disabled={busy}>
+                <Button className="h-10 sm:h-9" onClick={() => start(randomGameId())} disabled={busy}>
                   再来一局
                 </Button>
               )}
 
-              <section className="border border-border bg-card p-4 text-sm">
+              <section className="border border-border bg-card p-3 text-sm sm:p-4">
                 <p className="mb-2 text-muted-foreground">流水</p>
                 {view.ledger.length === 0 && <p className="text-xs text-muted-foreground">还没有成交。</p>}
                 <ul className="space-y-1">
@@ -879,6 +895,22 @@ export function ChallengeApp() {
                 </ul>
               </section>
             </aside>
+
+            <div className={cn("grid min-w-0 gap-3 sm:gap-4 lg:col-start-1 lg:row-start-2", margin && "md:grid-cols-2")}>
+              <section className="border border-border bg-card p-3 text-sm sm:p-4" aria-label="账户概览">
+                <p className="mb-1 text-muted-foreground">账户概览</p>
+                <div className={cn(!margin && "grid gap-x-8 sm:grid-cols-2")}>
+                  <Row label="总资产" value={formatNumber(account.equity)} />
+                  <Row label="收益" value={formatPct(account.returnPct)} className={toneClass(account.returnPct)} />
+                  <Row label="现金" value={formatNumber(account.cash)} />
+                  <Row label="持股" value={`${account.shares} 股（可卖 ${account.sellable}）`} />
+                  {account.costPrice != null && <Row label="成本价" value={formatNumber(account.costPrice, 3)} />}
+                  <Row label="市值" value={formatNumber(account.marketValue)} />
+                </div>
+              </section>
+
+              {margin && <MarginPanel margin={margin} />}
+            </div>
           </div>
         </>
       )}

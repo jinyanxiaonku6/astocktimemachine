@@ -148,6 +148,7 @@ export function KlineChart({
   markers,
   initialVisibleBars,
   warmupCloses = [],
+  heightClassName,
 }: {
   bars: Bar[];
   volumeKnown: boolean;
@@ -159,6 +160,8 @@ export function KlineChart({
   initialVisibleBars?: number;
   /** 可见窗口之前的收盘价，只用来算均线/MACD，不画进图。 */
   warmupCloses?: number[];
+  /** 可选自定义容器高度类（默认手机 460px / 桌面 540px） */
+  heightClassName?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const tooltipRef = useRef<HTMLDivElement>(null);
@@ -444,12 +447,12 @@ export function KlineChart({
   }, [hover]);
 
   return (
-    <div className="relative h-[460px] w-full sm:h-[540px]">
+    <div className={cn("relative w-full", heightClassName ?? "h-[460px] sm:h-[540px]")}>
       <div ref={ref} className="h-full w-full" />
       {hover && (
         <div
           ref={tooltipRef}
-          className="pointer-events-none absolute z-10 min-w-[168px] rounded-md border border-border bg-card/95 px-2.5 py-2 shadow-sm"
+          className="pointer-events-none absolute z-10 min-w-[148px] rounded-md border border-border bg-card/95 px-2 py-1.5 shadow-sm sm:min-w-[168px] sm:px-2.5 sm:py-2"
           style={{ left: hover.x + 16, top: hover.y + 16 }}
         >
           <TooltipBody

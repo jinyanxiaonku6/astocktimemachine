@@ -72,22 +72,22 @@ export function ChallengeRecord() {
   const summary = data?.summary;
 
   return (
-    <div className="mx-auto min-h-screen max-w-[1100px] px-4 pb-10 sm:px-6">
-      <header className="border-b border-foreground/80 pt-6 pb-4">
-        <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="mx-auto min-h-screen max-w-[1100px] px-3 pb-10 sm:px-6">
+      <header className="border-b border-foreground/80 pt-4 pb-3 sm:pt-6 sm:pb-4">
+        <div className="flex flex-wrap items-end justify-between gap-3 sm:gap-4">
           <div>
-            <p className="text-xs tracking-[0.35em] text-muted-foreground">A SHARE · CHALLENGE</p>
-            <h1 className="text-4xl leading-none sm:text-5xl" style={{ fontFamily: KAI }}>
+            <p className="text-[10px] tracking-[0.3em] text-muted-foreground sm:text-xs sm:tracking-[0.35em]">A SHARE · CHALLENGE</p>
+            <h1 className="text-3xl leading-none sm:text-5xl" style={{ fontFamily: KAI }}>
               我的战绩
             </h1>
-            {data?.nickname && <p className="mt-2 text-sm text-muted-foreground">{data.nickname}</p>}
+            {data?.nickname && <p className="mt-1.5 text-xs text-muted-foreground sm:mt-2 sm:text-sm">{data.nickname}</p>}
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             {data && data.summary.games > 0 && <ShareSummaryButton data={data} />}
             <Button nativeButton={false} variant="outline" size="sm" render={<a href="/challenge" />}>
               回到时光盲盒
             </Button>
-            <Link href="/" className="text-sm text-muted-foreground underline-offset-4 hover:underline">
+            <Link href="/" className="text-xs text-muted-foreground underline-offset-4 hover:underline sm:text-sm">
               回到看盘
             </Link>
           </div>
@@ -126,50 +126,50 @@ export function ChallengeRecord() {
 
       {data && summary && summary.games > 0 && (
         <>
-          <section className="mt-6 border border-foreground/70 bg-card px-5 py-5" aria-label="战绩汇总">
-            <p className="text-sm text-muted-foreground">跑赢买入持有的局数占比</p>
-            <p className="mt-1 text-6xl tabular-nums" style={{ fontFamily: KAI }}>
+          <section className="mt-4 border border-foreground/70 bg-card px-4 py-4 sm:mt-6 sm:px-5 sm:py-5" aria-label="战绩汇总">
+            <p className="text-xs text-muted-foreground sm:text-sm">跑赢买入持有的局数占比</p>
+            <p className="mt-1 text-5xl tabular-nums sm:text-6xl" style={{ fontFamily: KAI }}>
               {pct(summary.beatHoldPct, 0)}
             </p>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
               {summary.holdGames} 局中跑赢 {summary.beatHold} 局
             </p>
-            <div className="mt-5 grid gap-4 border-t border-border pt-4 sm:grid-cols-3">
+            <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-3 border-t border-border pt-4 sm:mt-5 sm:grid-cols-3 sm:gap-4">
               <div>
-                <p className="text-xs text-muted-foreground">平均超额收益（相对买入持有）</p>
-                <p className={cn("mt-1 text-2xl tabular-nums", toneClass(summary.avgExcessVsHold))}>
+                <p className="text-[11px] text-muted-foreground sm:text-xs">平均超额（对买入持有）</p>
+                <p className={cn("mt-1 text-xl tabular-nums sm:text-2xl", toneClass(summary.avgExcessVsHold))}>
                   {summary.avgExcessVsHold == null ? "—" : formatPct(summary.avgExcessVsHold)}
                 </p>
               </div>
               <div>
-                <p className="text-xs text-muted-foreground">对局数</p>
-                <p className="mt-1 text-2xl tabular-nums">{summary.games}</p>
+                <p className="text-[11px] text-muted-foreground sm:text-xs">对局数</p>
+                <p className="mt-1 text-xl tabular-nums sm:text-2xl">{summary.games}</p>
               </div>
               <div>
-                <p className="text-xs text-muted-foreground">平均收益</p>
-                <p className={cn("mt-1 text-2xl tabular-nums", toneClass(summary.avgReturn))}>
+                <p className="text-[11px] text-muted-foreground sm:text-xs">平均收益</p>
+                <p className={cn("mt-1 text-xl tabular-nums sm:text-2xl", toneClass(summary.avgReturn))}>
                   {summary.avgReturn == null ? "—" : formatPct(summary.avgReturn)}
                 </p>
               </div>
               <div>
-                <p className="text-xs text-muted-foreground">跨局累计收益（连乘）</p>
-                <p className={cn("mt-1 text-2xl tabular-nums", toneClass(summary.careerCumReturn))}>
+                <p className="text-[11px] text-muted-foreground sm:text-xs">跨局累计收益（连乘）</p>
+                <p className={cn("mt-1 text-xl tabular-nums sm:text-2xl", toneClass(summary.careerCumReturn))}>
                   {summary.careerCumReturn == null ? "—" : formatPct(summary.careerCumReturn)}
                 </p>
               </div>
               <div>
-                <p className="text-xs text-muted-foreground">跨局最大回撤</p>
-                <p className={cn("mt-1 text-2xl tabular-nums", toneClass(summary.careerMaxDrawdown))}>
+                <p className="text-[11px] text-muted-foreground sm:text-xs">跨局最大回撤</p>
+                <p className={cn("mt-1 text-xl tabular-nums sm:text-2xl", toneClass(summary.careerMaxDrawdown))}>
                   {summary.careerMaxDrawdown == null ? "—" : formatPct(summary.careerMaxDrawdown)}
                 </p>
               </div>
               <div>
-                <p className="text-xs text-muted-foreground">同局排名表现（多人局）</p>
+                <p className="text-[11px] text-muted-foreground sm:text-xs">同局排名（多人局）</p>
                 {summary.rankedGames > 0 ? (
                   <>
-                    <p className="mt-1 text-2xl tabular-nums">跑赢 {pct(summary.avgBeatenPct, 0)}</p>
-                    <p className="mt-0.5 text-xs text-muted-foreground">
-                      {summary.rankedGames} 局多人对局中第 1 名 {summary.firstPlaces} 次
+                    <p className="mt-1 text-xl tabular-nums sm:text-2xl">跑赢 {pct(summary.avgBeatenPct, 0)}</p>
+                    <p className="mt-0.5 text-[11px] text-muted-foreground sm:text-xs">
+                      {summary.rankedGames} 局多人局第 1 名 {summary.firstPlaces} 次
                     </p>
                   </>
                 ) : (
@@ -199,11 +199,104 @@ export function ChallengeRecord() {
             }
           />
 
-          <section className="mt-6 border border-border bg-card p-4" aria-label="对局记录">
-            <p className="mb-2 text-sm text-muted-foreground">
-              对局记录{summary.games > data.items.length ? `（最近 ${data.items.length} 局）` : ""}，点局号复盘、点排名看榜单、点收益曲线看 20 日回撤
+          <section className="mt-4 border border-border bg-card p-3 sm:mt-6 sm:p-4" aria-label="对局记录">
+            <p className="mb-2 text-xs text-muted-foreground sm:text-sm">
+              对局记录{summary.games > data.items.length ? `（最近 ${data.items.length} 局）` : ""}
+              <span className="hidden md:inline">，点局号复盘、点排名看榜单、点收益曲线看 20 日回撤</span>
             </p>
-            <div className="overflow-x-auto">
+
+            {/* 手机端卡片列表：无需横向滚动，一键直达复盘/榜单/收益曲线/分享 */}
+            <ul className="divide-y divide-border/70 md:hidden">
+              {data.items.map((item) => {
+                const excess = item.holdReturn == null ? null : item.playerReturn - item.holdReturn;
+                return (
+                  <li key={item.gameId} className="py-3 first:pt-1 last:pb-1">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <div className="min-w-0">
+                        <span className="font-medium text-foreground">{item.stockName}</span>
+                        <span className="ml-1.5 font-mono text-xs text-muted-foreground">{item.code}</span>
+                        <span className="ml-2 font-mono text-xs tracking-wider text-muted-foreground">{item.gameId}</span>
+                      </div>
+                      <span className={cn("shrink-0 text-base font-medium tabular-nums", toneClass(item.playerReturn))}>
+                        {formatPct(item.playerReturn)}
+                      </span>
+                    </div>
+                    <div className="mt-1.5 grid grid-cols-3 gap-x-2 gap-y-1 text-xs tabular-nums text-muted-foreground">
+                      <span>
+                        持有{" "}
+                        <span className={toneClass(item.holdReturn)}>
+                          {item.holdReturn == null ? "—" : formatPct(item.holdReturn)}
+                        </span>
+                      </span>
+                      <span>
+                        超额{" "}
+                        <span className={toneClass(excess)}>
+                          {excess == null ? "—" : formatPct(excess)}
+                        </span>
+                      </span>
+                      <span className="text-right">
+                        沪深300{" "}
+                        <span className={toneClass(item.benchReturn)}>
+                          {item.benchReturn == null ? "—" : formatPct(item.benchReturn)}
+                        </span>
+                      </span>
+                      <span>开局 {item.startDate}</span>
+                      <span>成交 {item.tradeCount} 笔</span>
+                      <span className="text-right">第 {item.rank}/{item.total} 名</span>
+                    </div>
+                    <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                      <Button
+                        nativeButton={false}
+                        size="xs"
+                        variant="outline"
+                        className="h-7 px-2.5"
+                        render={<a href={`/challenge?replay=${item.gameId}${mode === "margin" ? "&mode=margin" : ""}`} />}
+                      >
+                        复盘
+                      </Button>
+                      <Button
+                        type="button"
+                        size="xs"
+                        variant="outline"
+                        className="h-7 px-2.5"
+                        onClick={() =>
+                          setBoardTarget({
+                            gameId: item.gameId,
+                            stockLabel: `${item.stockName} ${item.code} · 开局日 ${item.startDate}`,
+                          })
+                        }
+                      >
+                        榜单
+                      </Button>
+                      <Button
+                        type="button"
+                        size="xs"
+                        variant="outline"
+                        className="h-7 px-2.5"
+                        onClick={() =>
+                          setCurveTarget({
+                            gameId: item.gameId,
+                            mode,
+                            rank: item.rank,
+                            total: item.total,
+                          })
+                        }
+                      >
+                        收益曲线
+                      </Button>
+                      {playerId && (
+                        <div className="ml-auto">
+                          <ShareGameRowButton item={item} playerId={playerId} mode={mode} />
+                        </div>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+
+            {/* 桌面端完整表格 */}
+            <div className="hidden overflow-x-auto md:block">
               <table className="w-full min-w-[1020px] text-sm tabular-nums">
                 <thead className="text-left text-xs text-muted-foreground">
                   <tr>
