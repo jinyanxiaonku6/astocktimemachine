@@ -10,6 +10,7 @@ import {
   maxBuyLots,
   maxSellLots,
   placeOrder,
+  sellWinRate,
   stateAt,
   holdingOf,
   type Account,
@@ -169,6 +170,24 @@ export type AccountSummary = {
   maxSellLots: number;
 };
 
+export type ChallengeEquityPoint = {
+  t: number;
+  date: string;
+  equity: number;
+  returnPct: number;
+  holdReturnPct: number | null;
+  benchReturnPct: number | null;
+};
+
+export type ChallengeEquityCurve = {
+  points: ChallengeEquityPoint[];
+  maxDrawdown: number | null;
+  maxDrawdownPeakT: number | null;
+  maxDrawdownTroughT: number | null;
+  winRate: number | null;
+  closedTrades: number;
+};
+
 export type RevealView = {
   code: string;
   name: string;
@@ -183,6 +202,8 @@ export type RevealView = {
   holdBlockedAtOpen: boolean;
   benchReturn: number | null;
   ledgerDates: string[];
+  /** 第 0..HOLD_DAYS 天的收盘净值曲线、最大回撤与了结胜率 */
+  curve: ChallengeEquityCurve;
 };
 
 export type ChallengeView = {
@@ -293,22 +314,28 @@ function equityAt(game: GameData, account: Account, date: string, base: number |
   return view.equity ?? account.initialCash;
 }
 
-/** 开局日收盘买入并持有到结算日（含分红送配）。100 万仍买不起一手（股价超过约 1 万元）时放大本金测算。 */
-export function buyAndHoldReturn(game: GameData): { ret: number | null; notional: number } {
+/** 开局日收盘买入并持有到结算日（含分红送配），返回每日累计收益率序列。 */
+export function buyAndHoldCurve(game: GameData): { daily: Array<number | null>; notional: number } {
   const close0 = game.bars[game.day0Index].close;
   const day0 = game.days[0];
   let notional = INITIAL_CASH;
   while (maxBuyLots(notional, close0) < 1 && notional < 1e9) notional *= 10;
   const lots = maxBuyLots(notional, close0);
-  if (lots < 1) return { ret: null, notional };
+  if (lots < 1) return { daily: game.days.map(() => null), notional };
   const placed = placeOrder(
     createAccount(notional),
     { date: day0, side: "buy", lots, price: close0, code: game.code, name: game.code },
     game.actions,
   );
-  if (!placed.ok) return { ret: null, notional };
-  const equity = equityAt(game, placed.value, game.days[HOLD_DAYS], null);
-  return { ret: equity / notional - 1, notional };
+  if (!placed.ok) return { daily: game.days.map(() => null), notional };
+  const daily = game.days.map((day) => equityAt(game, placed.value, day, null) / notional - 1);
+  return { daily, notional };
+}
+
+/** 开局日收盘买入并持有到结算日（含分红送配）。100 万仍买不起一手（股价超过约 1 万元）时放大本金测算。 */
+export function buyAndHoldReturn(game: GameData): { ret: number | null; notional: number } {
+  const { daily, notional } = buyAndHoldCurve(game);
+  return { ret: daily[HOLD_DAYS] ?? null, notional };
 }
 
 export function benchReturn(game: GameData): number | null {
@@ -316,6 +343,68 @@ export function benchReturn(game: GameData): number | null {
   const end = game.bench[game.days[HOLD_DAYS]];
   if (!(start > 0) || !(end > 0)) return null;
   return end / start - 1;
+}
+
+/** 计算单局最大回撤及起止交易日偏移（复用 paper-trading.ts 同一口径：高峰到其后最低点跌幅，负数或 0）。 */
+export function maxDrawdownDetail(points: Array<{ t: number; equity: number }>): {
+  maxDrawdown: number | null;
+  peakT: number | null;
+  troughT: number | null;
+} {
+  if (points.length === 0) return { maxDrawdown: null, peakT: null, troughT: null };
+  let peak = points[0].equity;
+  let peakT = points[0].t;
+  let worst = 0;
+  let bestPeakT: number | null = null;
+  let bestTroughT: number | null = null;
+  for (const pt of points) {
+    if (pt.equity > peak) {
+      peak = pt.equity;
+      peakT = pt.t;
+    }
+    if (peak > 0) {
+      const dd = (pt.equity - peak) / peak;
+      if (dd < worst) {
+        worst = dd;
+        bestPeakT = peakT;
+        bestTroughT = pt.t;
+      }
+    }
+  }
+  return { maxDrawdown: worst, peakT: bestPeakT, troughT: bestTroughT };
+}
+
+/** 按每日收盘资产组装单局收益曲线（含买入持有和沪深300对照）。 */
+export function buildChallengeCurve(
+  game: GameData,
+  playerEquities: number[],
+  winRate: number | null,
+  closedTrades: number,
+  holdDaily?: Array<number | null>,
+): ChallengeEquityCurve {
+  const holdSeries = holdDaily ?? buyAndHoldCurve(game).daily;
+  const benchStart = game.bench[game.days[0]];
+  const points: ChallengeEquityPoint[] = game.days.map((day, t) => {
+    const equity = playerEquities[t] ?? INITIAL_CASH;
+    const benchClose = game.bench[day];
+    return {
+      t,
+      date: day,
+      equity,
+      returnPct: equity / INITIAL_CASH - 1,
+      holdReturnPct: holdSeries[t] ?? null,
+      benchReturnPct: benchStart > 0 && benchClose > 0 ? benchClose / benchStart - 1 : null,
+    };
+  });
+  const dd = maxDrawdownDetail(points);
+  return {
+    points,
+    maxDrawdown: dd.maxDrawdown,
+    maxDrawdownPeakT: dd.peakT,
+    maxDrawdownTroughT: dd.troughT,
+    winRate,
+    closedTrades,
+  };
 }
 
 export function parseOrders(raw: unknown): ChallengeOrder[] {
@@ -467,21 +556,26 @@ export function playGame(game: GameData, stepInput: unknown, ordersInput: unknow
 
   if (wantReveal) {
     if (step < HOLD_DAYS) throw new ChallengeError(400, `走完 ${HOLD_DAYS} 个交易日才能揭晓。`);
-    const hold = buyAndHoldReturn(game);
+    const hold = buyAndHoldCurve(game);
     const day0Status = limitStatus(p.limits, game.day0Index, game.board, game.nameAsOf);
+    const playerEquities = game.days.map((day) => equityAt(game, account, day, null));
+    const endDay = game.days[HOLD_DAYS];
+    const closedTrades = account.trades.filter((trade) => trade.date <= endDay && trade.side === "sell").length;
+    const curve = buildChallengeCurve(game, playerEquities, sellWinRate(account, endDay), closedTrades, hold.daily);
     view.reveal = {
       code: game.code,
       name: game.nameAsOf,
       board: game.board,
       startDate: game.days[0],
-      endDate: game.days[HOLD_DAYS],
+      endDate: endDay,
       dates: shown.map((i) => game.bars[i].date),
       playerReturn: summary.returnPct,
-      holdReturn: hold.ret,
+      holdReturn: hold.daily[HOLD_DAYS] ?? null,
       holdNotional: hold.notional,
       holdBlockedAtOpen: day0Status.limitUp,
       benchReturn: benchReturn(game),
       ledgerDates: ledgerTrades.map((trade) => trade.date),
+      curve,
     };
   }
   return view;

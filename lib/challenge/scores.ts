@@ -4,9 +4,11 @@ import { MarketError } from "@/lib/db";
 import { ChallengeError, HOLD_DAYS, type ChallengeOrder, type GameData } from "@/lib/challenge/game";
 import { countPlayerTrades, playByMode, type ChallengeMode } from "@/lib/challenge/margin";
 import { getScoresDb, scoreMany } from "@/lib/challenge/scores-db";
+import { maxDrawdown } from "@/lib/paper-trading";
 import {
   type BoardRow,
   type BoardView,
+  type CareerPoint,
   type MyRecordView,
   type MyScore,
   type RecordItem,
@@ -172,42 +174,26 @@ export async function renamePlayer(playerId: string, nickname: string): Promise<
 }
 
 export async function myRecord(playerId: string, mode: ChallengeMode = "normal"): Promise<MyRecordView> {
-  const [summaryRows, listRows, nameRows] = await Promise.all([
+  const [allRows, nameRows] = await Promise.all([
     scoreMany(
-      `SELECT COUNT(*) AS games,
-              SUM(CASE WHEN hold_return IS NOT NULL THEN 1 ELSE 0 END) AS holdGames,
-              SUM(CASE WHEN hold_return IS NOT NULL AND player_return > hold_return THEN 1 ELSE 0 END) AS beatHold,
-              AVG(CASE WHEN hold_return IS NOT NULL THEN player_return - hold_return END) AS avgExcessHold,
-              AVG(player_return) AS avgReturn,
-              SUM(CASE WHEN bench_return IS NOT NULL THEN 1 ELSE 0 END) AS benchGames,
-              SUM(CASE WHEN bench_return IS NOT NULL AND player_return > bench_return THEN 1 ELSE 0 END) AS beatBench,
-              AVG(CASE WHEN bench_return IS NOT NULL THEN player_return - bench_return END) AS avgExcessBench
-       FROM challenge_score WHERE player_id = ? AND mode = ?`,
-      playerId,
-      mode,
-    ),
-    scoreMany(
-      // 一条 SQL：先取该玩家最近 50 局，再按局号汇总名次和人数（并列名次 = 收益更高的人数 + 1，与结算页一致）。
-      // 读取行数约为 50 + 这 50 个局号的参赛人数之和（走 idx_challenge_score_game），不是每行一次查询，也不是全表扫描。
-      `WITH recent AS (
+      // 一次查询取该玩家在当前模式下的全部历史局，并按局号汇总名次、参赛人数与跑赢人数（走 idx_challenge_score_player + idx_challenge_score_game）。
+      `WITH mine AS (
          SELECT game_id, start_date, code, stock_name, board, player_return, hold_return, bench_return, trade_count, created_at, id
          FROM challenge_score
          WHERE player_id = ? AND mode = ?
-         ORDER BY created_at DESC, id DESC
-         LIMIT ?
        )
-       SELECT r.game_id, r.start_date, r.code, r.stock_name, r.board, r.player_return, r.hold_return, r.bench_return,
-              r.trade_count, r.created_at,
+       SELECT m.game_id, m.start_date, m.code, m.stock_name, m.board, m.player_return, m.hold_return, m.bench_return,
+              m.trade_count, m.created_at,
               COUNT(*) AS total,
-              SUM(CASE WHEN s.player_return > r.player_return THEN 1 ELSE 0 END) + 1 AS rank
-       FROM recent r
-       JOIN challenge_score s ON s.game_id = r.game_id AND s.mode = ?
-       GROUP BY r.game_id, r.start_date, r.code, r.stock_name, r.board, r.player_return, r.hold_return, r.bench_return,
-                r.trade_count, r.created_at, r.id
-       ORDER BY r.created_at DESC, r.id DESC`,
+              SUM(CASE WHEN s.player_return > m.player_return THEN 1 ELSE 0 END) + 1 AS rank,
+              SUM(CASE WHEN s.player_return < m.player_return THEN 1 ELSE 0 END) AS lower
+       FROM mine m
+       JOIN challenge_score s ON s.game_id = m.game_id AND s.mode = ?
+       GROUP BY m.game_id, m.start_date, m.code, m.stock_name, m.board, m.player_return, m.hold_return, m.bench_return,
+                m.trade_count, m.created_at, m.id
+       ORDER BY m.created_at ASC, m.id ASC`,
       playerId,
       mode,
-      RECORD_LIST_LIMIT,
       mode,
     ),
     scoreMany(
@@ -215,35 +201,121 @@ export async function myRecord(playerId: string, mode: ChallengeMode = "normal")
       playerId,
     ),
   ]);
-  const s = summaryRows[0] ?? {};
-  const games = Number(s.games ?? 0);
-  const holdGames = Number(s.holdGames ?? 0);
-  const benchGames = Number(s.benchGames ?? 0);
+
+  const games = allRows.length;
+  let holdGames = 0;
+  let beatHold = 0;
+  let sumExcessHold = 0;
+  let sumReturn = 0;
+  let benchGames = 0;
+  let beatBench = 0;
+  let sumExcessBench = 0;
+  let rankedGames = 0;
+  let firstPlaces = 0;
+  let sumBeatenPct = 0;
+
+  let nav = 1;
+  let holdNav = 1;
+  let benchNav = 1;
+  let hasHold = false;
+  let hasBench = false;
+  const navSeries: number[] = [1];
+
+  const history: CareerPoint[] = [];
+  const allItems: RecordItem[] = [];
+
+  for (let i = 0; i < allRows.length; i += 1) {
+    const row = allRows[i];
+    const playerReturn = Number(row.player_return);
+    const holdReturn = numOrNull(row.hold_return);
+    const benchReturn = numOrNull(row.bench_return);
+    const rank = Number(row.rank);
+    const total = Number(row.total);
+    const lower = Number(row.lower ?? 0);
+
+    sumReturn += playerReturn;
+    if (holdReturn != null) {
+      holdGames += 1;
+      if (playerReturn > holdReturn) beatHold += 1;
+      sumExcessHold += playerReturn - holdReturn;
+      holdNav = Math.max(0, holdNav * (1 + holdReturn));
+      hasHold = true;
+    }
+    if (benchReturn != null) {
+      benchGames += 1;
+      if (playerReturn > benchReturn) beatBench += 1;
+      sumExcessBench += playerReturn - benchReturn;
+      benchNav = Math.max(0, benchNav * (1 + benchReturn));
+      hasBench = true;
+    }
+    if (total >= 2) {
+      rankedGames += 1;
+      if (rank === 1) firstPlaces += 1;
+      sumBeatenPct += lower / (total - 1);
+    }
+
+    nav = Math.max(0, nav * (1 + playerReturn));
+    navSeries.push(nav);
+
+    const gameId = String(row.game_id);
+    const startDate = String(row.start_date);
+    const code = String(row.code);
+    const stockName = String(row.stock_name);
+    const createdAt = String(row.created_at);
+
+    history.push({
+      index: i + 1,
+      gameId,
+      startDate,
+      code,
+      stockName,
+      createdAt,
+      playerReturn,
+      holdReturn,
+      benchReturn,
+      rank,
+      total,
+      cumReturn: nav - 1,
+      cumHoldReturn: hasHold ? holdNav - 1 : null,
+      cumBenchReturn: hasBench ? benchNav - 1 : null,
+    });
+
+    allItems.push({
+      gameId,
+      startDate,
+      code,
+      stockName,
+      board: String(row.board),
+      playerReturn,
+      holdReturn,
+      benchReturn,
+      tradeCount: Number(row.trade_count),
+      createdAt,
+      rank,
+      total,
+    });
+  }
+
   const summary: RecordSummary = {
     games,
     holdGames,
-    beatHold: Number(s.beatHold ?? 0),
-    beatHoldPct: holdGames > 0 ? Number(s.beatHold ?? 0) / holdGames : null,
-    avgExcessVsHold: numOrNull(s.avgExcessHold),
-    avgReturn: numOrNull(s.avgReturn),
-    beatBenchPct: benchGames > 0 ? Number(s.beatBench ?? 0) / benchGames : null,
-    avgExcessVsBench: numOrNull(s.avgExcessBench),
+    beatHold,
+    beatHoldPct: holdGames > 0 ? beatHold / holdGames : null,
+    avgExcessVsHold: holdGames > 0 ? sumExcessHold / holdGames : null,
+    avgReturn: games > 0 ? sumReturn / games : null,
+    beatBenchPct: benchGames > 0 ? beatBench / benchGames : null,
+    avgExcessVsBench: benchGames > 0 ? sumExcessBench / benchGames : null,
+    rankedGames,
+    firstPlaces,
+    avgBeatenPct: rankedGames > 0 ? sumBeatenPct / rankedGames : null,
+    careerCumReturn: games > 0 ? nav - 1 : null,
+    careerMaxDrawdown: games > 0 ? maxDrawdown(navSeries) : null,
   };
-  const items: RecordItem[] = listRows.map((row) => ({
-    gameId: String(row.game_id),
-    startDate: String(row.start_date),
-    code: String(row.code),
-    stockName: String(row.stock_name),
-    board: String(row.board),
-    playerReturn: Number(row.player_return),
-    holdReturn: numOrNull(row.hold_return),
-    benchReturn: numOrNull(row.bench_return),
-    tradeCount: Number(row.trade_count),
-    createdAt: String(row.created_at),
-    rank: Number(row.rank),
-    total: Number(row.total),
-  }));
-  return { nickname: nameRows[0] ? String(nameRows[0].nickname) : null, mode, summary, items };
+
+  // 最近 RECORD_LIST_LIMIT 局，新的在前
+  const items = allItems.slice(-RECORD_LIST_LIMIT).reverse();
+
+  return { nickname: nameRows[0] ? String(nameRows[0].nickname) : null, mode, summary, items, history };
 }
 
 /** 复盘用：取这个玩家在这个局号当时被接受的订单；没有成绩返回 null。 */

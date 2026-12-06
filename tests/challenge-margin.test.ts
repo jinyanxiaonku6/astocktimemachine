@@ -36,6 +36,7 @@ import {
   playByMode,
   playMarginGame,
 } from "../lib/challenge/margin";
+import { previewLongBuy, targetLeverageLots } from "../lib/challenge/margin-lots";
 import { issueProgress, verifyProgress } from "../lib/challenge/progress";
 import { boardFor, buildScoreRecord, insertScore, myRecord, storedOrders } from "../lib/challenge/scores";
 import { marksFromLedger, parseModeParam, shareGameUrl, shareHomeUrl } from "../lib/challenge/share";
@@ -495,4 +496,105 @@ test("scores: normal and margin boards, personal records and replays are separat
   assert.deepEqual(await storedOrders(a, g.id), normalOrders);
   assert.deepEqual(await storedOrders(a, g.id, "margin"), marginOrders);
   assert.equal(await storedOrders(b, g.id), null);
+});
+
+test("margin mode reveal curve tracks leveraged equity, drawdown, and short cover win rate", () => {
+  // 先跌后反弹再跌：第 0 天 10 元融券卖出，第 4 天跌到 8 元盈利还一半，第 10 天涨到 11 元亏损还剩下一半
+  const series = [
+    10, 9.5, 9, 8.5, 8,
+    8.5, 9, 9.5, 10, 10.5, 11,
+    10.5, 10, 9.8, 9.6, 9.5, 9.4, 9.3, 9.2, 9.1, 9,
+  ];
+  const g = fixtureGame("MARGCV", series);
+  const orders: ChallengeOrder[] = [
+    order(0, "short", 500),
+    order(4, "cover", 250), // 盈利平空
+    order(10, "cover", 250), // 亏损平空
+  ];
+  const view = playMarginGame(g, HOLD_DAYS, orders, true);
+  assert.ok(view.reveal?.curve);
+  const curve = view.reveal.curve;
+  assert.equal(curve.points.length, HOLD_DAYS + 1);
+  assert.ok(Math.abs(curve.points[HOLD_DAYS].returnPct - view.reveal.playerReturn) < 1e-12);
+  assert.ok(curve.maxDrawdown != null && curve.maxDrawdown < -0.05, "反弹期间空头有回撤");
+  assert.equal(curve.maxDrawdownPeakT, 4, "第 4 天价格最低时做空净值见顶");
+  assert.equal(curve.maxDrawdownTroughT, 10, "第 10 天价格最高时净值见底");
+  assert.equal(curve.closedTrades, 2);
+  assert.equal(curve.winRate, 0.5, "一笔盈利平空、一笔亏损平空，胜率 50%");
+});
+
+test("margin quick leverage lots & buy preview match engine limits", () => {
+  const open = playMarginGame(flat, 0, []);
+  const maxCash = open.account.maxBuyLots;
+  const maxMargin = open.margin!.maxMarginBuyLots;
+
+  // 纯现金买入不借钱、走 buy
+  const cashPreview = previewLongBuy({
+    lots: maxCash,
+    price: open.today.close,
+    cash: open.account.cash,
+    equity: open.account.equity,
+    longMarketValue: open.margin!.longMarketValue,
+    maxCashBuyLots: maxCash,
+    maxMarginBuyLots: maxMargin,
+  });
+  assert.equal(cashPreview?.side, "buy");
+  assert.equal(cashPreview?.borrow, 0);
+  assert.equal(cashPreview?.exceedsLimit, false);
+
+  // 目标 1.25× / 1.5× / 2× 手数全部能被回放引擎接受且杠杆精确贴近目标
+  for (const mult of [1.25, 1.5, 2]) {
+    const lots = targetLeverageLots({
+      targetMultiple: mult,
+      equity: open.account.equity,
+      longMarketValue: open.margin!.longMarketValue,
+      price: open.today.close,
+      maxMarginBuyLots: maxMargin,
+    });
+    assert.ok(lots > maxCash && lots <= maxMargin);
+    const preview = previewLongBuy({
+      lots,
+      price: open.today.close,
+      cash: open.account.cash,
+      equity: open.account.equity,
+      longMarketValue: open.margin!.longMarketValue,
+      maxCashBuyLots: maxCash,
+      maxMarginBuyLots: maxMargin,
+    });
+    assert.equal(preview?.side, "margin_buy");
+    assert.ok((preview?.borrow ?? 0) > 0);
+    const after = playMarginGame(flat, 0, [order(0, "margin_buy", lots)]);
+    assert.equal(after.rejected, undefined, `目标 ${mult}x 手数必须被引擎接受`);
+    assert.ok((after.margin!.leverage ?? 0) <= mult + 1e-6);
+    assert.ok((after.margin!.leverage ?? 0) > mult - 0.02);
+  }
+
+  // 已有 1.5× 仓位后，1.25× 和 1.5× 不再提示加仓，2× 返回剩余补仓手数
+  const lots15 = targetLeverageLots({
+    targetMultiple: 1.5,
+    equity: open.account.equity,
+    longMarketValue: 0,
+    price: open.today.close,
+    maxMarginBuyLots: maxMargin,
+  });
+  const at15 = playMarginGame(flat, 0, [order(0, "margin_buy", lots15)]);
+  assert.equal(
+    targetLeverageLots({
+      targetMultiple: 1.25,
+      equity: at15.account.equity,
+      longMarketValue: at15.margin!.longMarketValue,
+      price: at15.today.close,
+      maxMarginBuyLots: at15.margin!.maxMarginBuyLots,
+    }),
+    0,
+  );
+  const topUp2 = targetLeverageLots({
+    targetMultiple: 2,
+    equity: at15.account.equity,
+    longMarketValue: at15.margin!.longMarketValue,
+    price: at15.today.close,
+    maxMarginBuyLots: at15.margin!.maxMarginBuyLots,
+  });
+  assert.equal(topUp2, at15.margin!.maxMarginBuyLots);
+  assert.ok(topUp2 > 0);
 });

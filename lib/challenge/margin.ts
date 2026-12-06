@@ -20,6 +20,7 @@ import { limitStatus } from "@/lib/challenge/rules";
 import {
   ChallengeError,
   INITIAL_CASH,
+  buildChallengeCurve,
   limitBarsOf,
   parseOrders,
   playGame,
@@ -142,6 +143,11 @@ export type MarginSim = {
   suspended: boolean;
   limitUp: boolean;
   limitDown: boolean;
+  /** 第 0..step 天每天收盘（含强平后）的净资产 */
+  dailyEquities: number[];
+  /** 已了结平仓（卖出/买券还券/强平）笔数与盈利笔数 */
+  closedTrades: number;
+  closedWins: number;
 };
 
 /** 回放到 step 天收盘（含当天订单，不含当天收盘的强平检查）。 */
@@ -152,6 +158,10 @@ export function simulateMargin(game: GameData, step: number, orders: ChallengeOr
 
   const state = newState();
   const ledger: Log[] = [];
+  const dailyEquities: number[] = [];
+  let shortNetProceeds = 0;
+  let closedTrades = 0;
+  let closedWins = 0;
   let accepted = 0;
   let rejected: { index: number; reason: string } | undefined;
   let oi = 0;
@@ -209,6 +219,9 @@ export function simulateMargin(game: GameData, step: number, orders: ChallengeOr
         if (shares > state.longShares - state.longLocked) return "可卖不足：当天买入的要到下一个交易日才能卖。";
         const fee = calcFees("sell", amount).fee;
         const net = round2(amount - fee);
+        const avgCost = state.longShares > 0 ? state.longCost / state.longShares : 0;
+        closedTrades += 1;
+        if (net - avgCost * shares > 0) closedWins += 1;
         const repay = Math.min(state.loan, net);
         state.loan = round2(state.loan - repay);
         state.cash = round2(state.cash + net - repay);
@@ -229,6 +242,7 @@ export function simulateMargin(game: GameData, step: number, orders: ChallengeOr
         state.shortShares += shares;
         state.shortLocked += shares;
         state.shortProceeds = round2(state.shortProceeds + amount);
+        shortNetProceeds = round2(shortNetProceeds + amount - fee);
         record(k, { kind: "short", price, shares, amount, fee });
         return null;
       }
@@ -239,8 +253,12 @@ export function simulateMargin(game: GameData, step: number, orders: ChallengeOr
         const fee = calcFees("buy", amount).fee;
         const cost = round2(amount + fee);
         if (cost > state.cash + 1e-9) return "现金不足，买不了这么多券。";
+        const avgProceeds = state.shortShares > 0 ? shortNetProceeds / state.shortShares : 0;
+        closedTrades += 1;
+        if (avgProceeds * shares - cost > 0) closedWins += 1;
         state.cash = round2(state.cash - cost);
         state.shortProceeds = round2(state.shortProceeds * ((state.shortShares - shares) / state.shortShares));
+        shortNetProceeds = round2(shortNetProceeds * ((state.shortShares - shares) / state.shortShares));
         state.shortShares -= shares;
         record(k, { kind: "cover", price, shares, amount, fee });
         return null;
@@ -265,6 +283,8 @@ export function simulateMargin(game: GameData, step: number, orders: ChallengeOr
       const amount = round2(shares * price);
       const fee = calcFees("sell", amount).fee;
       const net = round2(amount - fee);
+      closedTrades += 1;
+      if (net - state.longCost > 0) closedWins += 1;
       const repay = Math.min(state.loan, net);
       state.loan = round2(state.loan - repay);
       state.cash = round2(state.cash + net - repay);
@@ -281,10 +301,13 @@ export function simulateMargin(game: GameData, step: number, orders: ChallengeOr
     const shares = state.shortShares;
     const amount = round2(shares * price);
     const fee = calcFees("buy", amount).fee;
+    closedTrades += 1;
+    if (shortNetProceeds - (amount + fee) > 0) closedWins += 1;
     state.cash = round2(state.cash - amount - fee);
     state.shortShares = 0;
     state.shortLocked = 0;
     state.shortProceeds = 0;
+    shortNetProceeds = 0;
     record(k, { kind: "liq_cover", price, shares, amount, fee, note: `维持担保比例 ${(ratio * 100).toFixed(0)}%` });
   };
 
@@ -349,6 +372,7 @@ export function simulateMargin(game: GameData, step: number, orders: ChallengeOr
 
     // 收盘强平检查：只在已经走过的日子（不含当前这一天，也不含结算日）执行
     if (k < step) liquidate(k);
+    dailyEquities.push(equityOf(state, priceOn(game.days[k])));
   }
   if (!rejected && oi < orders.length) rejected = { index: oi, reason: "还没到这一天。" };
 
@@ -365,6 +389,9 @@ export function simulateMargin(game: GameData, step: number, orders: ChallengeOr
     suspended: index == null,
     limitUp: status?.limitUp ?? false,
     limitDown: status?.limitDown ?? false,
+    dailyEquities,
+    closedTrades,
+    closedWins,
   };
 }
 
@@ -435,7 +462,10 @@ export function playMarginGame(game: GameData, stepInput: unknown, ordersInput: 
   if (sim.rejected) view.rejected = sim.rejected;
   else delete view.rejected;
   if (view.reveal) {
-    view.reveal = { ...view.reveal, playerReturn: view.account.returnPct, ledgerDates: sim.ledger.map((item) => item.date) };
+    const winRate = sim.closedTrades > 0 ? sim.closedWins / sim.closedTrades : null;
+    const holdDaily = view.reveal.curve.points.map((pt) => pt.holdReturnPct);
+    const curve = buildChallengeCurve(game, sim.dailyEquities, winRate, sim.closedTrades, holdDaily);
+    view.reveal = { ...view.reveal, playerReturn: view.account.returnPct, ledgerDates: sim.ledger.map((item) => item.date), curve };
   }
   return view;
 }

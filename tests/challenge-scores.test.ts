@@ -282,9 +282,77 @@ test("score table: first submission only, board rank and beaten percent, rename,
   assert.deepEqual(stored, mid.orders);
   assert.equal(await storedOrders(me, "NOPEAA"), null);
 
+  // 跨局历史曲线与多人排名汇总（SOLOAA 只有 1 人，不计入 rankedGames / firstPlaces）
+  assert.equal(tied.summary.rankedGames, 1);
+  assert.equal(tied.summary.firstPlaces, 0);
+  // TESTAA 共有 4 人：p2 更高，me 与 p4 并列第 2，p3 更低 -> lower=1, others=3 -> 1/3
+  assert.ok(Math.abs((tied.summary.avgBeatenPct ?? 0) - 1 / 3) < 1e-9);
+  assert.equal(tied.history.length, 2);
+  assert.equal(tied.history[0].index, 1);
+  assert.equal(tied.history[0].gameId, "TESTAA", "history 按游玩先后升序");
+  assert.equal(tied.history[1].index, 2);
+  assert.equal(tied.history[1].gameId, "SOLOAA");
+  const expectedCum = (1 + mid.playerReturn) * (1 + idle.playerReturn) - 1;
+  assert.ok(Math.abs((tied.summary.careerCumReturn ?? 0) - expectedCum) < 1e-9);
+  assert.equal(tied.summary.careerMaxDrawdown, 0, "正收益加零收益全程无回撤");
+  // p2 在 TESTAA 拿了多人局第 1 名
+  assert.equal(p2Record.summary.rankedGames, 1);
+  assert.equal(p2Record.summary.firstPlaces, 1);
+  assert.equal(p2Record.summary.avgBeatenPct, 1);
+
+  // 再加一局亏损的局，验证跨局最大回撤与连乘净值
+  const downSeries = Array.from({ length: 21 }, (_, i) => Math.round((10 - i * 0.2) * 100) / 100);
+  const downGame = fixtureGame("DOWNAA", downSeries);
+  const lossRec = buildScoreRecord(downGame, [{ step: 0, side: "buy", lots: 900 }]);
+  assert.ok(lossRec.playerReturn < -0.2);
+  await insertScore(me, "新名字", lossRec, new Date(Date.now() + 60_000));
+  const afterLoss = await myRecord(me);
+  assert.equal(afterLoss.history.length, 3);
+  assert.equal(afterLoss.history[2].gameId, "DOWNAA");
+  assert.ok(Math.abs((afterLoss.summary.careerMaxDrawdown ?? 0) - lossRec.playerReturn) < 1e-9, "从前两局高点回撤幅度等于亏损局跌幅");
+
   // 只有成绩表和 003 新增的两张账号表，没有改动其他表
   const db = createClient({ url: `file:${scoresFile}` });
   const tables = await db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'");
   assert.deepEqual(tables.rows.map((r) => String(r.name)).sort(), ["challenge_score", "player_account", "player_login_link"]);
   db.close();
+});
+
+test("single-game reveal equity curve, max drawdown, and sell win rate", () => {
+  // 先涨后跌再反弹：第 5 天见顶 15 元，第 12 天见底 9 元，第 20 天回升 12 元
+  const series = [
+    10, 11, 12, 13, 14, 15,
+    14, 13, 12, 11, 10, 9.5, 9,
+    9.5, 10, 10.5, 11, 11.2, 11.5, 11.8, 12,
+  ];
+  const g = fixtureGame("WAVEAA", series);
+  const hidden = playGame(g, HOLD_DAYS, [{ step: 0, side: "buy", lots: 500 }], false);
+  assert.equal(hidden.reveal, undefined, "未揭晓时不返回曲线与真实日期");
+
+  const orders: ChallengeOrder[] = [
+    { step: 0, side: "buy", lots: 500 },
+    { step: 5, side: "sell", lots: 200 }, // 15 元卖出盈利
+    { step: 12, side: "sell", lots: 100 }, // 9 元卖出亏损
+  ];
+  const view = playGame(g, HOLD_DAYS, orders, true);
+  assert.ok(view.reveal?.curve);
+  const curve = view.reveal.curve;
+  assert.equal(curve.points.length, HOLD_DAYS + 1);
+  assert.equal(curve.points[0].t, 0);
+  assert.equal(curve.points[HOLD_DAYS].t, HOLD_DAYS);
+  assert.equal(curve.points[0].date, g.days[0]);
+  assert.equal(curve.points[HOLD_DAYS].date, g.days[HOLD_DAYS]);
+  assert.ok(Math.abs(curve.points[HOLD_DAYS].returnPct - view.reveal.playerReturn) < 1e-12);
+  assert.ok(Math.abs((curve.points[HOLD_DAYS].holdReturnPct ?? 0) - (view.reveal.holdReturn ?? 0)) < 1e-12);
+  assert.ok(Math.abs((curve.points[HOLD_DAYS].benchReturnPct ?? 0) - (view.reveal.benchReturn ?? 0)) < 1e-12);
+  assert.ok(curve.maxDrawdown != null && curve.maxDrawdown < -0.1, "有显著回撤");
+  assert.equal(curve.maxDrawdownPeakT, 5);
+  assert.equal(curve.maxDrawdownTroughT, 12);
+  assert.equal(curve.closedTrades, 2);
+  assert.equal(curve.winRate, 0.5, "一盈一亏胜率 50%");
+
+  // 全程未平仓：胜率为 null，笔数为 0
+  const holdOnly = playGame(g, HOLD_DAYS, [{ step: 0, side: "buy", lots: 100 }], true);
+  assert.equal(holdOnly.reveal?.curve.closedTrades, 0);
+  assert.equal(holdOnly.reveal?.curve.winRate, null);
 });

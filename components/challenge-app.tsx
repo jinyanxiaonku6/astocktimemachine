@@ -26,6 +26,8 @@ import {
   type Player,
 } from "@/lib/challenge/client";
 import { AuthDialog, DeviceLinkDialog, LoginCodeDialog, MergeDialog } from "@/components/challenge-account";
+import { ChallengeCurveDialog } from "@/components/challenge-analytics";
+import { MarginTradePanel } from "@/components/margin-trade-panel";
 import { ConfirmStartDialog, ShareGameButton, payloadFromView } from "@/components/challenge-share";
 import { decideBoot, parseModeParam } from "@/lib/challenge/share";
 import { validateNickname } from "@/lib/challenge/nickname";
@@ -157,6 +159,7 @@ export function ChallengeApp() {
   const [nicknameOpen, setNicknameOpen] = useState(false);
   const [board, setBoard] = useState<BoardView | null>(null);
   const [boardOpen, setBoardOpen] = useState(false);
+  const [curveOpen, setCurveOpen] = useState(false);
   const [boardState, setBoardState] = useState<"idle" | "loading" | "off" | "failed">("idle");
   const [boardError, setBoardError] = useState<string | null>(null);
   const [replayId, setReplayId] = useState<string | null>(null);
@@ -675,8 +678,9 @@ export function ChallengeApp() {
                 {reveal.name}
                 <span className="ml-3 font-mono text-xl text-muted-foreground">{reveal.code}</span>
               </h2>
-              <div className="mt-4 grid gap-4 sm:grid-cols-3">
+              <div className="mt-4 grid gap-4 sm:grid-cols-4">
                 <Stat label="你的收益" value={reveal.playerReturn} strong />
+                <Stat label="最大回撤" value={reveal.curve?.maxDrawdown ?? null} />
                 <Stat
                   label={`开局买入持有${reveal.holdNotional > 1_000_000 ? `（100 万买不起一手，按 ${reveal.holdNotional / 10_000} 万测算）` : ""}`}
                   value={reveal.holdReturn}
@@ -696,12 +700,33 @@ export function ChallengeApp() {
                 replay={Boolean(replayId)}
                 margin={isMargin}
               />
-              <div className="mt-4">
+              <div className="mt-4 flex flex-wrap items-center gap-2">
+                {reveal.curve && (
+                  <Button type="button" variant="outline" size="sm" onClick={() => setCurveOpen(true)}>
+                    收益曲线
+                  </Button>
+                )}
                 <ShareGameButton
                   payload={payloadFromView(view, board?.me.rank ?? null, board?.me.total ?? null)}
                   disabled={busy}
                 />
               </div>
+              <ChallengeCurveDialog
+                open={curveOpen}
+                onOpenChange={setCurveOpen}
+                target={
+                  reveal.curve
+                    ? {
+                        gameId: view.id,
+                        mode: isMargin ? "margin" : "normal",
+                        rank: board?.me.rank ?? null,
+                        total: board?.total ?? null,
+                        beatenPct: board?.me.beatenPct ?? null,
+                        reveal,
+                      }
+                    : null
+                }
+              />
             </section>
           )}
 
@@ -748,22 +773,35 @@ export function ChallengeApp() {
 
               {margin && <MarginPanel margin={margin} />}
 
-              {!finished && (
-                <section className="border border-border bg-card p-4">
-                  <div className="flex items-center gap-2">
-                    <Input
-                      value={lots}
-                      onChange={(event) => setLots(event.target.value.replace(/[^0-9]/g, ""))}
-                      className="h-8 w-20 bg-background text-right tabular-nums"
-                      aria-label="手数"
-                      inputMode="numeric"
-                    />
-                    <span className="text-sm">手</span>
-                    <span className="ml-auto text-xs text-muted-foreground">
-                      可买 {account.maxBuyLots} · 可卖 {account.maxSellLots}
-                    </span>
-                  </div>
-                  {!isMargin && (
+              {!finished &&
+                (isMargin && margin ? (
+                  <MarginTradePanel
+                    lots={lots}
+                    onLotsChange={setLots}
+                    account={account}
+                    margin={margin}
+                    today={today}
+                    busy={busy}
+                    atEnd={atEnd}
+                    notice={notice}
+                    onTrade={(side) => void trade(side)}
+                    onAdvance={() => void advance()}
+                  />
+                ) : (
+                  <section className="border border-border bg-card p-4">
+                    <div className="flex items-center gap-2">
+                      <Input
+                        value={lots}
+                        onChange={(event) => setLots(event.target.value.replace(/[^0-9]/g, ""))}
+                        className="h-8 w-20 bg-background text-right tabular-nums"
+                        aria-label="手数"
+                        inputMode="numeric"
+                      />
+                      <span className="text-sm">手</span>
+                      <span className="ml-auto text-xs text-muted-foreground">
+                        可买 {account.maxBuyLots} · 可卖 {account.maxSellLots}
+                      </span>
+                    </div>
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       {QUICK.map((item) => (
                         <Button
@@ -788,45 +826,6 @@ export function ChallengeApp() {
                         </Button>
                       ))}
                     </div>
-                  )}
-                  {isMargin && margin ? (
-                    <>
-                      <div className="mt-3 grid grid-cols-2 gap-2">
-                        <Button className="bg-up text-white hover:bg-up/90" disabled={busy || today.suspended} onClick={() => trade("margin_buy")}>
-                          融资买入
-                        </Button>
-                        <Button className="bg-down text-white hover:bg-down/90" disabled={busy || today.suspended} onClick={() => trade("sell")}>
-                          卖券还款
-                        </Button>
-                        <Button variant="outline" className="border-down text-down" disabled={busy || today.suspended} onClick={() => trade("short")}>
-                          融券卖出
-                        </Button>
-                        <Button variant="outline" className="border-up text-up" disabled={busy || today.suspended} onClick={() => trade("cover")}>
-                          买券还券
-                        </Button>
-                      </div>
-                      <div className="mt-2 space-y-1 text-xs text-muted-foreground tabular-nums">
-                        {[
-                          ["融资买入", margin.maxMarginBuyLots],
-                          ["卖券还款", margin.maxRepayLots],
-                          ["融券卖出", margin.maxShortLots],
-                          ["买券还券", margin.maxCoverLots],
-                        ].map(([label, max]) => (
-                          <div key={label} className="flex items-center justify-between">
-                            <span>
-                              {label} 最多 {max} 手
-                            </span>
-                            <Button size="xs" variant="ghost" disabled={Number(max) < 1} onClick={() => setLots(String(max))}>
-                              填入
-                            </Button>
-                          </div>
-                        ))}
-                      </div>
-                      <Button className="mt-2 w-full" variant="outline" disabled={busy} onClick={advance}>
-                        {atEnd ? "结算揭晓" : "下一天"}
-                      </Button>
-                    </>
-                  ) : (
                     <div className="mt-3 grid grid-cols-3 gap-2">
                       <Button className="bg-up text-white hover:bg-up/90" disabled={busy || today.suspended} onClick={() => trade("buy")}>
                         买入
@@ -838,19 +837,16 @@ export function ChallengeApp() {
                         {atEnd ? "结算揭晓" : "下一天"}
                       </Button>
                     </div>
-                  )}
-                  {notice && (
-                    <p className={cn("mt-2 text-sm", notice.includes("没有成交") ? "text-up" : "text-muted-foreground")} role="status">
-                      {notice}
+                    {notice && (
+                      <p className={cn("mt-2 text-sm", notice.includes("没有成交") ? "text-up" : "text-muted-foreground")} role="status">
+                        {notice}
+                      </p>
+                    )}
+                    <p className="mt-2 text-xs leading-5 text-muted-foreground">
+                      按当天收盘价成交，100 股一手，佣金万五，卖出另收印花税万五。当天买入的要到下一个交易日才能卖。
                     </p>
-                  )}
-                  <p className="mt-2 text-xs leading-5 text-muted-foreground">
-                    {isMargin
-                      ? "按当天收盘价成交，100 股一手，佣金万五，卖出和融券卖出另收印花税万五。融资买入先用现金，不够的部分记为融资负债；卖券还款先还负债。"
-                      : "按当天收盘价成交，100 股一手，佣金万五，卖出另收印花税万五。当天买入的要到下一个交易日才能卖。"}
-                  </p>
-                </section>
-              )}
+                  </section>
+                ))}
 
               {finished && (
                 <Button onClick={() => start(randomGameId())} disabled={busy}>

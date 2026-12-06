@@ -3,6 +3,12 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import {
+  CareerHistorySection,
+  ChallengeCurveDialog,
+  GameBoardDialog,
+  type CurveDialogTarget,
+} from "@/components/challenge-analytics";
 import { ShareGameRowButton, ShareSummaryButton } from "@/components/challenge-share";
 import { fetchMyRecord, loadPlayer } from "@/lib/challenge/client";
 import { parseModeParam } from "@/lib/challenge/share";
@@ -29,6 +35,8 @@ export function ChallengeRecord() {
   const [off, setOff] = useState(false);
   const [playerId, setPlayerId] = useState<string | null>(null);
   const [mode, setMode] = useState<ScoreMode>("normal");
+  const [curveTarget, setCurveTarget] = useState<CurveDialogTarget | null>(null);
+  const [boardTarget, setBoardTarget] = useState<{ gameId: string; stockLabel: string } | null>(null);
 
   useEffect(() => {
     setMode(parseModeParam(window.location.search));
@@ -143,6 +151,31 @@ export function ChallengeRecord() {
                   {summary.avgReturn == null ? "—" : formatPct(summary.avgReturn)}
                 </p>
               </div>
+              <div>
+                <p className="text-xs text-muted-foreground">跨局累计收益（连乘）</p>
+                <p className={cn("mt-1 text-2xl tabular-nums", toneClass(summary.careerCumReturn))}>
+                  {summary.careerCumReturn == null ? "—" : formatPct(summary.careerCumReturn)}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">跨局最大回撤</p>
+                <p className={cn("mt-1 text-2xl tabular-nums", toneClass(summary.careerMaxDrawdown))}>
+                  {summary.careerMaxDrawdown == null ? "—" : formatPct(summary.careerMaxDrawdown)}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">同局排名表现（多人局）</p>
+                {summary.rankedGames > 0 ? (
+                  <>
+                    <p className="mt-1 text-2xl tabular-nums">跑赢 {pct(summary.avgBeatenPct, 0)}</p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      {summary.rankedGames} 局多人对局中第 1 名 {summary.firstPlaces} 次
+                    </p>
+                  </>
+                ) : (
+                  <p className="mt-1 text-sm text-muted-foreground">暂无多人同局</p>
+                )}
+              </div>
             </div>
             <p className="mt-4 border-t border-border pt-3 text-xs text-muted-foreground">
               对照沪深300全收益：跑赢 {pct(summary.beatBenchPct, 0)} 的局数，平均超额{" "}
@@ -152,12 +185,26 @@ export function ChallengeRecord() {
             </p>
           </section>
 
+          <CareerHistorySection
+            history={data.history ?? []}
+            cumReturn={summary.careerCumReturn}
+            maxDrawdown={summary.careerMaxDrawdown}
+            onSelectGame={(pt) =>
+              setCurveTarget({
+                gameId: pt.gameId,
+                mode,
+                rank: pt.rank,
+                total: pt.total,
+              })
+            }
+          />
+
           <section className="mt-6 border border-border bg-card p-4" aria-label="对局记录">
             <p className="mb-2 text-sm text-muted-foreground">
-              对局记录{summary.games > data.items.length ? `（最近 ${data.items.length} 局）` : ""}，点局号复盘
+              对局记录{summary.games > data.items.length ? `（最近 ${data.items.length} 局）` : ""}，点局号复盘、点排名看榜单、点收益曲线看 20 日回撤
             </p>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[940px] text-sm tabular-nums">
+              <table className="w-full min-w-[1020px] text-sm tabular-nums">
                 <thead className="text-left text-xs text-muted-foreground">
                   <tr>
                     <th className="py-1 pr-3 font-normal">局号</th>
@@ -170,6 +217,7 @@ export function ChallengeRecord() {
                     <th className="py-1 pr-3 text-right font-normal">沪深300</th>
                     <th className="py-1 pr-3 text-right font-normal">笔数</th>
                     <th className="py-1 pr-3 text-right font-normal">时间</th>
+                    <th className="py-1 pr-2 text-right font-normal">曲线</th>
                     <th className="py-1 text-right font-normal">分享</th>
                   </tr>
                 </thead>
@@ -184,7 +232,19 @@ export function ChallengeRecord() {
                           </a>
                         </td>
                         <td className="py-1.5 pr-3 tabular-nums">
-                          第 {item.rank} / {item.total}
+                          <button
+                            type="button"
+                            className="cursor-pointer underline decoration-border underline-offset-4 hover:decoration-foreground"
+                            title="查看本局号排行榜"
+                            onClick={() =>
+                              setBoardTarget({
+                                gameId: item.gameId,
+                                stockLabel: `${item.stockName} ${item.code} · 开局日 ${item.startDate}`,
+                              })
+                            }
+                          >
+                            第 {item.rank} / {item.total}
+                          </button>
                         </td>
                         <td className="py-1.5 pr-3">
                           {item.stockName}
@@ -201,6 +261,23 @@ export function ChallengeRecord() {
                         </td>
                         <td className="py-1.5 pr-3 text-right">{item.tradeCount}</td>
                         <td className="py-1.5 pr-3 text-right text-muted-foreground">{localTime(item.createdAt)}</td>
+                        <td className="py-1.5 pr-2 text-right">
+                          <Button
+                            type="button"
+                            size="xs"
+                            variant="outline"
+                            onClick={() =>
+                              setCurveTarget({
+                                gameId: item.gameId,
+                                mode,
+                                rank: item.rank,
+                                total: item.total,
+                              })
+                            }
+                          >
+                            收益曲线
+                          </Button>
+                        </td>
                         <td className="py-1.5 text-right">
                           {playerId && <ShareGameRowButton item={item} playerId={playerId} mode={mode} />}
                         </td>
@@ -211,6 +288,25 @@ export function ChallengeRecord() {
               </table>
             </div>
           </section>
+
+          <ChallengeCurveDialog
+            open={curveTarget != null}
+            onOpenChange={(open) => {
+              if (!open) setCurveTarget(null);
+            }}
+            target={curveTarget}
+            playerId={playerId}
+          />
+          <GameBoardDialog
+            open={boardTarget != null}
+            onOpenChange={(open) => {
+              if (!open) setBoardTarget(null);
+            }}
+            gameId={boardTarget?.gameId ?? null}
+            mode={mode}
+            playerId={playerId}
+            stockLabel={boardTarget?.stockLabel}
+          />
         </>
       )}
     </div>
