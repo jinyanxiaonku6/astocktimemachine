@@ -940,9 +940,6 @@ export function MarketApp({ urlDate }: { urlDate: string | null }) {
               {kline && kline.bars.length === 0 && !klineMessage && (
                 <p className="px-3 pb-4 text-sm text-muted-foreground">这一天之前没有收录到 K 线。</p>
               )}
-              <div className="flex flex-wrap items-center gap-1.5 border-t border-border px-3 py-2">
-                {dateJump}
-              </div>
               {kline && kline.events.length > 0 && (
                 <div className="border-t border-border px-3 py-3">
                   <h3 className="text-xs text-muted-foreground">截至观察日，和这只股票有关的记录</h3>
