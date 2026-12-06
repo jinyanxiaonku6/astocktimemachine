@@ -400,6 +400,8 @@ export function ChallengeApp() {
     }));
   }, [view]);
 
+  const chartWarmupCloses = view?.warmupCloses ?? [];
+
   const chartMarkers = useMemo<KlineMarker[]>(() => {
     if (!view) return [];
     const grouped = new Map<string, KlineMarker & { lots: number }>();
@@ -712,9 +714,9 @@ export function ChallengeApp() {
                     {today.t} / {holdDays}
                   </span>
                 </p>
-                <p className="text-xs text-muted-foreground">不复权日 K · 红涨绿跌 · 灰线 5 日 · 蓝线 20 日</p>
+                <p className="text-xs text-muted-foreground">不复权日 K · 红涨绿跌 · 灰 MA5 · 橙 MA10 · 蓝 MA20 · 下方 MACD</p>
               </div>
-              <KlineChart bars={chartBars} volumeKnown markers={chartMarkers} initialVisibleBars={INITIAL_VISIBLE_BARS} />
+              <KlineChart bars={chartBars} volumeKnown markers={chartMarkers} initialVisibleBars={INITIAL_VISIBLE_BARS} warmupCloses={chartWarmupCloses} />
             </section>
 
             <aside className="flex flex-col gap-4">

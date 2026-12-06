@@ -18,8 +18,8 @@ import {
 } from "@/lib/challenge/game";
 import type { CorporateAction } from "@/lib/paper-trading";
 
-/** 推断 ST 需要抽中日前多看 30 根 */
-const EXTRA_BARS = 30;
+/** 推断 ST 需要约 30 根；MACD/均线预热建议 80 根。多取的不发给客户端。 */
+const EXTRA_BARS = 80;
 const MAX_DAY_ATTEMPTS = 6;
 const MAX_STOCK_ATTEMPTS = 40;
 const CACHE_SIZE = 300;

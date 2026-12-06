@@ -23,6 +23,7 @@ import {
   formatWeekday,
   toneClass,
 } from "@/lib/format";
+import { indicatorsForVisible } from "@/lib/indicators";
 import type { Bar } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -31,11 +32,35 @@ type HoverState = {
   prevClose: number | null;
   x: number;
   y: number;
+  ma5: number | null;
+  ma10: number | null;
+  ma20: number | null;
+  dif: number | null;
+  dea: number | null;
+  macd: number | null;
 };
 
-type BarLookup = Map<string, { bar: Bar; prevClose: number | null }>;
+type BarLookup = Map<
+  string,
+  {
+    bar: Bar;
+    prevClose: number | null;
+    ma5: number | null;
+    ma10: number | null;
+    ma20: number | null;
+    dif: number | null;
+    dea: number | null;
+    macd: number | null;
+  }
+>;
 
 const SYNTHETIC_BASE = 1_500_000_000;
+
+const MA5_COLOR = "#8a8175";
+const MA10_COLOR = "#c47d2c";
+const MA20_COLOR = "#2c4c7c";
+const DIF_COLOR = "#8b5a2b";
+const DEA_COLOR = "#2c4c7c";
 
 export type KlineMarker = {
   tradeDate: string;
@@ -84,13 +109,31 @@ function usesSyntheticTime(bars: Bar[]): boolean {
   return bars.some((bar) => !isIsoDate(bar.tradeDate));
 }
 
-function buildLookup(bars: Bar[]): BarLookup {
+function linePoints(bars: Bar[], values: (number | null)[]): LineData[] {
+  const points: LineData[] = [];
+  for (let i = 0; i < bars.length; i += 1) {
+    const value = values[i];
+    if (value == null || !Number.isFinite(value)) continue;
+    points.push({ time: toChartTime(bars[i].tradeDate, i), value });
+  }
+  return points;
+}
+
+function buildLookup(bars: Bar[], warmupCloses: number[]): BarLookup {
+  const closes = bars.map((bar) => bar.close);
+  const ind = indicatorsForVisible(warmupCloses, closes);
   const byKey: BarLookup = new Map();
   for (let index = 0; index < bars.length; index += 1) {
     const bar = bars[index];
     byKey.set(timeKey(toChartTime(bar.tradeDate, index)), {
       bar,
       prevClose: index > 0 ? bars[index - 1].close : null,
+      ma5: ind.ma5[index],
+      ma10: ind.ma10[index],
+      ma20: ind.ma20[index],
+      dif: ind.dif[index],
+      dea: ind.dea[index],
+      macd: ind.macd[index],
     });
   }
   return byKey;
@@ -104,6 +147,7 @@ export function KlineChart({
   formatTick,
   markers,
   initialVisibleBars,
+  warmupCloses = [],
 }: {
   bars: Bar[];
   volumeKnown: boolean;
@@ -113,6 +157,8 @@ export function KlineChart({
   markers?: KlineMarker[];
   /** 首次打开时从右侧露出的根数；不设则全部放下。历史变长时用这个避免把 120 根挤在一屏里。 */
   initialVisibleBars?: number;
+  /** 可见窗口之前的收盘价，只用来算均线/MACD，不画进图。 */
+  warmupCloses?: number[];
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const tooltipRef = useRef<HTMLDivElement>(null);
@@ -127,8 +173,12 @@ export function KlineChart({
   const chartRef = useRef<IChartApi | null>(null);
   const candlesRef = useRef<ISeriesApi<"Candlestick"> | null>(null);
   const ma5Ref = useRef<ISeriesApi<"Line"> | null>(null);
+  const ma10Ref = useRef<ISeriesApi<"Line"> | null>(null);
   const ma20Ref = useRef<ISeriesApi<"Line"> | null>(null);
   const volumeRef = useRef<ISeriesApi<"Histogram"> | null>(null);
+  const macdHistRef = useRef<ISeriesApi<"Histogram"> | null>(null);
+  const difRef = useRef<ISeriesApi<"Line"> | null>(null);
+  const deaRef = useRef<ISeriesApi<"Line"> | null>(null);
   const byDateRef = useRef<BarLookup>(new Map());
   const prevBarCountRef = useRef(0);
   const hasFittedRef = useRef(false);
@@ -176,15 +226,26 @@ export function KlineChart({
       wickUpColor: "#b4332a",
       wickDownColor: "#1d6b45",
     });
+    candles.priceScale().applyOptions({
+      scaleMargins: { top: 0.02, bottom: volumeKnown ? 0.42 : 0.28 },
+    });
+
     const ma5 = chart.addLineSeries({
-      color: "#8a8175",
+      color: MA5_COLOR,
+      lineWidth: 1,
+      priceLineVisible: false,
+      lastValueVisible: false,
+      crosshairMarkerVisible: false,
+    });
+    const ma10 = chart.addLineSeries({
+      color: MA10_COLOR,
       lineWidth: 1,
       priceLineVisible: false,
       lastValueVisible: false,
       crosshairMarkerVisible: false,
     });
     const ma20 = chart.addLineSeries({
-      color: "#2c4c7c",
+      color: MA20_COLOR,
       lineWidth: 1,
       priceLineVisible: false,
       lastValueVisible: false,
@@ -205,8 +266,35 @@ export function KlineChart({
         },
         priceScaleId: "volume",
       });
-      volume.priceScale().applyOptions({ scaleMargins: { top: 0.78, bottom: 0 } });
+      volume.priceScale().applyOptions({ scaleMargins: { top: 0.62, bottom: 0.22 } });
     }
+
+    const macdHist = chart.addHistogramSeries({
+      priceScaleId: "macd",
+      priceLineVisible: false,
+      lastValueVisible: false,
+      priceFormat: { type: "price", precision: 3, minMove: 0.001 },
+    });
+    macdHist.priceScale().applyOptions({
+      scaleMargins: { top: volumeKnown ? 0.82 : 0.76, bottom: 0 },
+      borderVisible: false,
+    });
+    const dif = chart.addLineSeries({
+      color: DIF_COLOR,
+      lineWidth: 1,
+      priceScaleId: "macd",
+      priceLineVisible: false,
+      lastValueVisible: false,
+      crosshairMarkerVisible: false,
+    });
+    const dea = chart.addLineSeries({
+      color: DEA_COLOR,
+      lineWidth: 1,
+      priceScaleId: "macd",
+      priceLineVisible: false,
+      lastValueVisible: false,
+      crosshairMarkerVisible: false,
+    });
 
     const resolve = (param: MouseEventParams): HoverState | null => {
       if (param.time == null || param.point == null) return null;
@@ -229,8 +317,12 @@ export function KlineChart({
     chartRef.current = chart;
     candlesRef.current = candles;
     ma5Ref.current = ma5;
+    ma10Ref.current = ma10;
     ma20Ref.current = ma20;
     volumeRef.current = volume;
+    macdHistRef.current = macdHist;
+    difRef.current = dif;
+    deaRef.current = dea;
     prevBarCountRef.current = 0;
     hasFittedRef.current = false;
 
@@ -241,8 +333,12 @@ export function KlineChart({
       chartRef.current = null;
       candlesRef.current = null;
       ma5Ref.current = null;
+      ma10Ref.current = null;
       ma20Ref.current = null;
       volumeRef.current = null;
+      macdHistRef.current = null;
+      difRef.current = null;
+      deaRef.current = null;
       prevBarCountRef.current = 0;
       hasFittedRef.current = false;
       setHover(null);
@@ -255,14 +351,24 @@ export function KlineChart({
     const chart = chartRef.current;
     const candles = candlesRef.current;
     const ma5 = ma5Ref.current;
+    const ma10 = ma10Ref.current;
     const ma20 = ma20Ref.current;
-    if (!chart || !candles || !ma5 || !ma20 || bars.length === 0) return;
+    const macdHist = macdHistRef.current;
+    const dif = difRef.current;
+    const dea = deaRef.current;
+    if (!chart || !candles || !ma5 || !ma10 || !ma20 || !macdHist || !dif || !dea || bars.length === 0) return;
 
     const timeScale = chart.timeScale();
     const previousCount = prevBarCountRef.current;
     const visible = previousCount > 0 && hasFittedRef.current ? timeScale.getVisibleLogicalRange() : null;
 
-    byDateRef.current = buildLookup(bars);
+    const warmup = warmupCloses ?? [];
+    byDateRef.current = buildLookup(bars, warmup);
+    const ind = indicatorsForVisible(
+      warmup,
+      bars.map((bar) => bar.close),
+    );
+
     candles.setData(
       bars.map((bar, index) => ({
         time: toChartTime(bar.tradeDate, index),
@@ -272,8 +378,9 @@ export function KlineChart({
         close: bar.close,
       })),
     );
-    ma5.setData(movingAverage(bars, 5));
-    ma20.setData(movingAverage(bars, 20));
+    ma5.setData(linePoints(bars, ind.ma5));
+    ma10.setData(linePoints(bars, ind.ma10));
+    ma20.setData(linePoints(bars, ind.ma20));
     if (volumeRef.current) {
       volumeRef.current.setData(
         bars.map((bar, index) => ({
@@ -283,6 +390,21 @@ export function KlineChart({
         })),
       );
     }
+    macdHist.setData(
+      bars.flatMap((bar, index) => {
+        const value = ind.macd[index];
+        if (value == null || !Number.isFinite(value)) return [];
+        return [
+          {
+            time: toChartTime(bar.tradeDate, index),
+            value,
+            color: value >= 0 ? "rgba(180,51,42,0.7)" : "rgba(29,107,69,0.7)",
+          },
+        ];
+      }),
+    );
+    dif.setData(linePoints(bars, ind.dif));
+    dea.setData(linePoints(bars, ind.dea));
 
     const list: SeriesMarker<Time>[] = [];
     for (const marker of markers ?? []) {
@@ -302,7 +424,7 @@ export function KlineChart({
     restoreVisibleRange(timeScale, visible, previousCount, bars.length, initialVisibleRef.current);
     prevBarCountRef.current = bars.length;
     hasFittedRef.current = true;
-  }, [bars, markers]);
+  }, [bars, markers, warmupCloses]);
 
   useLayoutEffect(() => {
     const tooltip = tooltipRef.current;
@@ -322,7 +444,7 @@ export function KlineChart({
   }, [hover]);
 
   return (
-    <div className="relative h-[380px] w-full sm:h-[440px]">
+    <div className="relative h-[460px] w-full sm:h-[540px]">
       <div ref={ref} className="h-full w-full" />
       {hover && (
         <div
@@ -335,6 +457,12 @@ export function KlineChart({
             prevClose={hover.prevClose}
             volumeKnown={volumeKnown}
             dateLabel={(formatDate ?? defaultDateLabel)(hover.bar)}
+            ma5={hover.ma5}
+            ma10={hover.ma10}
+            ma20={hover.ma20}
+            dif={hover.dif}
+            dea={hover.dea}
+            macd={hover.macd}
           />
         </div>
       )}
@@ -393,11 +521,23 @@ function TooltipBody({
   prevClose,
   volumeKnown,
   dateLabel,
+  ma5,
+  ma10,
+  ma20,
+  dif,
+  dea,
+  macd,
 }: {
   bar: Bar;
   prevClose: number | null;
   volumeKnown: boolean;
   dateLabel: string;
+  ma5: number | null;
+  ma10: number | null;
+  ma20: number | null;
+  dif: number | null;
+  dea: number | null;
+  macd: number | null;
 }) {
   const change = prevClose != null ? bar.close - prevClose : null;
   const pct = prevClose != null && prevClose !== 0 ? (bar.close - prevClose) / prevClose : null;
@@ -419,6 +559,14 @@ function TooltipBody({
   if (bar.totalMv != null) {
     rows.push({ label: "总市值", value: formatAmount(bar.totalMv) });
   }
+  rows.push(
+    { label: "MA5", value: ma5 == null ? "—" : formatNumber(ma5) },
+    { label: "MA10", value: ma10 == null ? "—" : formatNumber(ma10) },
+    { label: "MA20", value: ma20 == null ? "—" : formatNumber(ma20) },
+    { label: "DIF", value: dif == null ? "—" : formatNumber(dif, 3) },
+    { label: "DEA", value: dea == null ? "—" : formatNumber(dea, 3) },
+    { label: "MACD", value: macd == null ? "—" : formatNumber(macd, 3), tone: macd },
+  );
 
   return (
     <>
@@ -435,17 +583,4 @@ function TooltipBody({
       </dl>
     </>
   );
-}
-
-function movingAverage(bars: Bar[], window: number): LineData[] {
-  const points: LineData[] = [];
-  let sum = 0;
-  for (let index = 0; index < bars.length; index += 1) {
-    sum += bars[index].close;
-    if (index >= window) sum -= bars[index - window].close;
-    if (index >= window - 1) {
-      points.push({ time: toChartTime(bars[index].tradeDate, index), value: sum / window });
-    }
-  }
-  return points;
 }

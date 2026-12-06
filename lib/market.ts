@@ -2,6 +2,7 @@ import type { InValue } from "@libsql/client";
 import { MarketError, many, one, type Row } from "./db";
 import { parseAsOf, shanghaiToday } from "./date";
 import { eventsForSymbol } from "./events";
+import { INDICATOR_WARMUP_BARS } from "./indicators";
 import type {
   Bar,
   IndexQuote,
@@ -453,10 +454,16 @@ function compareStocks(a: StockQuote, b: StockQuote, sort: StockSort): number {
   return sort === "pct_asc" ? a.pct - b.pct : b.pct - a.pct;
 }
 
-async function barsBefore(table: "index_daily" | "industry_daily" | "stock_daily", code: string, cap: string, range: string): Promise<Bar[]> {
+async function barsBefore(
+  table: "index_daily" | "industry_daily" | "stock_daily",
+  code: string,
+  cap: string,
+  range: string,
+  extra = 0,
+): Promise<Bar[]> {
   const limit = range === "all" ? "" : "LIMIT ?";
   const params: InValue[] = [code, cap];
-  if (range !== "all") params.push(Number(range));
+  if (range !== "all") params.push(Number(range) + Math.max(0, extra));
   const source = table === "stock_daily" ? "stock_daily INDEXED BY idx_stock_daily_code" : table;
   const rows = await many(
     `
@@ -503,6 +510,17 @@ function quoteFrom(bars: Bar[], priceDate: string, suspended: boolean, delisted:
   };
 }
 
+
+/** 有限窗口时多取预热根，切开可见 K 线与仅用于指标的收盘价；all 不需要预热。 */
+function splitWarmup(bars: Bar[], range: string): { bars: Bar[]; warmupCloses: number[] } {
+  if (range === "all") return { bars, warmupCloses: [] };
+  const want = Number(range);
+  if (!Number.isFinite(want) || want <= 0 || bars.length <= want) return { bars, warmupCloses: [] };
+  const visible = bars.slice(-want);
+  const warmupCloses = bars.slice(0, bars.length - want).map((bar) => bar.close);
+  return { bars: visible, warmupCloses };
+}
+
 export async function getKline(input: string | null, kind: string, code: string, rangeInput: string | null): Promise<Kline | KlineMiss> {
   const asOf = parseAsOf(input);
   const priceDate = await priceDateOf(asOf);
@@ -524,7 +542,10 @@ export async function getKline(input: string | null, kind: string, code: string,
     if (launchDate > priceDate) {
       return { ok: false, reason: "not_listed", message: `${text(info, "name")} 在这一天还没有发布。`, listDate: launchDate };
     }
-    const bars = (await barsBefore("index_daily", code, priceDate, range)).filter((bar) => bar.tradeDate >= launchDate);
+    const fetched = (await barsBefore("index_daily", code, priceDate, range, INDICATOR_WARMUP_BARS)).filter(
+      (bar) => bar.tradeDate >= launchDate,
+    );
+    const { bars, warmupCloses } = splitWarmup(fetched, range);
     const suspended = bars.at(-1)?.tradeDate !== priceDate;
     return {
       ok: true,
@@ -540,6 +561,7 @@ export async function getKline(input: string | null, kind: string, code: string,
       historyTruncated: false,
       volumeKnown: false,
       bars,
+      warmupCloses,
       quote: quoteFrom(bars, priceDate, suspended, false),
       events: [],
     };
@@ -552,7 +574,10 @@ export async function getKline(input: string | null, kind: string, code: string,
     if (startDate > priceDate) {
       return { ok: false, reason: "not_listed", message: `${text(info, "name")} 指数在这一天还没有点位。`, listDate: startDate };
     }
-    const bars = (await barsBefore("industry_daily", code, priceDate, range)).filter((bar) => bar.tradeDate >= startDate);
+    const fetched = (await barsBefore("industry_daily", code, priceDate, range, INDICATOR_WARMUP_BARS)).filter(
+      (bar) => bar.tradeDate >= startDate,
+    );
+    const { bars, warmupCloses } = splitWarmup(fetched, range);
     return {
       ok: true,
       asOf,
@@ -567,6 +592,7 @@ export async function getKline(input: string | null, kind: string, code: string,
       historyTruncated: false,
       volumeKnown: false,
       bars,
+      warmupCloses,
       quote: quoteFrom(bars, priceDate, bars.at(-1)?.tradeDate !== priceDate, false),
       events: [],
     };
@@ -599,7 +625,10 @@ export async function getKline(input: string | null, kind: string, code: string,
     asOf,
     asOf,
   );
-  const bars = (await barsBefore("stock_daily", code, cap, range)).filter((bar) => bar.tradeDate >= listDate && bar.tradeDate <= cap);
+  const fetched = (await barsBefore("stock_daily", code, cap, range, INDICATOR_WARMUP_BARS)).filter(
+    (bar) => bar.tradeDate >= listDate && bar.tradeDate <= cap,
+  );
+  const { bars, warmupCloses } = splitWarmup(fetched, range);
   const events = await eventsForSymbol(asOf, code, 40);
   const delisted = Boolean(delistDate && delistDate <= asOf);
   const lastDate = bars.at(-1)?.tradeDate ?? null;
@@ -626,6 +655,7 @@ export async function getKline(input: string | null, kind: string, code: string,
     historyTruncated,
     volumeKnown: true,
     bars,
+    warmupCloses,
     quote,
     events,
   };

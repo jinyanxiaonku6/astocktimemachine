@@ -541,7 +541,7 @@ export function MarketApp({ urlDate }: { urlDate: string | null }) {
           </div>
         </div>
         <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
-          把时钟停在这一天。K 线、涨跌和大事都只放到这一天为止，红涨绿跌。
+          回到这一天的A股。方向键可换交易日。
         </p>
         <div className="mt-4 flex flex-col gap-3 lg:flex-row lg:items-center">
           <DateConfirmInput
@@ -594,7 +594,7 @@ export function MarketApp({ urlDate }: { urlDate: string | null }) {
           <p className="mt-3 min-h-5 text-xs leading-5 text-muted-foreground">
             {loading
               ? `正在翻到${formatCnDate(asOf)}…`
-              : `行情截至 ${session.priceDate}${session.priceDate === asOf ? " 收盘" : "（前一交易日）"}。方向键可换交易日。${session.notes[0] ?? ""}`}
+              : `行情截至 ${session.priceDate}${session.priceDate === asOf ? " 收盘" : "（前一交易日）"}。${session.notes[0] ?? ""}`}
           </p>
         )}
         {session?.notes.slice(1).map((note) => (
@@ -922,7 +922,7 @@ export function MarketApp({ urlDate }: { urlDate: string | null }) {
                   </Button>
                 ))}
                 <span className="ml-auto self-center text-[11px] text-muted-foreground">
-                  灰线 5 日 · 蓝线 20 日{klineLoading ? " · 正在更新" : ""}
+                  灰 MA5 · 橙 MA10 · 蓝 MA20 · 下方 MACD{klineLoading ? " · 正在更新" : ""}
                 </span>
               </div>
               {klineMessage && <p className="px-3 pb-3 text-sm text-muted-foreground">{klineMessage}</p>}
@@ -931,6 +931,7 @@ export function MarketApp({ urlDate }: { urlDate: string | null }) {
                   key={`${kline.kind}-${kline.code}-${range}`}
                   bars={kline.bars}
                   volumeKnown={kline.volumeKnown}
+                  warmupCloses={kline.warmupCloses ?? []}
                   onRequestJump={(date) => {
                     if (canNavigateTo(readAccount(), asOfRef.current, date)) setPendingJump(date);
                   }}
@@ -977,11 +978,6 @@ export function MarketApp({ urlDate }: { urlDate: string | null }) {
             </section>
           </div>
 
-          <footer className="mt-6 text-[11px] leading-5 text-muted-foreground">
-            库内股票 {session.coverage.stockCount} 只 · 大事 {session.coverage.eventCount} 条 · 行情收到{" "}
-            {session.coverage.priceMax || "未知"} · {session.coverage.adjust}
-            {session.coverage.builtAt ? ` · 导入于 ${session.coverage.builtAt.slice(0, 10)}` : ""}
-          </footer>
         </div>
       )}
       <Dialog open={pendingJump !== null} onOpenChange={(open) => { if (!open) setPendingJump(null); }}>

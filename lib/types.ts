@@ -114,6 +114,8 @@ export type Kline = {
   historyTruncated: boolean;
   volumeKnown: boolean;
   bars: Bar[];
+  /** 可见 K 线之前的收盘价，只给均线/MACD 预热，不画进图。 */
+  warmupCloses?: number[];
   quote: {
     tradeDate: string | null;
     open: number | null;

@@ -83,21 +83,26 @@ export function DateJumpControls({
   className?: string;
 }) {
   return (
-    <div className={cn("flex flex-wrap items-center gap-1.5", className)}>
-      <Button variant="outline" size="sm" disabled={!nextTradingDay} onClick={() => onGoToDate(nextTradingDay)}>
-        后一交易日
-      </Button>
-      <Button variant="outline" size="sm" disabled={!next5TradingDay} onClick={() => onGoToDate(next5TradingDay)}>
-        后5个交易日
-      </Button>
-      <DateConfirmInput
-        value={asOf}
-        min={dateMin}
-        max={dateMax}
-        ariaLabel="指定日期"
-        className="h-9 w-full bg-background sm:w-44"
-        onConfirm={onGoToDate}
-      />
+    <div className={cn("flex w-full min-w-0 flex-col gap-1.5", className)}>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <Button variant="outline" size="sm" disabled={!nextTradingDay} onClick={() => onGoToDate(nextTradingDay)}>
+          后一交易日
+        </Button>
+        <Button variant="outline" size="sm" disabled={!next5TradingDay} onClick={() => onGoToDate(next5TradingDay)}>
+          后5个交易日
+        </Button>
+      </div>
+      <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+        <span className="shrink-0 text-xs text-muted-foreground">自选时间</span>
+        <DateConfirmInput
+          value={asOf}
+          min={dateMin}
+          max={dateMax}
+          ariaLabel="自选时间"
+          className="h-9 w-[11.5rem] max-w-full bg-background"
+          onConfirm={onGoToDate}
+        />
+      </div>
     </div>
   );
 }

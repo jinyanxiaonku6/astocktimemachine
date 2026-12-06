@@ -402,12 +402,10 @@ export function PaperTradingPanel({
               最多买 {maxBuy} 手 · 最多卖 {maxSell} 手
             </span>
           </div>
-          <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
-            <div className="flex min-w-0 flex-col gap-2">
-              {tradeButtons("buy")}
-              {tradeButtons("sell")}
-            </div>
-            {dateControls ? <div className="flex min-w-0 flex-1 items-center">{dateControls}</div> : null}
+          <div className="flex flex-col gap-2">
+            {tradeButtons("buy")}
+            {tradeButtons("sell")}
+            {dateControls ? <div className="w-full min-w-0">{dateControls}</div> : null}
           </div>
           {estimateAmount != null && code && (
             <p className="text-[11px] tabular-nums text-muted-foreground">

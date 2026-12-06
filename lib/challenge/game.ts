@@ -17,6 +17,7 @@ import {
   type OrderSide,
 } from "@/lib/paper-trading";
 import { limitStatus, type Board, type LimitBar, type LimitStatus, exReferencePrice } from "@/lib/challenge/rules";
+import { INDICATOR_WARMUP_BARS, warmupClosesFrom } from "@/lib/indicators";
 
 export const HOLD_DAYS = 20;
 export const HISTORY_BARS = 120;
@@ -101,7 +102,7 @@ export type GameData = {
   listDate: string | null;
   /** 市场交易日：days[0] 是抽中日，days[HOLD_DAYS] 是结算日 */
   days: string[];
-  /** 个股 K 线，升序：抽中日及之前最多 HISTORY_BARS + 30 根（多出的 30 根只用来推断 ST，不送给客户端），加上持有期内的 */
+  /** 个股 K 线，升序：抽中日及之前最多 HISTORY_BARS + 80 根（多出的用于推断 ST 与指标预热，不送给客户端），加上持有期内的 */
   bars: ChallengeBar[];
   /** 与 bars 对齐：相对抽中日的市场交易日偏移 */
   offsets: number[];
@@ -190,6 +191,8 @@ export type ChallengeView = {
   holdDays: number;
   initialCash: number;
   bars: Array<{ t: number; open: number; high: number; low: number; close: number; volume: number | null; amount: number | null; totalMv: number | null }>;
+  /** 可见窗口之前的收盘价，只给图表算均线/MACD，不带日期 */
+  warmupCloses: number[];
   today: TodayView;
   account: AccountSummary;
   ledger: LedgerItem[];
@@ -442,6 +445,11 @@ export function playGame(game: GameData, stepInput: unknown, ordersInput: unknow
     amount: game.bars[i].amount,
     totalMv: game.bars[i].totalMv,
   }));
+  const warmupCloses = warmupClosesFrom(
+    game.bars.map((bar) => bar.close),
+    shownFrom,
+    INDICATOR_WARMUP_BARS,
+  );
 
   const view: ChallengeView = {
     id: game.id,
@@ -449,6 +457,7 @@ export function playGame(game: GameData, stepInput: unknown, ordersInput: unknow
     holdDays: HOLD_DAYS,
     initialCash: INITIAL_CASH,
     bars,
+    warmupCloses,
     today,
     account: summary,
     ledger,
