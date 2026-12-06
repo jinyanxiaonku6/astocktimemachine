@@ -100,13 +100,13 @@ const SIDE_LABEL: Record<ChallengeSide, string> = {
 };
 
 const MARKER_SPEC: Partial<Record<LedgerItem["kind"], { side: KlineMarker["side"]; text: string }>> = {
-  buy: { side: "buy", text: "买" },
-  sell: { side: "sell", text: "卖" },
-  margin_buy: { side: "buy", text: "融资买" },
-  short: { side: "sell", text: "融券卖" },
-  cover: { side: "buy", text: "还券买" },
-  liq_sell: { side: "liq", text: "强平卖" },
-  liq_cover: { side: "liq", text: "强平买券" },
+  buy: { side: "buy", text: "B" },
+  sell: { side: "sell", text: "S" },
+  margin_buy: { side: "buy", text: "B" },
+  short: { side: "sell", text: "S" },
+  cover: { side: "buy", text: "B" },
+  liq_sell: { side: "liq", text: "S" },
+  liq_cover: { side: "liq", text: "B" },
 };
 
 const LEDGER_TONE: Partial<Record<LedgerItem["kind"], string>> = {
@@ -407,20 +407,15 @@ export function ChallengeApp() {
 
   const chartMarkers = useMemo<KlineMarker[]>(() => {
     if (!view) return [];
-    const grouped = new Map<string, KlineMarker & { lots: number }>();
+    const grouped = new Map<string, KlineMarker>();
     view.ledger.forEach((item, i) => {
       const spec = MARKER_SPEC[item.kind];
       if (!spec) return;
       const tradeDate = view.reveal ? view.reveal.ledgerDates[i] : `t:${item.t}`;
       const key = `${tradeDate}-${spec.side}-${spec.text}`;
-      const lots = item.shares / 100;
-      const prev = grouped.get(key);
-      if (prev) {
-        prev.lots += lots;
-        prev.text = `${spec.text}${prev.lots}手`;
-        return;
+      if (!grouped.has(key)) {
+        grouped.set(key, { tradeDate, side: spec.side, text: spec.text });
       }
-      grouped.set(key, { tradeDate, side: spec.side, lots, text: `${spec.text}${lots}手` });
     });
     return [...grouped.values()];
   }, [view]);
@@ -730,19 +725,37 @@ export function ChallengeApp() {
             </section>
           )}
 
-          <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-            <section className="border border-border bg-card p-3">
-              <div className="mb-2 flex items-baseline justify-between px-1">
-                <p className="text-lg" style={{ fontFamily: KAI }}>
-                  {finished ? "复盘" : today.t === 0 ? "开局日" : `持有期第 ${today.t} 天`}
-                  <span className="ml-2 text-sm text-muted-foreground">
-                    {today.t} / {holdDays}
-                  </span>
-                </p>
-                <p className="text-xs text-muted-foreground">不复权日 K · 红涨绿跌 · 灰 MA5 · 橙 MA10 · 蓝 MA20 · 下方 MACD</p>
+          <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+            <div className="flex min-w-0 flex-col gap-4">
+              <section className="border border-border bg-card p-3">
+                <div className="mb-2 flex items-baseline justify-between px-1">
+                  <p className="text-lg" style={{ fontFamily: KAI }}>
+                    {finished ? "复盘" : today.t === 0 ? "开局日" : `持有期第 ${today.t} 天`}
+                    <span className="ml-2 text-sm text-muted-foreground">
+                      {today.t} / {holdDays}
+                    </span>
+                  </p>
+                  <p className="text-xs text-muted-foreground">不复权日 K · 红涨绿跌 · 灰 MA5 · 橙 MA10 · 蓝 MA20 · 下方 MACD</p>
+                </div>
+                <KlineChart bars={chartBars} volumeKnown markers={chartMarkers} initialVisibleBars={INITIAL_VISIBLE_BARS} warmupCloses={chartWarmupCloses} />
+              </section>
+
+              <div className={cn("grid gap-4", margin && "md:grid-cols-2")}>
+                <section className="border border-border bg-card p-4 text-sm" aria-label="账户概览">
+                  <p className="mb-1 text-muted-foreground">账户概览</p>
+                  <div className={cn(!margin && "grid gap-x-8 sm:grid-cols-2")}>
+                    <Row label="总资产" value={formatNumber(account.equity)} />
+                    <Row label="收益" value={formatPct(account.returnPct)} className={toneClass(account.returnPct)} />
+                    <Row label="现金" value={formatNumber(account.cash)} />
+                    <Row label="持股" value={`${account.shares} 股（可卖 ${account.sellable}）`} />
+                    {account.costPrice != null && <Row label="成本价" value={formatNumber(account.costPrice, 3)} />}
+                    <Row label="市值" value={formatNumber(account.marketValue)} />
+                  </div>
+                </section>
+
+                {margin && <MarginPanel margin={margin} />}
               </div>
-              <KlineChart bars={chartBars} volumeKnown markers={chartMarkers} initialVisibleBars={INITIAL_VISIBLE_BARS} warmupCloses={chartWarmupCloses} />
-            </section>
+            </div>
 
             <aside className="flex flex-col gap-4">
               <section className="border border-border bg-card p-4">
@@ -761,17 +774,6 @@ export function ChallengeApp() {
                   </p>
                 )}
               </section>
-
-              <section className="border border-border bg-card p-4 text-sm">
-                <Row label="总资产" value={formatNumber(account.equity)} />
-                <Row label="收益" value={formatPct(account.returnPct)} className={toneClass(account.returnPct)} />
-                <Row label="现金" value={formatNumber(account.cash)} />
-                <Row label="持股" value={`${account.shares} 股（可卖 ${account.sellable}）`} />
-                {account.costPrice != null && <Row label="成本价" value={formatNumber(account.costPrice, 3)} />}
-                <Row label="市值" value={formatNumber(account.marketValue)} />
-              </section>
-
-              {margin && <MarginPanel margin={margin} />}
 
               {!finished &&
                 (isMargin && margin ? (
