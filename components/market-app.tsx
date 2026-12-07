@@ -541,7 +541,7 @@ export function MarketApp({ urlDate }: { urlDate: string | null }) {
           </div>
         </div>
         <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
-          回到这一天的A股。方向键可换交易日。
+          如果可以回到过去。你会如何选择。
         </p>
         <div className="mt-4 flex flex-col gap-3 lg:flex-row lg:items-center">
           <DateConfirmInput
