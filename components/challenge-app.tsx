@@ -537,6 +537,8 @@ export function ChallengeApp() {
   const account = view?.account;
   const margin = view?.margin;
   const isMargin = view?.mode === "margin";
+  // 「我的战绩」按当前页面的模式进入：局内按这一局的模式，未开局按顶部选中的模式。
+  const recordMargin = (view || saved ? (view?.mode ?? saved?.mode) : startMode) === "margin";
   const today = view?.today;
   const reveal = view?.reveal;
   const holdDays = view?.holdDays ?? 20;
@@ -579,7 +581,13 @@ export function ChallengeApp() {
                 </Button>
               )
             )}
-            <Button nativeButton={false} variant="outline" size="xs" className="sm:h-8 sm:px-3 sm:text-sm" render={<a href="/challenge/record" />}>
+            <Button
+              nativeButton={false}
+              variant="outline"
+              size="xs"
+              className="sm:h-8 sm:px-3 sm:text-sm"
+              render={<a href={recordMargin ? "/challenge/record?mode=margin" : "/challenge/record"} />}
+            >
               我的战绩
             </Button>
             <Link href="/" className="text-xs text-muted-foreground underline-offset-4 hover:underline sm:text-sm">

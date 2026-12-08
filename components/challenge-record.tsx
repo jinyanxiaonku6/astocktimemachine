@@ -11,7 +11,6 @@ import {
 } from "@/components/challenge-analytics";
 import { ShareGameRowButton, ShareSummaryButton } from "@/components/challenge-share";
 import { fetchMyRecord, loadPlayer } from "@/lib/challenge/client";
-import { parseModeParam } from "@/lib/challenge/share";
 import type { MyRecordView, ScoreMode } from "@/lib/challenge/score-types";
 import { formatPct, toneClass } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -29,18 +28,14 @@ function localTime(iso: string) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-export function ChallengeRecord() {
+export function ChallengeRecord({ initialMode = "normal" }: { initialMode?: ScoreMode }) {
   const [data, setData] = useState<MyRecordView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [off, setOff] = useState(false);
   const [playerId, setPlayerId] = useState<string | null>(null);
-  const [mode, setMode] = useState<ScoreMode>("normal");
+  const [mode, setMode] = useState<ScoreMode>(initialMode);
   const [curveTarget, setCurveTarget] = useState<CurveDialogTarget | null>(null);
   const [boardTarget, setBoardTarget] = useState<{ gameId: string; stockLabel: string } | null>(null);
-
-  useEffect(() => {
-    setMode(parseModeParam(window.location.search));
-  }, []);
 
   const switchMode = (next: ScoreMode) => {
     if (next === mode) return;
@@ -107,7 +102,6 @@ export function ChallengeRecord() {
             {item === "normal" ? "普通" : "两融"}
           </Button>
         ))}
-        {mode === "margin" && <span className="text-xs text-muted-foreground">两融战绩和排名单独计算，不与普通模式混在一起。</span>}
       </div>
 
       {off && <p className="mt-6 text-muted-foreground">成绩榜暂未开通，战绩还不能记录。</p>}
