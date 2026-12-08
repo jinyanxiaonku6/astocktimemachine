@@ -860,9 +860,6 @@ export function ChallengeApp() {
                         {notice}
                       </p>
                     )}
-                    <p className="mt-2 text-xs leading-5 text-muted-foreground">
-                      按当天收盘价成交，100 股一手，佣金万五，卖出另收印花税万五。当天买入的要到下一个交易日才能卖。
-                    </p>
                   </section>
                 ))}
 

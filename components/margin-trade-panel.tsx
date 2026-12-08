@@ -95,19 +95,30 @@ export function MarginTradePanel({
   return (
     <section className="border border-border bg-card p-3 sm:p-4" aria-label="两融交易">
       {/* 共享手数输入 + 预估金额 */}
-      <div className="flex items-center gap-2">
-        <span className="text-xs text-muted-foreground">数量</span>
+      <div className="flex items-center gap-1.5 sm:gap-2">
+        <span className="shrink-0 whitespace-nowrap text-xs text-muted-foreground">数量</span>
         <Input
           value={lots}
           onChange={(event) => onLotsChange(event.target.value.replace(/[^0-9]/g, ""))}
-          className="h-9 w-24 bg-background text-right text-base tabular-nums sm:h-8 sm:text-sm"
+          className="h-9 w-20 bg-background px-2 text-right text-base tabular-nums sm:h-8 sm:w-24 sm:px-2.5 sm:text-sm"
           aria-label="手数"
           inputMode="numeric"
         />
-        <span className="text-sm">手</span>
-        <span className="ml-auto text-xs tabular-nums text-muted-foreground">
-          {estAmount != null ? `约 ${wan(estAmount)}` : "100 股/手"}
-        </span>
+        <span className="shrink-0 text-sm">手</span>
+        <div className="ml-auto flex shrink-0 items-center gap-1.5">
+          <Button
+            type="button"
+            variant="outline"
+            className="h-9 px-2.5 text-sm sm:h-8"
+            disabled={busy}
+            onClick={onAdvance}
+          >
+            {atEnd ? "结算揭晓" : "下一天"}
+          </Button>
+          <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">
+            {estAmount != null ? `约 ${wan(estAmount)}` : "100 股/手"}
+          </span>
+        </div>
       </div>
 
       {/* 单行实时资金 / 杠杆预览 */}
@@ -355,21 +366,11 @@ export function MarginTradePanel({
         </div>
       </div>
 
-      {/* 切天按钮独立分隔 */}
-      <div className="mt-3 border-t border-border/70 pt-3">
-        <Button type="button" className="h-10 w-full sm:h-9" variant="outline" disabled={busy} onClick={onAdvance}>
-          {atEnd ? "结算揭晓" : "下一天"}
-        </Button>
-      </div>
-
       {notice && (
         <p className={cn("mt-2 text-sm", notice.includes("没有成交") ? "text-up" : "text-muted-foreground")} role="status">
           {notice}
         </p>
       )}
-      <p className="mt-2 text-[11px] leading-5 text-muted-foreground">
-        按收盘价成交，佣金万五，卖出及融券卖出另收印花税万五。手数不超现金时走无杠杆买入；超出现金自动融资（年息 7%）；卖券优先还负债。
-      </p>
     </section>
   );
 }
