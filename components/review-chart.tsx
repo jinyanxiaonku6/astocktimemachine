@@ -169,6 +169,7 @@ function PanelsChart({
 
       const chart = createChart(el, {
         layout: {
+          attributionLogo: false,
           background: { type: ColorType.Solid, color: "#ffffff" },
           textColor: "#404040",
           fontSize: 11,
@@ -320,10 +321,10 @@ function PanelsChart({
                   const x = dateX(ev.tradeDate, slot);
                   if (x == null) return null;
                   return (
-                    <div key={ev.id} className="absolute inset-y-0" style={{ left: x }}>
-                      <div className="h-full border-l border-dashed border-[#5F82AA]" />
+                    <div key={ev.id}>
+                      <div className="absolute inset-y-0 border-l border-dashed border-[#5F82AA]" style={{ left: x }} />
                       {idx === 0 && (
-                        <div className="pointer-events-auto absolute left-1 top-1 max-w-[160px] -translate-x-1/2">
+                        <div className="pointer-events-auto absolute top-1 -translate-x-1/2" style={{ left: x, width: "max-content", maxWidth: 240 }}>
                           <EditableChip text={ev.text} onChange={(text) => onUpdateAnnotation(ev.id, { text })} onDelete={() => onDeleteAnnotation(ev.id)} tone="blue" />
                         </div>
                       )}
@@ -397,6 +398,7 @@ function OverlayChart({
 
     const chart = createChart(el, {
       layout: {
+        attributionLogo: false,
         background: { type: ColorType.Solid, color: "#ffffff" },
         textColor: "#404040",
         fontSize: 11,
@@ -436,7 +438,6 @@ function OverlayChart({
         priceScaleId: "left",
         priceLineVisible: false,
         lastValueVisible: false,
-        title: shortLabel(series),
       });
       line.setData(series.bars.map((b) => ({ time: b.tradeDate as Time, value: b.close })));
     }
@@ -448,7 +449,6 @@ function OverlayChart({
         priceScaleId: "right",
         priceLineVisible: false,
         lastValueVisible: false,
-        title: shortLabel(series) + "（右轴）",
       });
       line.setData(series.bars.map((b) => ({ time: b.tradeDate as Time, value: b.close })));
     }
@@ -530,9 +530,9 @@ function OverlayChart({
               const x = chart.timeScale().timeToCoordinate(ev.tradeDate as Time);
               if (x == null) return null;
               return (
-                <div key={ev.id} className="absolute inset-y-0" style={{ left: x }}>
-                  <div className="h-full border-l border-dashed border-[#5F82AA]" />
-                  <div className="pointer-events-auto absolute left-1 top-1 max-w-[160px] -translate-x-1/2">
+                <div key={ev.id}>
+                  <div className="absolute inset-y-0 border-l border-dashed border-[#5F82AA]" style={{ left: x }} />
+                  <div className="pointer-events-auto absolute top-1 -translate-x-1/2" style={{ left: x, width: "max-content", maxWidth: 240 }}>
                     <EditableChip
                       text={ev.text}
                       onChange={(text) => onUpdateAnnotation(ev.id, { text })}
@@ -647,7 +647,7 @@ function EditableChip({
   return (
     <button
       type="button"
-      className={cls + " rounded px-1.5 py-0.5 text-left text-[11px] leading-4 whitespace-pre-wrap"}
+      className={cls + " rounded px-1.5 py-0.5 text-left text-[11px] leading-4 whitespace-pre"}
       onDoubleClick={() => setEditing(true)}
       onClick={(e) => {
         if (e.altKey) onDelete();
