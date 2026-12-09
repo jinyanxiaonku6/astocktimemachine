@@ -401,24 +401,10 @@ export async function renderSummaryShareCard(payload: SummarySharePayload): Prom
   return toBlob(canvas);
 }
 
-export async function shareOrDownload(blob: Blob, filename: string, title: string, text?: string): Promise<"shared" | "downloaded"> {
-  const file = new File([blob], filename, { type: "image/png" });
-  const nav = navigator as Navigator & {
-    canShare?: (data?: ShareData) => boolean;
-    share?: (data: ShareData) => Promise<void>;
-  };
-  if (typeof nav.canShare === "function" && typeof nav.share === "function") {
-    const data: ShareData = { files: [file], title, text };
-    try {
-      if (nav.canShare(data)) {
-        await nav.share(data);
-        return "shared";
-      }
-    } catch (error) {
-      if (error instanceof Error && error.name === "AbortError") return "shared";
-      /* 分享失败则改为下载 */
-    }
-  }
+export type ShareImage = { blob: Blob; filename: string; title: string };
+
+/** 下载分享图。电脑端和手机端预览里的「下载图片」都走这里。 */
+export function downloadShareImage(blob: Blob, filename: string) {
   const href = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = href;
@@ -427,5 +413,54 @@ export async function shareOrDownload(blob: Blob, filename: string, title: strin
   anchor.click();
   anchor.remove();
   setTimeout(() => URL.revokeObjectURL(href), 2000);
-  return "downloaded";
+}
+
+export type CopyImageResult = "copied" | "unsupported" | "failed";
+
+type ClipboardItemCtor = {
+  new (items: Record<string, Blob | Promise<Blob>>): ClipboardItem;
+  supports?: (type: string) => boolean;
+};
+
+/** 浏览器是否具备把 PNG 写入剪贴板的接口。最终能否写入，以 copyShareImageToClipboard 的结果为准。 */
+export function imageClipboardSupported(): boolean {
+  if (typeof window === "undefined" || typeof navigator === "undefined") return false;
+  if (window.isSecureContext === false) return false;
+  const ctor = (window as Window & { ClipboardItem?: ClipboardItemCtor }).ClipboardItem;
+  if (!ctor || !navigator.clipboard || typeof navigator.clipboard.write !== "function") return false;
+  if (typeof ctor.supports === "function") {
+    try {
+      return ctor.supports("image/png");
+    } catch {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * 把 PNG 写入剪贴板。必须在用户点击「复制图片」的处理函数里同步调用：
+ * navigator.clipboard.write 在本函数第一个 await 之前就发出，图片用 Promise 形式交给 ClipboardItem，
+ * 这样 Safari 等要求「写入发生在用户手势中」的浏览器也能接受。
+ */
+export function copyShareImageToClipboard(blob: Blob): Promise<CopyImageResult> {
+  if (!imageClipboardSupported()) return Promise.resolve("unsupported");
+  const ctor = (window as Window & { ClipboardItem?: ClipboardItemCtor }).ClipboardItem as ClipboardItemCtor;
+  const png = blob.type === "image/png" ? blob : blob.slice(0, blob.size, "image/png");
+  let item: ClipboardItem;
+  try {
+    item = new ctor({ "image/png": Promise.resolve(png) });
+  } catch {
+    return Promise.resolve("unsupported");
+  }
+  let writing: Promise<void>;
+  try {
+    writing = navigator.clipboard.write([item]);
+  } catch {
+    return Promise.resolve("failed");
+  }
+  return writing.then(
+    () => "copied" as const,
+    () => "failed" as const,
+  );
 }

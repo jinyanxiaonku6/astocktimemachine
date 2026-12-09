@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { fetchChallengeView, fetchReplay } from "@/lib/challenge/client";
 import {
@@ -9,7 +10,13 @@ import {
   type GameSharePayload,
   type SummarySharePayload,
 } from "@/lib/challenge/share";
-import { renderGameShareCard, renderSummaryShareCard, shareOrDownload } from "@/lib/challenge/share-card";
+import {
+  copyShareImageToClipboard,
+  downloadShareImage,
+  renderGameShareCard,
+  renderSummaryShareCard,
+  type ShareImage,
+} from "@/lib/challenge/share-card";
 import type { MyRecordView, RecordItem, ScoreMode } from "@/lib/challenge/score-types";
 import type { ChallengeView } from "@/lib/challenge/game";
 
@@ -66,6 +73,84 @@ async function payloadFromRecordItem(item: RecordItem, playerId: string, mode: S
   return payload;
 }
 
+type CopyState = "idle" | "copied" | "unavailable";
+
+/**
+ * 站内分享预览：图片预览、「复制图片」、「下载图片」，可关闭。
+ * 电脑端和手机端统一使用，不再调用系统分享面板（电脑上系统面板里的「复制」经常不进剪贴板）。
+ * 「复制图片」是图片生成之后的单独一次点击，在这次点击里直接写入剪贴板。
+ */
+function SharePreviewDialog({ image, onClose }: { image: ShareImage; onClose: () => void }) {
+  const [src, setSrc] = useState<string | null>(null);
+  const [copyState, setCopyState] = useState<CopyState>("idle");
+
+  useEffect(() => {
+    const url = URL.createObjectURL(image.blob);
+    setSrc(url);
+    return () => URL.revokeObjectURL(url);
+  }, [image.blob]);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  const copy = () => {
+    // 不在写入之前 await 任何东西，保证写入发生在这次点击的用户手势里。
+    void copyShareImageToClipboard(image.blob).then((result) => {
+      setCopyState(result === "copied" ? "copied" : "unavailable");
+    });
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 px-3 py-4 sm:px-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`${image.title}预览`}
+      onClick={onClose}
+    >
+      <div
+        className="flex max-h-[94dvh] w-full max-w-md flex-col border border-foreground/70 bg-card p-4"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-xl sm:text-2xl" style={{ fontFamily: KAI }}>
+            {image.title}
+          </h2>
+          <Button size="sm" variant="ghost" onClick={onClose} aria-label="关闭预览">
+            关闭
+          </Button>
+        </div>
+        <div className="mt-3 flex min-h-0 flex-1 justify-center overflow-auto bg-muted/30 p-2">
+          {src && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={src} alt={`${image.title}图片预览`} className="max-h-[62dvh] w-auto max-w-full object-contain" />
+          )}
+        </div>
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <Button size="sm" onClick={copy}>
+            {copyState === "copied" ? "已复制" : "复制图片"}
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => downloadShareImage(image.blob, image.filename)}>
+            下载图片
+          </Button>
+        </div>
+        <p className="mt-2 text-xs leading-5 text-muted-foreground" role="status">
+          {copyState === "copied"
+            ? "图片已复制，可粘贴到微信等应用。"
+            : copyState === "unavailable"
+              ? "当前浏览器不能复制图片，请改用「下载图片」。"
+              : "点「复制图片」后可粘贴到微信等应用；也可以下载图片。"}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 function ShareButton({
   label,
   size = "sm",
@@ -75,16 +160,17 @@ function ShareButton({
   label: string;
   size?: "sm" | "xs";
   disabled?: boolean;
-  onShare: () => Promise<void>;
+  onShare: () => Promise<ShareImage>;
 }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [image, setImage] = useState<ShareImage | null>(null);
   const click = async () => {
     if (busy) return;
     setBusy(true);
     setMessage(null);
     try {
-      await onShare();
+      setImage(await onShare());
     } catch (error) {
       setMessage(error instanceof Error ? error.message : String(error));
     } finally {
@@ -101,6 +187,7 @@ function ShareButton({
           {message}
         </span>
       )}
+      {image && createPortal(<SharePreviewDialog image={image} onClose={() => setImage(null)} />, document.body)}
     </span>
   );
 }
@@ -124,7 +211,7 @@ export function ShareGameButton({
       onShare={async () => {
         if (!payload) throw new Error("还不能分享这一局。");
         const blob = await renderGameShareCard(payload);
-        await shareOrDownload(blob, `时光盲盒-${payload.gameId}.png`, "时光盲盒战报", `用局号 ${payload.gameId} 来挑战我`);
+        return { blob, filename: `时光盲盒-${payload.gameId}.png`, title: "时光盲盒战报" };
       }}
     />
   );
@@ -139,7 +226,7 @@ export function ShareGameRowButton({ item, playerId, mode = "normal" }: { item: 
       onShare={async () => {
         const payload = await payloadFromRecordItem(item, playerId, mode);
         const blob = await renderGameShareCard(payload);
-        await shareOrDownload(blob, `时光盲盒-${payload.gameId}.png`, "时光盲盒战报", `用局号 ${payload.gameId} 来挑战我`);
+        return { blob, filename: `时光盲盒-${payload.gameId}.png`, title: "时光盲盒战报" };
       }}
     />
   );
@@ -152,7 +239,7 @@ export function ShareSummaryButton({ data }: { data: MyRecordView }) {
       size="sm"
       onShare={async () => {
         const blob = await renderSummaryShareCard(payloadFromRecord(data));
-        await shareOrDownload(blob, "时光盲盒-我的战绩.png", "时光盲盒战绩");
+        return { blob, filename: "时光盲盒-我的战绩.png", title: "时光盲盒战绩" };
       }}
     />
   );
