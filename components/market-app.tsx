@@ -581,6 +581,9 @@ export function MarketApp({ urlDate }: { urlDate: string | null }) {
             )}
           </div>
           <div className="flex items-center gap-3 lg:ml-auto">
+            <Button nativeButton={false} variant="outline" size="sm" render={<a href="/review" />}>
+              复盘
+            </Button>
             <Button nativeButton={false} variant="outline" size="sm" render={<a href="/challenge" />}>
               时光盲盒
             </Button>
