@@ -540,7 +540,7 @@ def finish(conn: sqlite3.Connection) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="把公开行情写入行情时光机的 SQLite")
+    parser = argparse.ArgumentParser(description="把公开行情写入股票时光机的 SQLite")
     parser.add_argument("--db", type=Path, default=DEFAULT_DB)
     parser.add_argument("--fresh", action="store_true", help="删除已有库再全量下载")
     parser.add_argument("--skip-prices", action="store_true")

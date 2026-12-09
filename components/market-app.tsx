@@ -533,7 +533,7 @@ export function MarketApp({ urlDate }: { urlDate: string | null }) {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-xs tracking-[0.35em] text-muted-foreground">A SHARE</p>
-            <h1 className="font-serif text-4xl leading-none text-foreground sm:text-5xl">行情时光机</h1>
+            <h1 className="font-serif text-4xl leading-none text-foreground sm:text-5xl">股票时光机</h1>
           </div>
           <div className="text-right">
             <p className="font-serif text-2xl sm:text-3xl">{formatCnDate(asOf)}</p>

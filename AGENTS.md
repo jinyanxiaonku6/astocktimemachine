@@ -1,4 +1,4 @@
-# 行情时光机 — 本地 Agent 工作说明
+# 股票时光机 — 本地 Agent 工作说明
 
 给从零接手的本地 agent 用。仓库：https://github.com/jinyanxiaonku6/astocktimemachine  
 线上：https://astocktimemachine.onrender.com  

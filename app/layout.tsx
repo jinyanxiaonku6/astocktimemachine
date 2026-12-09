@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "行情时光机",
+  title: "股票时光机",
   description: "选定一个日期，查看截至那天的 A 股行情和大事。",
 };
 
