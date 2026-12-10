@@ -4,6 +4,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import {
   ColorType,
   CrosshairMode,
+  TickMarkType,
   createChart,
   type IChartApi,
   type ISeriesApi,
@@ -50,6 +51,32 @@ export type StageAnno = {
 };
 
 export type ReviewAnnotation = ArrowAnno | EventLineAnno | ExtremumAnno | StageAnno;
+
+// 时间轴刻度：年初刻度写年份，月初刻度写年月，日刻度写月日，避免只显示孤立的日数。
+// 可见区间超过约半年时，日刻度不再标注，避免在轴端出现单独的月日。
+function formatTick(time: Time, tickType: TickMarkType, visibleBars = 0): string {
+  let y: number, m: number, d: number;
+  if (typeof time === "string") {
+    const [ys, ms, ds] = time.split("-");
+    y = Number(ys); m = Number(ms); d = Number(ds);
+  } else if (typeof time === "number") {
+    const dt = new Date(time * 1000);
+    y = dt.getUTCFullYear(); m = dt.getUTCMonth() + 1; d = dt.getUTCDate();
+  } else {
+    y = time.year; m = time.month; d = time.day;
+  }
+  const mm = String(m).padStart(2, "0");
+  const dd = String(d).padStart(2, "0");
+  if (tickType === TickMarkType.Year) return String(y);
+  if (tickType === TickMarkType.Month) return y + "-" + mm;
+  if (visibleBars > 120) return "";
+  return mm + "-" + dd;
+}
+
+function visibleBarsOf(holder: { chart?: IChartApi }): number {
+  const r = holder.chart?.timeScale().getVisibleLogicalRange();
+  return r ? r.to - r.from : 0;
+}
 
 export function panelKeyOf(kind: ReviewKind, code: string): ReviewPanelKey {
   return kind + ":" + code;
@@ -428,6 +455,8 @@ function PanelsChart({
       const el = panelRefs.current[key];
       if (!el) continue;
 
+      const tickHolder: { chart?: IChartApi } = {};
+
       const chart = createChart(el, {
         layout: {
           attributionLogo: false,
@@ -448,6 +477,7 @@ function PanelsChart({
         timeScale: {
           borderVisible: false,
           timeVisible: false,
+          tickMarkFormatter: (t: Time, ty: TickMarkType) => formatTick(t, ty, visibleBarsOf(tickHolder)),
           rightOffset: 2,
           fixLeftEdge: true,
           fixRightEdge: true,
@@ -457,6 +487,7 @@ function PanelsChart({
         width: el.clientWidth || 800,
         height: el.clientHeight || 280,
       });
+      tickHolder.chart = chart;
 
       const candles = chart.addCandlestickSeries({
         upColor: UP,
@@ -674,6 +705,8 @@ function OverlayChart({
     const colorMap = new Map<string, string>();
     seriesList.forEach((s, i) => colorMap.set(panelKeyOf(s.kind, s.code), LINE_COLORS[i % LINE_COLORS.length]));
 
+    const tickHolder: { chart?: IChartApi } = {};
+
     const chart = createChart(el, {
       layout: {
         attributionLogo: false,
@@ -699,6 +732,7 @@ function OverlayChart({
       timeScale: {
         borderVisible: false,
         timeVisible: false,
+        tickMarkFormatter: (t: Time, ty: TickMarkType) => formatTick(t, ty, visibleBarsOf(tickHolder)),
         rightOffset: 2,
         fixLeftEdge: true,
         fixRightEdge: true,
@@ -707,6 +741,7 @@ function OverlayChart({
       width: el.clientWidth || 800,
       height: el.clientHeight || 420,
     });
+    tickHolder.chart = chart;
 
     const lineSeries = new Map<string, ISeriesApi<"Line">>();
     for (const series of left) {
