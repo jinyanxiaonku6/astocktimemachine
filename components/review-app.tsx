@@ -447,7 +447,10 @@ export function ReviewApp() {
   }
 
   return (
-    <div className="min-h-screen bg-[#faf7f1] text-[#1c1916]">
+    <div
+      className="min-h-screen bg-[#faf7f1] text-[#1c1916]"
+      style={{ fontFamily: 'Arial, "Kaiti SC", "STKaiti", "KaiTi", "楷体", "Noto Serif CJK SC", serif' }}
+    >
       <header className="border-b border-[#e6ddd0] bg-[#faf7f1]">
         <div className="mx-auto flex max-w-[1400px] flex-wrap items-center gap-3 px-4 py-3">
           <Link href="/" className="text-sm text-[#003778] underline-offset-2 hover:underline">
@@ -465,7 +468,7 @@ export function ReviewApp() {
         </div>
       </header>
 
-      <main className="mx-auto grid max-w-[1400px] grid-cols-1 gap-4 px-4 py-4 lg:grid-cols-[280px_1fr_260px]">
+      <main className="mx-auto grid max-w-[1400px] grid-cols-1 gap-4 px-4 py-4 lg:grid-cols-[270px_minmax(0,1fr)_310px]">
         <aside className="rounded-md border border-[#e6ddd0] bg-white p-3">
           <Input
             value={search}
@@ -694,17 +697,22 @@ export function ReviewApp() {
             placeholder="搜索大事"
             className="mb-2"
           />
-          <div className="max-h-[70vh] space-y-1 overflow-y-auto">
+          <div className="max-h-[70vh] overflow-y-auto">
             {events.map((ev) => (
               <button
                 key={ev.id}
                 type="button"
-                className="block w-full rounded px-1.5 py-1 text-left text-[11px] leading-4 hover:bg-[#f0ebe3]"
+                className="grid w-full grid-cols-[4.9rem_minmax(0,1fr)] items-baseline gap-x-2 border-b border-[#f0ebe3] px-1.5 py-1.5 text-left text-[12px] leading-[18px] last:border-b-0 hover:bg-[#f0ebe3]"
                 onClick={() => placeEvent(ev)}
                 title={ev.summary}
               >
-                <span className="text-muted-foreground">{ev.eventDate}</span>
-                <span className="ml-1">{ev.title}</span>
+                <span
+                  className="whitespace-nowrap tabular-nums text-[#808080]"
+                  style={{ fontFamily: 'Arial, "Liberation Sans", sans-serif' }}
+                >
+                  {ev.eventDate}
+                </span>
+                <span className="min-w-0 break-words text-[#1c1916]">{ev.title}</span>
               </button>
             ))}
             {!events.length && <p className="text-[11px] text-muted-foreground">当前区间暂无大事</p>}
