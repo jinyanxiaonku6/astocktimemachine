@@ -100,6 +100,33 @@ export type MyRecordView = {
   items: RecordItem[];
   /** 按时间升序排列的全部历史局（供跨局历史曲线使用） */
   history: CareerPoint[];
+  /** 是否披露战绩并参与总榜；缺表或缺行时为 false */
+  rankingOptIn: boolean;
+};
+
+/** 总榜排序：平均超额（对买入持有）/ 跨局累计收益 / 沪深300超额 */
+export type OverallSort = "avgExcessHold" | "careerCumReturn" | "avgExcessBench";
+
+export type OverallBoardRow = {
+  rank: number;
+  playerId: string;
+  /** 总榜专用唯一显示名（可能带全角括号序号） */
+  displayName: string;
+  games: number;
+  avgExcessHold: number | null;
+  careerCumReturn: number | null;
+  avgExcessBench: number | null;
+  isMe: boolean;
+};
+
+export type OverallBoardView = {
+  mode: ScoreMode;
+  sort: OverallSort;
+  /** 当前玩家是否已披露；未披露时接口会拒绝，正常回包里恒为 true */
+  optIn: boolean;
+  total: number;
+  me: OverallBoardRow | null;
+  rows: OverallBoardRow[];
 };
 
 export const NICKNAME_MAX = 12;

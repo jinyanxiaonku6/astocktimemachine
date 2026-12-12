@@ -466,7 +466,7 @@ test("migration 003 only adds tables: challenge_score is untouched, safe to run 
   assert.deepEqual(await snapshot(), before, "challenge_score 的表结构和索引不变");
   assert.deepEqual((await db.execute("SELECT * FROM challenge_score")).rows.map((r) => JSON.stringify(r)), rowsBefore);
   const tables = (await db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'player_%' ORDER BY name")).rows.map((r) => r.name);
-  assert.deepEqual(tables, ["player_account", "player_login_link"]);
+  assert.deepEqual(tables, ["player_account", "player_login_link", "player_ranking_opt_in"]);
   const sql = readFileSync(path.join(process.cwd(), "migrations", "003_player_account.sql"), "utf8");
   assert.ok(!/ALTER\s+TABLE|DROP\s+TABLE|DROP\s+INDEX/i.test(sql), "003 里没有改动或删除已有表的语句");
   assert.ok(!/(INSERT|UPDATE|DELETE)\s/i.test(sql.replace(/--.*$/gm, "")));

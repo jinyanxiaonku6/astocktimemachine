@@ -1,5 +1,5 @@
 // 浏览器端：玩家标识、昵称，以及成绩接口的请求封装。不引用任何 node 模块。
-import type { BoardView, MyRecordView, ScoreMode } from "@/lib/challenge/score-types";
+import type { BoardView, MyRecordView, OverallBoardView, OverallSort, ScoreMode } from "@/lib/challenge/score-types";
 import type { ChallengeOrder, ChallengeView } from "@/lib/challenge/game";
 
 const PLAYER_KEY = "hqtm:challenge:player:v1";
@@ -70,6 +70,10 @@ export const submitScore = (p: { id: string; orders: ChallengeOrder[]; token?: s
   post<BoardView>("/api/challenge/score", p);
 export const fetchBoard = (p: { id: string; playerId: string; mode?: ScoreMode }) => post<BoardView>("/api/challenge/leaderboard", p);
 export const fetchMyRecord = (p: { playerId: string; mode?: ScoreMode }) => post<MyRecordView>("/api/challenge/my", p);
+export const setRankingOptInOnServer = (p: { playerId: string; optIn: boolean }) =>
+  post<{ optIn: boolean }>("/api/challenge/ranking-opt-in", p);
+export const fetchOverallBoard = (p: { playerId: string; mode?: ScoreMode; sort?: OverallSort }) =>
+  post<OverallBoardView>("/api/challenge/overall-leaderboard", p);
 export const fetchReplay = (p: { id: string; playerId: string; mode?: ScoreMode }) =>
   post<{ id: string; orders: ChallengeOrder[]; token: string }>("/api/challenge/replay", p);
 export const renameOnServer = (p: { playerId: string; nickname: string }) =>

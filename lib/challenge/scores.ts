@@ -4,6 +4,7 @@ import { MarketError } from "@/lib/db";
 import { ChallengeError, HOLD_DAYS, type ChallengeOrder, type GameData } from "@/lib/challenge/game";
 import { countPlayerTrades, playByMode, type ChallengeMode } from "@/lib/challenge/margin";
 import { getScoresDb, scoreMany } from "@/lib/challenge/scores-db";
+import { getRankingOptIn } from "@/lib/challenge/ranking";
 import { maxDrawdown } from "@/lib/paper-trading";
 import {
   type BoardRow,
@@ -314,8 +315,9 @@ export async function myRecord(playerId: string, mode: ChallengeMode = "normal")
 
   // 最近 RECORD_LIST_LIMIT 局，新的在前
   const items = allItems.slice(-RECORD_LIST_LIMIT).reverse();
+  const rankingOptIn = await getRankingOptIn(playerId);
 
-  return { nickname: nameRows[0] ? String(nameRows[0].nickname) : null, mode, summary, items, history };
+  return { nickname: nameRows[0] ? String(nameRows[0].nickname) : null, mode, summary, items, history, rankingOptIn };
 }
 
 /** 复盘用：取这个玩家在这个局号当时被接受的订单；没有成绩返回 null。 */

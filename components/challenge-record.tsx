@@ -9,8 +9,9 @@ import {
   GameBoardDialog,
   type CurveDialogTarget,
 } from "@/components/challenge-analytics";
+import { OverallBoardDialog } from "@/components/challenge-overall-board";
 import { ShareGameRowButton, ShareSummaryButton } from "@/components/challenge-share";
-import { fetchMyRecord, loadPlayer } from "@/lib/challenge/client";
+import { fetchMyRecord, loadPlayer, setRankingOptInOnServer } from "@/lib/challenge/client";
 import type { MyRecordView, ScoreMode } from "@/lib/challenge/score-types";
 import { formatPct, toneClass } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -36,6 +37,27 @@ export function ChallengeRecord({ initialMode = "normal" }: { initialMode?: Scor
   const [mode, setMode] = useState<ScoreMode>(initialMode);
   const [curveTarget, setCurveTarget] = useState<CurveDialogTarget | null>(null);
   const [boardTarget, setBoardTarget] = useState<{ gameId: string; stockLabel: string } | null>(null);
+  const [rankingOptIn, setRankingOptIn] = useState(false);
+  const [optBusy, setOptBusy] = useState(false);
+  const [overallOpen, setOverallOpen] = useState(false);
+  const [optMessage, setOptMessage] = useState<string | null>(null);
+
+  const toggleOptIn = async () => {
+    if (!playerId || optBusy) return;
+    setOptBusy(true);
+    setOptMessage(null);
+    const next = !rankingOptIn;
+    try {
+      const result = await setRankingOptInOnServer({ playerId, optIn: next });
+      setRankingOptIn(result.optIn);
+      setData((prev) => (prev ? { ...prev, rankingOptIn: result.optIn } : prev));
+      if (!result.optIn) setOverallOpen(false);
+    } catch (err) {
+      setOptMessage(err instanceof Error ? err.message : String(err));
+    } finally {
+      setOptBusy(false);
+    }
+  };
 
   const switchMode = (next: ScoreMode) => {
     if (next === mode) return;
@@ -51,7 +73,10 @@ export function ChallengeRecord({ initialMode = "normal" }: { initialMode?: Scor
     let cancelled = false;
     fetchMyRecord({ playerId: me.playerId, mode })
       .then((result) => {
-        if (!cancelled) setData({ ...result, nickname: result.nickname ?? me.nickname });
+        if (!cancelled) {
+          setData({ ...result, nickname: result.nickname ?? me.nickname });
+          setRankingOptIn(Boolean(result.rankingOptIn));
+        }
       })
       .catch((err) => {
         if (cancelled) return;
@@ -78,6 +103,22 @@ export function ChallengeRecord({ initialMode = "normal" }: { initialMode?: Scor
             {data?.nickname && <p className="mt-1.5 text-xs text-muted-foreground sm:mt-2 sm:text-sm">{data.nickname}</p>}
           </div>
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+            {data && (
+              <Button
+                type="button"
+                size="sm"
+                variant={rankingOptIn ? "default" : "outline"}
+                disabled={optBusy || !playerId}
+                onClick={() => void toggleOptIn()}
+              >
+                {optBusy ? "保存中…" : rankingOptIn ? "已披露战绩" : "披露战绩"}
+              </Button>
+            )}
+            {data && (
+              <Button type="button" size="sm" variant="outline" disabled={!playerId} onClick={() => setOverallOpen(true)}>
+                总排行榜
+              </Button>
+            )}
             {data && data.summary.games > 0 && <ShareSummaryButton data={data} />}
             <Button nativeButton={false} variant="outline" size="sm" render={<a href="/challenge" />}>
               回到时光盲盒
@@ -104,6 +145,11 @@ export function ChallengeRecord({ initialMode = "normal" }: { initialMode?: Scor
         ))}
       </div>
 
+      {optMessage && (
+        <p className="mt-4 border border-up/40 bg-card px-4 py-3 text-sm text-up" role="alert">
+          {optMessage}
+        </p>
+      )}
       {off && <p className="mt-6 text-muted-foreground">成绩榜暂未开通，战绩还不能记录。</p>}
       {error && (
         <p className="mt-6 border border-up/40 bg-card px-4 py-3 text-sm text-up" role="alert">
@@ -396,6 +442,16 @@ export function ChallengeRecord({ initialMode = "normal" }: { initialMode?: Scor
           />
         </>
       )}
+
+      <OverallBoardDialog
+        open={overallOpen}
+        onOpenChange={setOverallOpen}
+        mode={mode}
+        playerId={playerId}
+        optIn={rankingOptIn}
+        onEnableOptIn={() => void toggleOptIn()}
+        optBusy={optBusy}
+      />
     </div>
   );
 }
