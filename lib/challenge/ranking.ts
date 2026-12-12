@@ -5,6 +5,7 @@
 // session_epoch = 1 表示愿意披露并参与总榜。缺行视为未参与。
 
 import { MarketError } from "@/lib/db";
+import { maxDrawdown } from "@/lib/paper-trading";
 import { nameKeyOf } from "@/lib/challenge/account";
 import { getScoresDb, scoreMany } from "@/lib/challenge/scores-db";
 import type { ChallengeMode } from "@/lib/challenge/margin";
@@ -119,6 +120,7 @@ type Agg = {
   benchGames: number;
   sumExcessBench: number;
   nav: number;
+  navSeries: number[];
 };
 
 function metricOf(row: OverallBoardRow, sort: OverallSort): number | null {
@@ -191,12 +193,14 @@ export async function overallBoard(
         benchGames: 0,
         sumExcessBench: 0,
         nav: 1,
+        navSeries: [1],
       };
       aggs.set(id, agg);
     }
     if (!agg.registered) agg.baseName = nickname;
     agg.games += 1;
     agg.nav = Math.max(0, agg.nav * (1 + playerReturn));
+    agg.navSeries.push(agg.nav);
     if (holdReturn != null && Number.isFinite(holdReturn)) {
       agg.holdGames += 1;
       agg.sumExcessHold += playerReturn - holdReturn;
@@ -222,6 +226,7 @@ export async function overallBoard(
     games: agg.games,
     avgExcessHold: agg.holdGames > 0 ? agg.sumExcessHold / agg.holdGames : null,
     careerCumReturn: agg.games > 0 ? agg.nav - 1 : null,
+    careerMaxDrawdown: agg.games > 0 ? maxDrawdown(agg.navSeries) : null,
     avgExcessBench: agg.benchGames > 0 ? agg.sumExcessBench / agg.benchGames : null,
     isMe: agg.playerId === playerId,
   }));

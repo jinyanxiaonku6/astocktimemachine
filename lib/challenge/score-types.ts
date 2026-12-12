@@ -115,6 +115,8 @@ export type OverallBoardRow = {
   games: number;
   avgExcessHold: number | null;
   careerCumReturn: number | null;
+  /** 跨局连乘累计净值的最大回撤（负数或 0），与「我的战绩」同一口径 */
+  careerMaxDrawdown: number | null;
   avgExcessBench: number | null;
   isMe: boolean;
 };

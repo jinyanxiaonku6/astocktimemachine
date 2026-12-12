@@ -135,6 +135,18 @@ test("overallBoard aggregates by player_id, respects opt-in, sorts, and unique n
   assert.ok(earlyRow);
   assert.ok(Math.abs((earlyRow!.careerCumReturn ?? 0) - 0.10) < 1e-9);
 
+  // 跨局最大回撤与「我的战绩」同一口径：净值从高峰回落
+  const ddPlayer = "player-iiiiiiiiiiiiiiii7";
+  await insertScore(ddPlayer, "回撤", record({ gameId: "DD0001", playerReturn: 0.20, holdReturn: 0 }), new Date("2026-05-01T00:00:00Z"));
+  await insertScore(ddPlayer, "回撤", record({ gameId: "DD0002", playerReturn: -0.10, holdReturn: 0 }), new Date("2026-05-02T00:00:00Z"));
+  await setRankingOptIn(ddPlayer, true);
+  const ddBoard = await overallBoard(ddPlayer, "normal", "avgExcessHold");
+  const ddRow = ddBoard.rows.find((r) => r.playerId === ddPlayer);
+  assert.ok(ddRow);
+  // 1 -> 1.2 -> 1.08，回撤 (1.08-1.2)/1.2 = -0.10
+  assert.ok(Math.abs((ddRow!.careerMaxDrawdown ?? 0) - (-0.10)) < 1e-9);
+  assert.equal(earlyRow!.careerMaxDrawdown, 0);
+
   // myRecord 带上披露状态
   const mine = await myRecord(early1);
   assert.equal(mine.rankingOptIn, true);
@@ -167,7 +179,7 @@ test("overallBoard aggregates by player_id, respects opt-in, sorts, and unique n
   }));
   assert.equal(allowed.status, 200);
   const board = await allowed.json();
-  assert.equal(board.total, 5);
+  assert.equal(board.total, 6);
   assert.ok(board.rows.some((r: { playerId: string }) => r.playerId === outsider));
 });
 

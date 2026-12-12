@@ -68,7 +68,7 @@ export function OverallBoardDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto p-4 sm:max-w-2xl sm:p-6">
+      <DialogContent className="max-h-[90dvh] w-[calc(100%-1rem)] max-w-[calc(100%-1rem)] overflow-y-auto p-3 sm:w-full sm:max-w-5xl sm:p-6">
         <DialogHeader>
           <DialogTitle>{mode === "margin" ? "两融 · 总排行榜" : "普通 · 总排行榜"}</DialogTitle>
           <DialogDescription>按玩家全部对局汇总。普通和两融分开统计。只有披露战绩的玩家入榜。</DialogDescription>
@@ -118,16 +118,17 @@ export function OverallBoardDialog({
                 {board.total === 0 ? (
                   <p className="text-sm text-muted-foreground">还没有人披露战绩。</p>
                 ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full min-w-[640px] text-sm tabular-nums">
+                  <div>
+                    <table className="w-full table-fixed text-xs tabular-nums sm:text-sm">
                       <thead className="text-left text-xs text-muted-foreground">
                         <tr>
-                          <th className="py-1 pr-3 font-normal">名次</th>
-                          <th className="py-1 pr-3 font-normal">名字</th>
-                          <th className="py-1 pr-3 text-right font-normal">对局数</th>
-                          <th className="py-1 pr-3 text-right font-normal">平均超额</th>
-                          <th className="py-1 pr-3 text-right font-normal">跨局累计</th>
-                          <th className="py-1 text-right font-normal">沪深300超额</th>
+                          <th className="w-10 py-1 pr-1 font-normal sm:pr-3">名次</th>
+                          <th className="py-1 pr-1 font-normal sm:pr-3">名字</th>
+                          <th className="py-1 pr-1 text-right font-normal sm:pr-3">对局数</th>
+                          <th className="py-1 pr-1 text-right font-normal sm:pr-3">平均超额</th>
+                          <th className="py-1 pr-1 text-right font-normal sm:pr-3">跨局累计</th>
+                          <th className="py-1 pr-1 text-right font-normal sm:pr-3">沪深300超额</th>
+                          <th className="py-1 text-right font-normal">最大回撤</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -136,20 +137,23 @@ export function OverallBoardDialog({
                             key={row.playerId}
                             className={cn("border-t border-border/60", row.isMe && "bg-muted font-medium")}
                           >
-                            <td className="py-1.5 pr-3">{row.rank}</td>
-                            <td className="py-1.5 pr-3">
+                            <td className="py-1.5 pr-1 sm:pr-3">{row.rank}</td>
+                            <td className="break-all py-1.5 pr-1 sm:pr-3">
                               {row.displayName}
                               {row.isMe && <span className="ml-1 text-xs text-muted-foreground">（你）</span>}
                             </td>
-                            <td className="py-1.5 pr-3 text-right">{row.games}</td>
-                            <td className={cn("py-1.5 pr-3 text-right", toneClass(row.avgExcessHold))}>
+                            <td className="py-1.5 pr-1 text-right sm:pr-3">{row.games}</td>
+                            <td className={cn("py-1.5 pr-1 text-right sm:pr-3", toneClass(row.avgExcessHold))}>
                               {row.avgExcessHold == null ? "—" : formatPct(row.avgExcessHold)}
                             </td>
-                            <td className={cn("py-1.5 pr-3 text-right", toneClass(row.careerCumReturn))}>
+                            <td className={cn("py-1.5 pr-1 text-right sm:pr-3", toneClass(row.careerCumReturn))}>
                               {row.careerCumReturn == null ? "—" : formatPct(row.careerCumReturn)}
                             </td>
-                            <td className={cn("py-1.5 text-right", toneClass(row.avgExcessBench))}>
+                            <td className={cn("py-1.5 pr-1 text-right sm:pr-3", toneClass(row.avgExcessBench))}>
                               {row.avgExcessBench == null ? "—" : formatPct(row.avgExcessBench)}
+                            </td>
+                            <td className={cn("py-1.5 text-right", toneClass(row.careerMaxDrawdown))}>
+                              {row.careerMaxDrawdown == null ? "—" : formatPct(row.careerMaxDrawdown)}
                             </td>
                           </tr>
                         ))}
