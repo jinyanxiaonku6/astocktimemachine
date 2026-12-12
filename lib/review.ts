@@ -42,9 +42,37 @@ export type ReviewEventCandidate = {
   sourceUrl: string | null;
 };
 
-const PRICE_MAX = "2026-12-04";
 const TRADE_MIN = "1991-07-15";
-const TRADE_MAX = "2026-12-04";
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * 复盘页截止日期跟随行情库里实际存在的最新交易日：
+ * 取 meta.price_max、trading_day 以及各日线表最大日期中的最大值。
+ * 以后增量更新数据后无需再改代码。
+ */
+async function latestMarketDate(): Promise<string> {
+  const candidates: string[] = [];
+  const push = (row: Row | undefined) => {
+    const d = row ? text(row, "d") : null;
+    if (d && DATE_RE.test(d)) candidates.push(d);
+  };
+  try {
+    push(await one("SELECT value AS d FROM meta WHERE key = 'price_max' LIMIT 1"));
+  } catch {
+    /* meta 表缺失时只看日线表 */
+  }
+  for (const table of ["trading_day", "index_daily", "industry_daily", "stock_daily", "sw_sub_industry_daily"]) {
+    try {
+      push(await one(`SELECT MAX(trade_date) AS d FROM ${table}`));
+    } catch {
+      /* 表缺失（如样本库没有申万二三级）时跳过 */
+    }
+  }
+  if (!candidates.length) {
+    throw new MarketError(503, "MISSING_DB", "行情库里没有可用的交易日。");
+  }
+  return candidates.reduce((a, b) => (a > b ? a : b));
+}
 
 function text(row: Row, key: string): string | null {
   const v = row[key];
@@ -71,8 +99,12 @@ async function tableExists(name: string): Promise<boolean> {
   }
 }
 
-function discontinued(endDate: string | null): boolean {
-  return Boolean(endDate && endDate < PRICE_MAX);
+/**
+ * 申万二三级的 end_date 在增量更新时不会随最新交易日推进（仍在更新的行业停在建表时的日期），
+ * 因此以清单里最大的 end_date 作为“仍在更新”的基准：早于该基准的视为已停更。
+ */
+function discontinued(endDate: string | null, activeEnd: string | null): boolean {
+  return Boolean(endDate && activeEnd && endDate < activeEnd);
 }
 
 export async function getReviewCatalog(): Promise<{
@@ -117,6 +149,8 @@ export async function getReviewCatalog(): Promise<{
   const sw2: ReviewCatalogItem[] = [];
   const sw3: ReviewCatalogItem[] = [];
   if (await tableExists("sw_sub_industry_info")) {
+    const activeEndRow = await one("SELECT MAX(end_date) AS d FROM sw_sub_industry_info");
+    const activeEnd = activeEndRow ? text(activeEndRow, "d") : null;
     const rows = await many(
       `SELECT code, name, level, start_date AS startDate, end_date AS endDate
        FROM sw_sub_industry_info
@@ -132,21 +166,22 @@ export async function getReviewCatalog(): Promise<{
         level: level === 3 ? 3 : 2,
         startDate: text(row, "startDate") ?? "1999-12-30",
         endDate,
-        discontinued: discontinued(endDate),
+        discontinued: discontinued(endDate, activeEnd),
       };
       if (item.kind === "sw3") sw3.push(item);
       else sw2.push(item);
     }
   }
 
+  const latest = await latestMarketDate();
   return {
     indices,
     industries,
     sw2,
     sw3,
     tradeMin: TRADE_MIN,
-    tradeMax: TRADE_MAX,
-    priceMax: PRICE_MAX,
+    tradeMax: latest,
+    priceMax: latest,
   };
 }
 
@@ -180,10 +215,10 @@ export function parseReviewItems(raw: string | null): ReviewItemRef[] {
   return out;
 }
 
-function clampDate(value: string | null, fallback: string): string {
-  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return fallback;
+function clampDate(value: string | null, fallback: string, tradeMax: string): string {
+  if (!value || !DATE_RE.test(value)) return fallback;
   if (value < TRADE_MIN) return TRADE_MIN;
-  if (value > TRADE_MAX) return TRADE_MAX;
+  if (value > tradeMax) return tradeMax;
   return value;
 }
 
@@ -289,8 +324,9 @@ export async function getReviewBars(input: {
   end: string | null;
 }): Promise<{ start: string; end: string; series: ReviewSeries[] }> {
   const refs = parseReviewItems(input.items);
-  const start = clampDate(input.start, "2005-01-04");
-  const end = clampDate(input.end, PRICE_MAX);
+  const latest = await latestMarketDate();
+  const start = clampDate(input.start, "2005-01-04", latest);
+  const end = clampDate(input.end, latest, latest);
   if (start > end) throw new MarketError(400, "BAD_RANGE", "起始日不能晚于结束日。");
 
   const series: ReviewSeries[] = [];
@@ -320,8 +356,9 @@ export async function getReviewEvents(input: {
   q: string | null;
   limit: string | null;
 }): Promise<{ start: string; end: string; events: ReviewEventCandidate[] }> {
-  const start = clampDate(input.start, "2005-01-04");
-  const end = clampDate(input.end, PRICE_MAX);
+  const latest = await latestMarketDate();
+  const start = clampDate(input.start, "2005-01-04", latest);
+  const end = clampDate(input.end, latest, latest);
   const limit = Math.min(200, Math.max(1, Number(input.limit) || 80));
   const q = input.q?.trim() ?? "";
   const args: Array<string | number> = [start, end];
@@ -354,4 +391,4 @@ export async function getReviewEvents(input: {
   };
 }
 
-export { PRICE_MAX, TRADE_MIN, TRADE_MAX };
+export { TRADE_MIN, latestMarketDate };

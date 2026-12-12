@@ -70,7 +70,9 @@ export function ReviewApp() {
   const [stockHits, setStockHits] = useState<Array<{ code: string; name: string }>>([]);
   const [selected, setSelected] = useState<Selected[]>([]);
   const [start, setStart] = useState("2005-01-04");
-  const [end, setEnd] = useState("2026-12-04");
+  // 结束日默认取 catalog 返回的行情库最新日期；URL 带 end 或用户手动改过时不覆盖。
+  const [end, setEnd] = useState("");
+  const endPinnedRef = useRef(false);
   const [seriesList, setSeriesList] = useState<ReviewSeries[]>([]);
   const [loadingBars, setLoadingBars] = useState(false);
   const [barsError, setBarsError] = useState<string | null>(null);
@@ -99,7 +101,10 @@ export function ReviewApp() {
     const titleParam = params.get("title");
     const viewParam = params.get("view");
     if (startParam) setStart(startParam);
-    if (endParam) setEnd(endParam);
+    if (endParam) {
+      endPinnedRef.current = true;
+      setEnd(endParam);
+    }
     if (titleParam) setTitle(titleParam);
     if (viewParam === "overlay" || viewParam === "panels") setViewMode(viewParam);
     if (itemsParam) {
@@ -141,6 +146,8 @@ export function ReviewApp() {
         if (!res.ok) throw new Error(data.message || "读取清单失败");
         if (!cancelled) {
           setCatalog(data);
+          const latest = typeof data.priceMax === "string" && data.priceMax ? data.priceMax : data.tradeMax;
+          if (!endPinnedRef.current && typeof latest === "string" && latest) setEnd(latest);
           setSelected((prev) =>
             prev.map((s) => {
               const pools = [...data.indices, ...data.industries, ...data.sw2, ...data.sw3];
@@ -585,7 +592,15 @@ export function ReviewApp() {
             </label>
             <label className="text-xs">
               结束日
-              <Input type="date" value={end} onChange={(e) => setEnd(e.target.value)} className="mt-1 w-[150px]" />
+              <Input
+                type="date"
+                value={end}
+                onChange={(e) => {
+                  endPinnedRef.current = true;
+                  setEnd(e.target.value);
+                }}
+                className="mt-1 w-[150px]"
+              />
             </label>
             <label className="min-w-[220px] flex-1 text-xs">
               图标题
