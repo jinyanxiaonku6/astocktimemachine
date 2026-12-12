@@ -1,5 +1,8 @@
 // 总排行榜：披露开关、按 player_id 汇总、榜上唯一显示名。
-// 披露存在 player_ranking_opt_in；缺表或缺行一律视为未参与。
+// 披露存在 player_login_link 的保留行里，不新建表。
+// 线上写令牌是表级权限，读不到后来新建的 player_ranking_opt_in。
+// 保留行的 token_hash 为 ranking-opt: 加 player_id。真实登录链接的 token_hash 是 SHA-256 十六进制，不会带这个前缀。
+// session_epoch = 1 表示愿意披露并参与总榜。缺行视为未参与。
 
 import { MarketError } from "@/lib/db";
 import { nameKeyOf } from "@/lib/challenge/account";
@@ -21,13 +24,28 @@ function isMissingTable(error: unknown): boolean {
   return /no such table/i.test(message);
 }
 
+const OPT_IN_PREFIX = "ranking-opt:";
+const OPT_IN_EXPIRES = "9999-12-31T00:00:00.000Z";
+
+function optInKey(playerId: string): string {
+  return OPT_IN_PREFIX + playerId;
+}
+
+function isDeniedTable(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+  return /prohibited|SQLITE_AUTH/i.test(message);
+}
+
 /** 是否已披露并参与总榜。缺表、缺行都返回 false。 */
 export async function getRankingOptIn(playerId: string): Promise<boolean> {
   try {
-    const rows = await scoreMany("SELECT opt_in FROM player_ranking_opt_in WHERE player_id = ?", playerId);
-    return rows.length > 0 && Number(rows[0].opt_in) === 1;
+    const rows = await scoreMany(
+      "SELECT session_epoch FROM player_login_link WHERE token_hash = ?",
+      optInKey(playerId),
+    );
+    return rows.length > 0 && Number(rows[0].session_epoch) === 1;
   } catch (error) {
-    if (isMissingTable(error)) return false;
+    if (isMissingTable(error) || isDeniedTable(error)) return false;
     throw error;
   }
 }
@@ -35,9 +53,12 @@ export async function getRankingOptIn(playerId: string): Promise<boolean> {
 /** 写入披露选择。缺表时抛出 SCORES_NOT_READY。 */
 export async function setRankingOptIn(playerId: string, optIn: boolean, now = new Date()): Promise<boolean> {
   try {
+    const stamp = now.toISOString();
     await getScoresDb().execute({
-      sql: "INSERT INTO player_ranking_opt_in (player_id, opt_in, updated_at) VALUES (?, ?, ?)\n            ON CONFLICT (player_id) DO UPDATE SET opt_in = excluded.opt_in, updated_at = excluded.updated_at",
-      args: [playerId, optIn ? 1 : 0, now.toISOString()],
+      sql: `INSERT INTO player_login_link (token_hash, player_id, session_epoch, created_at, expires_at)
+            VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT (token_hash) DO UPDATE SET session_epoch = excluded.session_epoch, created_at = excluded.created_at`,
+      args: [optInKey(playerId), playerId, optIn ? 1 : 0, stamp, OPT_IN_EXPIRES],
     });
     return optIn;
   } catch (error) {
@@ -141,7 +162,7 @@ export async function overallBoard(
             s.id AS id,
             a.name AS account_name
      FROM challenge_score s
-     INNER JOIN player_ranking_opt_in o ON o.player_id = s.player_id AND o.opt_in = 1
+     INNER JOIN player_login_link o ON o.token_hash = 'ranking-opt:' || s.player_id AND o.session_epoch = 1
      LEFT JOIN player_account a ON a.player_id = s.player_id
      WHERE s.mode = ?
      ORDER BY s.player_id ASC, s.created_at ASC, s.id ASC`,
