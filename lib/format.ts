@@ -26,6 +26,13 @@ export function formatHands(shares: number): string {
   return `${Math.round(hands).toLocaleString("zh-CN")}手`;
 }
 
+export function formatPe(value: number | null | undefined): string {
+  if (value == null || !Number.isFinite(value) || value === 0) return "—";
+  if (value < 0) return "亏损";
+  if (value >= 1000) return Math.round(value).toLocaleString("zh-CN");
+  return value.toFixed(1);
+}
+
 export function formatCnDate(iso: string): string {
   const [year, month, day] = iso.split("-");
   return `${year}年${Number(month)}月${Number(day)}日`;

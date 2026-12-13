@@ -48,11 +48,13 @@ export type StockQuote = {
   volume: number | null;
   /** 总市值（元）= 当日不复权收盘价 × 当日总股本；无股本数据时为 null。 */
   totalMv: number | null;
+  /** 历史市盈率 PE(TTM) = 当日总市值 ÷ 观察日已公开最新滚动4季度归母净利润；负值表示亏损，缺数据时为 null。 */
+  peTtm: number | null;
   tradeDate: string | null;
   suspended: boolean;
 };
 
-export type StockSort = "pct" | "pct_asc" | "amount" | "mv" | "code";
+export type StockSort = "pct" | "pct_asc" | "amount" | "mv" | "pe" | "code";
 
 export type StockPage = {
   asOf: string;
@@ -84,6 +86,7 @@ export type Session = {
     adjust: string;
     vendor: string;
     hasTotalMv: boolean;
+    hasPeTtm: boolean;
   };
   notes: string[];
 };
@@ -130,6 +133,8 @@ export type Kline = {
     volume: number | null;
     totalMv: number | null;
     totalMvDate: string | null;
+    peTtm: number | null;
+    peReportDate: string | null;
     suspended: boolean;
     delisted: boolean;
   };

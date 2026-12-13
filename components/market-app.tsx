@@ -26,6 +26,7 @@ import {
   formatHands,
   formatNumber,
   formatPct,
+  formatPe,
   formatWeekday,
   toneClass,
 } from "@/lib/format";
@@ -122,9 +123,11 @@ export function MarketApp({ urlDate }: { urlDate: string | null }) {
   }, [urlDate]);
 
   const hasTotalMv = Boolean(session?.coverage.hasTotalMv);
+  const hasPeTtm = Boolean(session?.coverage.hasPeTtm);
   useEffect(() => {
     if (session && !hasTotalMv && sort === "mv") setSort("pct");
-  }, [session, hasTotalMv, sort]);
+    if (session && !hasPeTtm && sort === "pe") setSort("pct");
+  }, [session, hasTotalMv, hasPeTtm, sort]);
 
   useEffect(() => {
     if (!dateReady) return;
@@ -711,17 +714,18 @@ export function MarketApp({ urlDate }: { urlDate: string | null }) {
                   className="ml-auto h-8 w-36 bg-background"
                 />
               </div>
-              <div className="flex gap-1 px-3 py-2">
+              <div className="flex flex-wrap gap-1 px-3 py-2">
                 {(
                   [
                     ["pct", "涨幅"],
                     ["pct_asc", "跌幅"],
                     ["amount", "成交额"],
                     ["mv", "总市值"],
+                    ["pe", "市盈率"],
                     ["code", "代码"],
                   ] as const
                 )
-                  .filter(([key]) => key !== "mv" || session?.coverage.hasTotalMv)
+                  .filter(([key]) => (key !== "mv" || session?.coverage.hasTotalMv) && (key !== "pe" || session?.coverage.hasPeTtm))
                   .map(([key, label]) => (
                   <Button key={key} size="sm" variant={sort === key ? "default" : "outline"} onClick={() => setSort(key)}>
                     {label}
@@ -739,6 +743,16 @@ export function MarketApp({ urlDate }: { urlDate: string | null }) {
                       <th className="hidden px-3 py-1.5 text-right font-normal md:table-cell">成交额</th>
                       {session?.coverage.hasTotalMv && (
                         <th className="hidden px-3 py-1.5 text-right font-normal lg:table-cell">总市值</th>
+                      )}
+                      {session?.coverage.hasPeTtm && (
+                        <th
+                          className={cn(
+                            "px-3 py-1.5 text-right font-normal",
+                            sort === "pe" ? "table-cell" : "hidden xl:table-cell",
+                          )}
+                        >
+                          PE(TTM)
+                        </th>
                       )}
                     </tr>
                   </thead>
@@ -770,6 +784,17 @@ export function MarketApp({ urlDate }: { urlDate: string | null }) {
                               {stock.totalMv == null ? "—" : formatAmount(stock.totalMv)}
                             </td>
                           )}
+                          {session?.coverage.hasPeTtm && (
+                            <td
+                              className={cn(
+                                "px-3 py-1.5 text-right tabular-nums",
+                                sort === "pe" ? "table-cell" : "hidden xl:table-cell",
+                                stock.peTtm != null && stock.peTtm < 0 && "text-muted-foreground",
+                              )}
+                            >
+                              {formatPe(stock.peTtm)}
+                            </td>
+                          )}
                         </tr>
                       );
                     })}
@@ -790,6 +815,7 @@ export function MarketApp({ urlDate }: { urlDate: string | null }) {
               <p className="border-t border-border px-3 py-2 text-[11px] leading-4 text-muted-foreground">
                 沪深北全部 A 股（含后来退市的），只列观察日已上市、未退市的公司。列表按当天成交的股票分页；停牌股可用搜索找到。未收录更名的，显示现行简称。
                 {session?.coverage.hasTotalMv ? " 总市值＝当天不复权收盘价 × 当天总股本（含 B 股、H 股等全部股份，按巨潮股本变动记录）；缺股本记录的显示“—”，按总市值排序时不列出。" : ""}
+                {session?.coverage.hasPeTtm ? " PE(TTM)＝总市值 ÷ 观察日已公开最新滚动 4 季度归母净利润，亏损股不参与市盈率升序排名。" : ""}
               </p>
             </section>
 
@@ -907,11 +933,13 @@ export function MarketApp({ urlDate }: { urlDate: string | null }) {
                         {kline.volumeKnown && kline.quote.amount != null ? ` · 额 ${formatAmount(kline.quote.amount)}` : ""}
                         {kline.volumeKnown && kline.quote.volume != null ? ` · 量 ${formatHands(kline.quote.volume)}` : ""}
                         {kline.quote.totalMv != null ? ` · 总市值 ${formatAmount(kline.quote.totalMv)}` : ""}
+                        {kline.quote.peTtm != null ? ` · PE(TTM) ${formatPe(kline.quote.peTtm)}` : ""}
                       </p>
                     )}
                     {kline.quote.open == null && kline.quote.totalMv != null && (
                       <p className="mt-1 text-xs tabular-nums text-muted-foreground">
                         总市值 {formatAmount(kline.quote.totalMv)}（按 {kline.quote.totalMvDate} 收盘）
+                        {kline.quote.peTtm != null ? ` · PE(TTM) ${formatPe(kline.quote.peTtm)}` : ""}
                       </p>
                     )}
                   </>

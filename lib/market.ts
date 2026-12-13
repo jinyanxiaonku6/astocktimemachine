@@ -42,7 +42,10 @@ async function meta(): Promise<Record<string, string>> {
 }
 
 type MvSupport = { column: boolean; index: boolean };
-const globalForMv = globalThis as typeof globalThis & { __mvSupport?: { at: number; value: MvSupport } };
+const globalForMv = globalThis as typeof globalThis & {
+  __mvSupport?: { at: number; value: MvSupport };
+  __peSupport?: { at: number; value: boolean };
+};
 const MV_TTL_MS = 5 * 60 * 1000;
 
 /**
@@ -64,6 +67,20 @@ export async function mvSupport(): Promise<MvSupport> {
 
 export function resetMvSupportCache() {
   globalForMv.__mvSupport = undefined;
+  globalForMv.__peSupport = undefined;
+}
+
+/** Whether stock_earnings table exists AND stock_daily has total_mv so PE(TTM) can be computed. */
+export async function peSupport(): Promise<boolean> {
+  const cached = globalForMv.__peSupport;
+  if (cached && Date.now() - cached.at < MV_TTL_MS) return cached.value;
+  const [mv, tbl] = await Promise.all([
+    mvSupport(),
+    many("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'stock_earnings'"),
+  ]);
+  const value = mv.column && tbl.length > 0;
+  globalForMv.__peSupport = { at: Date.now(), value };
+  return value;
 }
 
 async function priceDateOf(asOf: string): Promise<string> {
@@ -87,7 +104,7 @@ export async function getSession(input: string | null): Promise<Session> {
   const priceMax = info.price_max || priceDate;
 
   const forwardCap = today < priceMax ? today : priceMax;
-  const mv = await mvSupport();
+  const [mv, hasPe] = await Promise.all([mvSupport(), peSupport()]);
   const [indexRows, industryRows, upcomingDays, stats, gap] = await Promise.all([
     many(
       `
@@ -206,6 +223,7 @@ export async function getSession(input: string | null): Promise<Session> {
       adjust: "不复权",
       vendor: info.price_vendor ?? "",
       hasTotalMv: mv.column,
+      hasPeTtm: hasPe,
     },
     notes,
   };
@@ -250,7 +268,7 @@ async function gapAdjustment(asOf: string, priceDate: string) {
   return result;
 }
 
-const SORTS: Record<StockSort, { index: string; where: string; order: string }> = {
+const SORTS: Record<Exclude<StockSort, "pe">, { index: string; where: string; order: string }> = {
   mv: { index: "INDEXED BY idx_stock_daily_mv", where: "AND d.total_mv IS NOT NULL", order: "d.total_mv DESC, d.code DESC" },
   pct: { index: "INDEXED BY idx_stock_daily_pct", where: "", order: "d.pct DESC, d.code DESC" },
   pct_asc: { index: "INDEXED BY idx_stock_daily_pct", where: "AND d.pct IS NOT NULL", order: "d.pct ASC, d.code" },
@@ -258,6 +276,8 @@ const SORTS: Record<StockSort, { index: string; where: string; order: string }> 
   // stock_daily's primary key is (trade_date, code): already in code order.
   code: { index: "", where: "", order: "d.code" },
 };
+
+const VALID_SORTS = new Set<string>(["mv", "pct", "pct_asc", "amount", "pe", "code"]);
 
 const NAME_JOIN = `
   LEFT JOIN stock_name n
@@ -268,10 +288,18 @@ const NAME_JOIN = `
    )
 `;
 
+function calcPeTtm(totalMv: number | null, ttmNetProfit: number | null): number | null {
+  if (totalMv == null || !(totalMv > 0) || ttmNetProfit == null || ttmNetProfit === 0) return null;
+  const ratio = totalMv / ttmNetProfit;
+  return Number.isFinite(ratio) ? ratio : null;
+}
+
 function mapStock(row: Row, priceDate: string): StockQuote {
   const tradeDate = text(row, "tradeDate");
   const close = num(row, "close");
   const traded = tradeDate === priceDate;
+  const totalMv = num(row, "totalMv");
+  const ttmNetProfit = num(row, "ttmNetProfit");
   return {
     code: text(row, "code") ?? "",
     name: text(row, "nameAsOf") ?? text(row, "currentName") ?? text(row, "code") ?? "",
@@ -283,7 +311,8 @@ function mapStock(row: Row, priceDate: string): StockQuote {
     pct: traded ? num(row, "pct") : null,
     amount: traded ? num(row, "amount") : null,
     volume: traded ? num(row, "volume") : null,
-    totalMv: num(row, "totalMv"),
+    totalMv,
+    peTtm: calcPeTtm(totalMv, ttmNetProfit),
     tradeDate,
     suspended: tradeDate != null && tradeDate < priceDate,
   };
@@ -307,10 +336,15 @@ export async function getStocks(params: {
   const asOf = parseAsOf(params.asOf);
   const priceDate = await priceDateOf(asOf);
   const sort = (params.sort || "pct") as StockSort;
-  if (!(sort in SORTS)) throw new MarketError(400, "BAD_SORT", "排序用 pct、pct_asc、amount、mv 或 code。");
-  const mv = await mvSupport();
+  if (!VALID_SORTS.has(sort)) throw new MarketError(400, "BAD_SORT", "排序用 pct、pct_asc、amount、mv、pe 或 code。");
+  const [mv, hasPe] = await Promise.all([mvSupport(), peSupport()]);
   if (sort === "mv" && !mv.column) throw new MarketError(400, "NO_TOTAL_MV", "总市值数据还没上线，暂时不能按总市值排序。");
+  if (sort === "pe" && !hasPe) throw new MarketError(400, "NO_PE_TTM", "市盈率数据还没上线，暂时不能按市盈率排序。");
   const mvCol = mv.column ? "d.total_mv AS totalMv" : "NULL AS totalMv";
+  const peCol = hasPe
+    ? `(SELECT e.ttm_net_profit FROM stock_earnings e WHERE e.code = s.code AND e.announce_date <= ? ORDER BY e.announce_date DESC, e.report_date DESC LIMIT 1) AS ttmNetProfit`
+    : "NULL AS ttmNetProfit";
+  const peArg: InValue[] = hasPe ? [asOf] : [];
   const limit = Math.min(100, Math.max(1, Number(params.limit) || 50));
   const offset = Math.max(0, Math.min(10_000, Number(params.offset) || 0));
   const industry = params.industry?.trim() || null;
@@ -343,7 +377,7 @@ export async function getStocks(params: {
       `
       SELECT s.code, s.name AS currentName, s.list_date AS listDate, s.sw_name AS industryName,
              n.name AS nameAsOf, n.is_pit AS nameIsPit,
-             d.close, d.prev_close AS prevClose, d.pct, d.volume, d.amount, ${mvCol}, d.trade_date AS tradeDate
+             d.close, d.prev_close AS prevClose, d.pct, d.volume, d.amount, ${mvCol}, ${peCol}, d.trade_date AS tradeDate
       FROM stock s
       ${NAME_JOIN}
       LEFT JOIN stock_daily d
@@ -359,6 +393,7 @@ export async function getStocks(params: {
       ORDER BY s.code
       LIMIT 50
       `,
+      ...peArg,
       asOf,
       asOf,
       priceDate,
@@ -372,10 +407,70 @@ export async function getStocks(params: {
     return { asOf, priceDate, sort, total: stocks.length, offset: 0, limit, stocks };
   }
 
+  if (sort === "pe") {
+    const baseCte = industry
+      ? `
+        WITH base AS (
+          SELECT d.code, s.name AS currentName, s.list_date AS listDate, s.sw_name AS industryName,
+                 d.close, d.prev_close AS prevClose, d.pct, d.volume, d.amount, d.total_mv AS totalMv, d.trade_date AS tradeDate,
+                 (SELECT e.ttm_net_profit FROM stock_earnings e
+                  WHERE e.code = d.code AND e.announce_date <= ?
+                  ORDER BY e.announce_date DESC, e.report_date DESC LIMIT 1) AS ttmNetProfit
+          FROM stock s INDEXED BY idx_stock_sw
+          JOIN stock_daily d ON d.trade_date = ? AND d.code = s.code
+          WHERE s.sw_name = ? AND (s.delist_date IS NULL OR s.delist_date > ?) AND d.total_mv > 0
+        )
+      `
+      : `
+        WITH base AS (
+          SELECT d.code, s.name AS currentName, s.list_date AS listDate, s.sw_name AS industryName,
+                 d.close, d.prev_close AS prevClose, d.pct, d.volume, d.amount, d.total_mv AS totalMv, d.trade_date AS tradeDate,
+                 (SELECT e.ttm_net_profit FROM stock_earnings e
+                  WHERE e.code = d.code AND e.announce_date <= ?
+                  ORDER BY e.announce_date DESC, e.report_date DESC LIMIT 1) AS ttmNetProfit
+          FROM stock_daily d
+          JOIN stock s ON s.code = d.code
+          WHERE d.trade_date = ? AND (s.delist_date IS NULL OR s.delist_date > ?) AND d.total_mv > 0
+        )
+      `;
+    const baseArgs: InValue[] = industry ? [asOf, priceDate, industry, asOf] : [asOf, priceDate, asOf];
+    const [page, count] = await Promise.all([
+      many(
+        `${baseCte}
+         SELECT b.*, n.name AS nameAsOf, n.is_pit AS nameIsPit
+         FROM base b
+         LEFT JOIN stock_name n
+           ON n.code = b.code
+          AND n.start_date = (
+            SELECT MAX(start_date) FROM stock_name
+            WHERE code = b.code AND start_date <= ? AND (end_date IS NULL OR end_date > ?)
+          )
+         WHERE b.ttmNetProfit > 0
+         ORDER BY (b.totalMv / b.ttmNetProfit) ASC, b.code ASC
+         LIMIT ? OFFSET ?`,
+        ...baseArgs,
+        asOf,
+        asOf,
+        limit,
+        offset,
+      ),
+      one(`${baseCte} SELECT COUNT(*) AS n FROM base WHERE ttmNetProfit > 0`, ...baseArgs),
+    ]);
+    return {
+      asOf,
+      priceDate,
+      sort,
+      total: num(count, "n") ?? 0,
+      offset,
+      limit,
+      stocks: page.map((row) => mapStock(row, priceDate)),
+    };
+  }
+
   const select = `
     SELECT d.code, s.name AS currentName, s.list_date AS listDate, s.sw_name AS industryName,
            n.name AS nameAsOf, n.is_pit AS nameIsPit,
-           d.close, d.prev_close AS prevClose, d.pct, d.volume, d.amount, ${mvCol}, d.trade_date AS tradeDate
+           d.close, d.prev_close AS prevClose, d.pct, d.volume, d.amount, ${mvCol}, ${peCol}, d.trade_date AS tradeDate
   `;
   const base = SORTS[sort];
   // Without the index (not yet migrated), sort that day's rows in memory.
@@ -398,6 +493,7 @@ export async function getStocks(params: {
          WHERE s.sw_name = ? AND (s.delist_date IS NULL OR s.delist_date > ?) ${plan.where}
          ORDER BY ${plan.order}
          LIMIT ? OFFSET ?`,
+        ...peArg,
         asOf,
         asOf,
         priceDate,
@@ -420,6 +516,7 @@ export async function getStocks(params: {
          WHERE d.trade_date = ? AND (s.delist_date IS NULL OR s.delist_date > ?) ${plan.where}
          ORDER BY ${plan.order}
          LIMIT ? OFFSET ?`,
+        ...peArg,
         asOf,
         asOf,
         priceDate,
@@ -448,6 +545,11 @@ function compareStocks(a: StockQuote, b: StockQuote, sort: StockSort): number {
   if (sort === "code") return a.code.localeCompare(b.code);
   if (sort === "amount") return (b.amount ?? -1) - (a.amount ?? -1);
   if (sort === "mv") return (b.totalMv ?? -1) - (a.totalMv ?? -1) || b.code.localeCompare(a.code);
+  if (sort === "pe") {
+    const ap = a.peTtm != null && a.peTtm > 0 ? a.peTtm : Number.POSITIVE_INFINITY;
+    const bp = b.peTtm != null && b.peTtm > 0 ? b.peTtm : Number.POSITIVE_INFINITY;
+    return ap - bp || a.code.localeCompare(b.code);
+  }
   if (a.pct == null && b.pct == null) return a.code.localeCompare(b.code);
   if (a.pct == null) return 1;
   if (b.pct == null) return -1;
@@ -505,6 +607,8 @@ function quoteFrom(bars: Bar[], priceDate: string, suspended: boolean, delisted:
     volume: traded ? last.volume : null,
     totalMv: null as number | null,
     totalMvDate: null as string | null,
+    peTtm: null as number | null,
+    peReportDate: null as string | null,
     suspended,
     delisted,
   };
@@ -646,6 +750,20 @@ export async function getKline(input: string | null, kind: string, code: string,
     const mvRow = await one("SELECT total_mv AS v FROM stock_daily WHERE trade_date = ? AND code = ?", lastDate, code);
     quote.totalMv = num(mvRow, "v");
     quote.totalMvDate = quote.totalMv == null ? null : lastDate;
+    if (quote.totalMv != null && quote.totalMv > 0 && (await peSupport())) {
+      const earnRow = await one(
+        `SELECT report_date AS reportDate, ttm_net_profit AS ttmNetProfit
+         FROM stock_earnings
+         WHERE code = ? AND announce_date <= ?
+         ORDER BY announce_date DESC, report_date DESC
+         LIMIT 1`,
+        code,
+        asOf,
+      );
+      const ttm = num(earnRow, "ttmNetProfit");
+      quote.peTtm = calcPeTtm(quote.totalMv, ttm);
+      quote.peReportDate = quote.peTtm != null ? text(earnRow, "reportDate") : null;
+    }
   }
   return {
     ok: true,
