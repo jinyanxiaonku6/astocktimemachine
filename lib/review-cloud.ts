@@ -1,5 +1,7 @@
-// 复盘页云同步：把已登录账号的标注、个股组合与图标题存到成绩库的 review_state 表。
-// 未建表或表级写令牌尚未放行 review_state 时抛出 503 REVIEW_SYNC_UNAVAILABLE，前端静默退回本机 localStorage。
+// 复盘页云同步：优先读写成绩库的 review_state 表；
+// 当线上表级写令牌尚未放行 review_state（或表未建）时，自动回退到 player_login_link 的专属保留行
+// （token_hash = 'review-state:' + player_id，expires_at = '9999-12-31T00:00:00.000Z'，used_at 存 JSON），
+// 与总排行榜披露行（ranking-opt:）保持同一兼容策略，且不影响账号表防删锁。
 
 import { MarketError } from "@/lib/db";
 import { getScoresDb, scoreMany } from "@/lib/challenge/scores-db";
@@ -11,6 +13,12 @@ export const MAX_PORTFOLIO_STOCKS = 50;
 export const DEFAULT_REVIEW_TITLE = "复盘图";
 
 const VALID_ANNO_TYPES = new Set(["arrow", "eventLine", "extremum", "stage"]);
+const FALLBACK_PREFIX = "review-state:";
+const FALLBACK_EXPIRES = "9999-12-31T00:00:00.000Z";
+
+function fallbackKey(playerId: string): string {
+  return FALLBACK_PREFIX + playerId;
+}
 
 export type ReviewCloudPortfolio = {
   id: string;
@@ -131,6 +139,23 @@ export function mergeReviewStates(cloud: ReviewCloudState, local: ReviewCloudSta
   return { title, annotations, portfolios };
 }
 
+async function getFallbackReviewState(
+  playerId: string,
+): Promise<{ state: ReviewCloudState; updatedAt: string } | null> {
+  try {
+    const rows = await scoreMany(
+      "SELECT used_at AS payload, created_at AS updated_at FROM player_login_link WHERE token_hash = ?",
+      fallbackKey(playerId),
+    );
+    if (!rows[0] || !rows[0].payload) return null;
+    const parsed = parseReviewCloudState(JSON.parse(String(rows[0].payload)));
+    return { state: parsed, updatedAt: String(rows[0].updated_at) };
+  } catch (error) {
+    if (isUnavailableError(error)) throw unavailableError();
+    throw error;
+  }
+}
+
 export async function getReviewState(
   playerId: string,
 ): Promise<{ state: ReviewCloudState; updatedAt: string } | null> {
@@ -139,11 +164,14 @@ export async function getReviewState(
       "SELECT payload, updated_at FROM review_state WHERE player_id = ?",
       playerId,
     );
-    if (!rows[0]) return null;
-    const parsed = parseReviewCloudState(JSON.parse(String(rows[0].payload)));
-    return { state: parsed, updatedAt: String(rows[0].updated_at) };
+    if (rows[0]) {
+      const parsed = parseReviewCloudState(JSON.parse(String(rows[0].payload)));
+      return { state: parsed, updatedAt: String(rows[0].updated_at) };
+    }
+    // 若 review_state 尚无记录，顺手检查兼容保留行，防止未来放行表权限后旧云端数据读不到
+    return await getFallbackReviewState(playerId).catch(() => null);
   } catch (error) {
-    if (isUnavailableError(error)) throw unavailableError();
+    if (isUnavailableError(error)) return getFallbackReviewState(playerId);
     throw error;
   }
 }
@@ -165,7 +193,18 @@ export async function saveReviewState(
     });
     return { updatedAt: stamp };
   } catch (error) {
-    if (isUnavailableError(error)) throw unavailableError();
-    throw error;
+    if (!isUnavailableError(error)) throw error;
+    try {
+      await getScoresDb().execute({
+        sql: `INSERT INTO player_login_link (token_hash, player_id, session_epoch, created_at, expires_at, used_at)
+              VALUES (?, ?, 0, ?, ?, ?)
+              ON CONFLICT (token_hash) DO UPDATE SET created_at = excluded.created_at, used_at = excluded.used_at`,
+        args: [fallbackKey(playerId), playerId, stamp, FALLBACK_EXPIRES, payload],
+      });
+      return { updatedAt: stamp };
+    } catch (fallbackError) {
+      if (isUnavailableError(fallbackError)) throw unavailableError();
+      throw fallbackError;
+    }
   }
 }

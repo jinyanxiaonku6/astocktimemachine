@@ -686,3 +686,48 @@ test("review cloud state API: requires session, round-trips state, validates pay
   assert.equal(merged.annotations[0].text, "cloud");
   assert.equal(merged.portfolios.length, 2);
 });
+
+test("review cloud sync falls back to player_login_link when review_state table is unavailable, and cleanup preserves it", async () => {
+  const noReviewFile = path.join(dir, "no-review-table.sqlite");
+  const db = createClient({ url: `file:${noReviewFile}` });
+  for (const name of ["001_challenge_score.sql", "002_challenge_score_mode.sql", "003_player_account.sql"]) {
+    const statements = readFileSync(path.join(process.cwd(), "migrations", name), "utf8")
+      .split("\n")
+      .filter((l) => !l.trim().startsWith("--"))
+      .join("\n")
+      .split(";")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    await db.batch(statements, "write");
+  }
+  db.close();
+
+  process.env.SCORES_DB = noReviewFile;
+  try {
+    const { account } = await registerAccount(pid("rvfb"), "FallbackRv");
+    const cookie = `${SESSION_COOKIE}=${encodeURIComponent(issueSession(account))}`;
+    const payload = {
+      title: "表级令牌兼容复盘",
+      annotations: [{ id: "a-fb", type: "eventLine", tradeDate: "2024-09-24", text: "兼容层" }],
+      portfolios: [],
+    };
+    const putRes = await reviewStatePut(
+      new Request("http://localhost/api/review/state", {
+        method: "PUT",
+        headers: { "content-type": "application/json", cookie },
+        body: JSON.stringify(payload),
+      }),
+    );
+    assert.equal(putRes.status, 200);
+    const getRes = await reviewStateGet(new Request("http://localhost/api/review/state", { headers: { cookie } }));
+    assert.equal(getRes.status, 200);
+    const body = (await getRes.json()) as { state: typeof payload };
+    assert.deepEqual(body.state, payload);
+    // 清理过期链接不会删除 review-state 保留行
+    assert.equal(await cleanupExpiredLinks(new Date("2099-01-01T00:00:00Z")), 0);
+    const getAfter = await reviewStateGet(new Request("http://localhost/api/review/state", { headers: { cookie } }));
+    assert.deepEqual(((await getAfter.json()) as { state: typeof payload }).state, payload);
+  } finally {
+    process.env.SCORES_DB = scoresFile;
+  }
+});

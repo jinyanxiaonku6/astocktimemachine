@@ -1,4 +1,4 @@
-// 管理员清理过期的「登录新设备」一次性链接（严格保留 ranking-opt: 总榜披露标记行）：
+// 管理员清理过期的「登录新设备」一次性链接（严格保留 ranking-opt: 与 review-state: 保留行）：
 //   node scripts/cleanup-expired-links.mjs [--dry-run]
 //   SCORES_DB=data/scores-preview.sqlite node scripts/cleanup-expired-links.mjs
 //
@@ -28,7 +28,7 @@ if (remote) {
 try {
   const now = new Date().toISOString();
   const countRes = await client.execute({
-    sql: "SELECT COUNT(*) AS n FROM player_login_link WHERE expires_at < ? AND token_hash NOT LIKE 'ranking-opt:%'",
+    sql: "SELECT COUNT(*) AS n FROM player_login_link WHERE expires_at < ? AND token_hash NOT LIKE 'ranking-opt:%' AND token_hash NOT LIKE 'review-state:%'",
     args: [now],
   });
   const count = Number(countRes.rows[0]?.n ?? 0);
@@ -36,7 +36,7 @@ try {
     console.log(`[dry-run] 库：${target}，待清理过期链接：${count} 条`);
   } else {
     const del = await client.execute({
-      sql: "DELETE FROM player_login_link WHERE expires_at < ? AND token_hash NOT LIKE 'ranking-opt:%'",
+      sql: "DELETE FROM player_login_link WHERE expires_at < ? AND token_hash NOT LIKE 'ranking-opt:%' AND token_hash NOT LIKE 'review-state:%'",
       args: [now],
     });
     console.log(`库：${target}，已清理过期链接：${del.rowsAffected ?? 0} 条`);

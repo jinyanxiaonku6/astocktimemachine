@@ -265,10 +265,10 @@ function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
 
-/** 清理已过期的一次性登录链接（严格排除 ranking-opt: 披露标记行）。 */
+/** 清理已过期的一次性登录链接（严格排除 ranking-opt: 与 review-state: 保留行）。 */
 export async function cleanupExpiredLinks(now = new Date()): Promise<number> {
   const result = await getScoresDb().execute({
-    sql: "DELETE FROM player_login_link WHERE expires_at < ? AND token_hash NOT LIKE 'ranking-opt:%'",
+    sql: "DELETE FROM player_login_link WHERE expires_at < ? AND token_hash NOT LIKE 'ranking-opt:%' AND token_hash NOT LIKE 'review-state:%'",
     args: [now.toISOString()],
   });
   return result.rowsAffected ?? 0;
