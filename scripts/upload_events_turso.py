@@ -16,6 +16,7 @@ import json
 import os
 import sqlite3
 import sys
+from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -24,9 +25,30 @@ WRITE_TOKEN = Path("/home/box/.secrets/hangqing-turso-db-token-write")
 DB_URL = "libsql://hangqing-time-machine-jinyanxiaonku6.aws-ap-southeast-1.turso.io"
 
 
+def resolve_turso_creds() -> tuple[str, str]:
+    env_url = os.environ.get("TURSO_DATABASE_URL", "").strip()
+    env_tok = os.environ.get("TURSO_AUTH_TOKEN", "").strip()
+    if env_url and env_tok:
+        return env_url, env_tok
+    dot_env = ROOT / ".env.turso"
+    if dot_env.exists():
+        kv: dict[str, str] = {}
+        for line in dot_env.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            k, v = line.split("=", 1)
+            kv[k.strip()] = v.strip().strip('"').strip("'")
+        if kv.get("TURSO_DATABASE_URL") and kv.get("TURSO_AUTH_TOKEN"):
+            return kv["TURSO_DATABASE_URL"], kv["TURSO_AUTH_TOKEN"]
+    if WRITE_TOKEN.exists():
+        return DB_URL, WRITE_TOKEN.read_text(encoding="utf-8").strip()
+    raise SystemExit("missing Turso write creds (set TURSO_DATABASE_URL/TURSO_AUTH_TOKEN or .env.turso)")
+
+
 def load_events() -> list[dict]:
     events = json.loads(EVENTS.read_text(encoding="utf-8"))
-    today = "2026-12-04"
+    today = date.today().isoformat()
     out = []
     for event in events:
         if event["category"] not in {"policy", "industry", "company", "market"}:
@@ -133,8 +155,8 @@ def upsert_turso(events: list[dict]) -> tuple[int, int, int]:
         # use @libsql via subprocess node instead
         return upsert_turso_node(events)
 
-    token = WRITE_TOKEN.read_text().strip()
-    client = create_client_sync(url=DB_URL, auth_token=token)
+    db_url, token = resolve_turso_creds()
+    client = create_client_sync(url=db_url, auth_token=token)
     try:
         rows = client.execute("SELECT event_date, category, title FROM event").rows
         existing = {(r[0], r[1], r[2]) for r in rows}
@@ -258,9 +280,9 @@ client.close();
 """,
         encoding="utf-8",
     )
-    token = WRITE_TOKEN.read_text().strip()
+    db_url, token = resolve_turso_creds()
     env = os.environ.copy()
-    env["TURSO_DATABASE_URL"] = DB_URL
+    env["TURSO_DATABASE_URL"] = db_url
     env["TURSO_AUTH_TOKEN"] = token
     import subprocess
 
@@ -292,8 +314,7 @@ def main() -> None:
         inserted, updated, count = upsert_sqlite(Path(path), events)
         print(f"local {path}: +{inserted} ~{updated} total={count}", flush=True)
     if args.turso:
-        if not WRITE_TOKEN.exists():
-            raise SystemExit(f"missing write token at {WRITE_TOKEN}")
+        resolve_turso_creds()
         inserted, updated, count = upsert_turso(events)
         print(f"turso: +{inserted} ~{updated} total={count}", flush=True)
 

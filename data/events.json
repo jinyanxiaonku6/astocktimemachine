@@ -4930,6 +4930,16 @@
     "sourceNote": "行情。"
   },
   {
+    "eventDate": "2024-11-08",
+    "category": "policy",
+    "title": "全国人大常委会批准增加6万亿元地方债限额置换隐性债务",
+    "summary": "十四届全国人大常委会第十二次会议表决通过决议，批准增加6万亿元地方政府债务限额置换存量隐性债务（分三年实施，每年2万亿元），连同连续五年专项债化债安排形成10万亿元化债方案。",
+    "symbols": "",
+    "sourceName": "财政部 / 新华社",
+    "sourceUrl": "https://www.mof.gov.cn/",
+    "sourceNote": "2024年11月8日全国人大常委会办公厅新闻发布会公开披露。"
+  },
+  {
     "eventDate": "2025-01-01",
     "category": "company",
     "title": "部分科技龙头披露年度业绩预告",
@@ -4970,6 +4980,26 @@
     "sourceNote": "综述。"
   },
   {
+    "eventDate": "2025-01-20",
+    "category": "industry",
+    "title": "DeepSeek-R1开源发布，引发A股人工智能产业链重估",
+    "summary": "深度求索（DeepSeek）以MIT协议正式发布并开源推理大模型DeepSeek-R1，在数学、代码和推理基准上对标前沿闭源模型并显著降低训练与推理成本，春节后带动A股算力、软件应用与端侧AI行情。",
+    "symbols": "",
+    "sourceName": "深度求索官方发布 / 新华社",
+    "sourceUrl": "https://www.deepseek.com/",
+    "sourceNote": "日期取模型公开发布与开源仓库上线日。"
+  },
+  {
+    "eventDate": "2025-01-22",
+    "category": "policy",
+    "title": "六部门联合印发《关于推动中长期资金入市工作的实施方案》",
+    "summary": "中央金融办、证监会、财政部、人社部、央行、金融监管总局联合印发实施方案，明确公募基金、大型国有保险公司、社保与养老金等中长期资金入市硬指标与长周期考核机制。",
+    "symbols": "",
+    "sourceName": "中国证监会 / 中国政府网",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "2025年1月22日公开发布全文。"
+  },
+  {
     "eventDate": "2025-02-01",
     "category": "industry",
     "title": "半导体周期与政策双重影响",
@@ -4978,6 +5008,16 @@
     "sourceName": "工业和信息化部",
     "sourceUrl": "https://www.miit.gov.cn/",
     "sourceNote": "行业政策与冲击节点。"
+  },
+  {
+    "eventDate": "2025-02-17",
+    "category": "policy",
+    "title": "民营企业座谈会在北京召开",
+    "summary": "民营企业座谈会在京召开，重申党和国家对民营经济发展的基本方针政策一以贯之、不能变也不会变，提振科技与互联网民营企业信心。",
+    "symbols": "",
+    "sourceName": "新华社 / 中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "新华社2025年2月17日公开播发。"
   },
   {
     "eventDate": "2025-03-01",
@@ -5010,6 +5050,16 @@
     "sourceNote": "政策节点。"
   },
   {
+    "eventDate": "2025-03-05",
+    "category": "policy",
+    "title": "2025年政府工作报告拟将财政赤字率提高至4%左右",
+    "summary": "十四届全国人大三次会议开幕，政府工作报告提出2025年GDP增长预期目标为5%左右，财政赤字率拟按4%左右安排（比上年提高1个百分点），赤字规模5.66万亿元。",
+    "symbols": "",
+    "sourceName": "中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "2025年3月5日政府工作报告公开全文。"
+  },
+  {
     "eventDate": "2025-04-01",
     "category": "policy",
     "title": "上市公司分红监管继续强化",
@@ -5020,6 +5070,26 @@
     "sourceNote": "分红监管。"
   },
   {
+    "eventDate": "2025-04-07",
+    "category": "market",
+    "title": "外部关税冲击下市场大跌，中央汇金公告再次增持ETF",
+    "summary": "受美国对等关税冲击，A股主要指数盘中大幅回调。中央汇金投资有限责任公司盘中公告坚定看好中国资本市场发展前景，已再次增持交易型开放式指数基金（ETF）并将继续增持。",
+    "symbols": "",
+    "sourceName": "新华社 / 中央汇金公告",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "2025年4月7日盘中公开公告。"
+  },
+  {
+    "eventDate": "2025-04-11",
+    "category": "company",
+    "title": "国泰君安吸收合并海通证券后更名“国泰海通”上市",
+    "summary": "国泰君安证券完成换股吸收合并海通证券，A股证券简称自2025年4月11日起正式由“国泰君安”变更为“国泰海通”（代码601211不变），成为头部券商并购重组标志性案例。",
+    "symbols": "601211",
+    "sourceName": "上海证券交易所公告",
+    "sourceUrl": "https://www.sse.com.cn/",
+    "sourceNote": "日期取证券简称变更实施日。"
+  },
+  {
     "eventDate": "2025-05-01",
     "category": "policy",
     "title": "资本市场投融资平衡相关安排推进",
@@ -5028,6 +5098,26 @@
     "sourceName": "中国证监会",
     "sourceUrl": "https://www.csrc.gov.cn/",
     "sourceNote": "过程性记录。"
+  },
+  {
+    "eventDate": "2025-05-07",
+    "category": "policy",
+    "title": "央行宣布降准0.5个百分点，证监会印发公募基金高质量发展方案",
+    "summary": "国新办发布会上央行宣布下调存款准备金率0.5个百分点并下调政策利率0.1个百分点，向市场提供长期流动性约1万亿元；同日证监会印发《推动公募基金高质量发展行动方案》，推行与业绩挂钩的浮动管理费机制。",
+    "symbols": "",
+    "sourceName": "中国人民银行 / 中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "2025年5月7日国新办发布会及证监会公开发文。"
+  },
+  {
+    "eventDate": "2025-05-12",
+    "category": "market",
+    "title": "中美发布日内瓦经贸会谈联合声明，大幅互降并暂缓部分关税",
+    "summary": "中美双方在瑞士日内瓦经贸会谈后发布联合声明，同意大幅削减双边加征关税并在初始90天内暂停实施部分关税，建立后续经贸磋商机制，外部贸易担忧明显缓和。",
+    "symbols": "",
+    "sourceName": "新华社 / 商务部",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "2025年5月12日公开播发联合声明全文。"
   },
   {
     "eventDate": "2025-06-01",
@@ -5050,6 +5140,16 @@
     "sourceNote": "行业运行。"
   },
   {
+    "eventDate": "2025-06-18",
+    "category": "policy",
+    "title": "陆家嘴论坛宣布设立科创板“科创成长层”并重启第五套标准",
+    "summary": "证监会在2025陆家嘴论坛发布深化科创板改革“1+6”政策措施，宣布在科创板设置科创成长层，并重启未盈利企业适用科创板第五套上市标准，扩大人工智能、商业航天等硬科技包容度。",
+    "symbols": "",
+    "sourceName": "中国证监会",
+    "sourceUrl": "https://www.csrc.gov.cn/",
+    "sourceNote": "2025年6月18日陆家嘴论坛公开宣布。"
+  },
+  {
     "eventDate": "2025-07-01",
     "category": "company",
     "title": "新能源车企中报分化",
@@ -5068,6 +5168,16 @@
     "sourceName": "国家能源局",
     "sourceUrl": "https://www.nea.gov.cn/",
     "sourceNote": "行业政策与冲击节点。"
+  },
+  {
+    "eventDate": "2025-08-18",
+    "category": "market",
+    "title": "全部A股总市值历史上首次突破100万亿元",
+    "summary": "A股放量走高，上证综指创近十年新高，沪深北全部A股总市值在历史上首次突破100万亿元关口。",
+    "symbols": "",
+    "sourceName": "新华社",
+    "sourceUrl": "https://www.news.cn/",
+    "sourceNote": "2025年8月18日收盘市值统计与公开报道。"
   },
   {
     "eventDate": "2025-09-01",
@@ -5108,6 +5218,16 @@
     "sourceName": "中国证券报专栏",
     "sourceUrl": "https://www.cs.com.cn/zt/30year/dsj/",
     "sourceNote": "综述。"
+  },
+  {
+    "eventDate": "2025-10-23",
+    "category": "policy",
+    "title": "党的二十届四中全会公报发布，审议通过“十五五”规划建议",
+    "summary": "中国共产党第二十届中央委员会第四次全体会议闭幕并发布公报，审议通过《中共中央关于制定国民经济和社会发展第十五个五年规划的建议》，明确中长期产业升级与科技自立自强方向。",
+    "symbols": "",
+    "sourceName": "新华社 / 中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "2025年10月23日公报公开发布。"
   },
   {
     "eventDate": "2025-11-01",
@@ -5200,6 +5320,16 @@
     "sourceNote": "政策节点。"
   },
   {
+    "eventDate": "2026-03-05",
+    "category": "policy",
+    "title": "2026年政府工作报告将GDP增速目标设为4.5%—5%，赤字率约4%",
+    "summary": "十四届全国人大四次会议开幕，政府工作报告将2026年GDP增长预期目标设定为4.5%—5%区间，赤字率继续按4%左右安排，赤字规模5.89万亿元并拟发行超长期特别国债1.3万亿元。",
+    "symbols": "",
+    "sourceName": "新华社 / 中国政府网",
+    "sourceUrl": "https://www.gov.cn/",
+    "sourceNote": "2026年3月5日政府工作报告公开全文。"
+  },
+  {
     "eventDate": "2026-04-01",
     "category": "industry",
     "title": "产业政策与盈利验证主导定价",
@@ -5208,6 +5338,16 @@
     "sourceName": "新华社相关报道",
     "sourceUrl": "https://www.news.cn/",
     "sourceNote": "行业政策与冲击节点。"
+  },
+  {
+    "eventDate": "2026-04-24",
+    "category": "policy",
+    "title": "沪深交易所修订交易规则，拟将主板风险警示股涨跌幅调至10%",
+    "summary": "经证监会批准，上海证券交易所与深圳证券交易所发布2026年修订版股票交易规则，明确将主板风险警示股票（ST、*ST）价格涨跌幅限制比例由5%调整为10%，定于2026年7月6日起施行。",
+    "symbols": "",
+    "sourceName": "上海证券交易所 / 深圳证券交易所",
+    "sourceUrl": "https://www.sse.com.cn/",
+    "sourceNote": "宣布日与生效日分开记录；施行日见2026-07-06条目。"
   },
   {
     "eventDate": "2026-05-01",
@@ -5248,6 +5388,16 @@
     "sourceName": "中国证券报专栏",
     "sourceUrl": "https://www.cs.com.cn/zt/30year/dsj/",
     "sourceNote": "行情。"
+  },
+  {
+    "eventDate": "2026-07-06",
+    "category": "policy",
+    "title": "沪深主板风险警示股票（ST/*ST）涨跌幅限制正式调整为10%",
+    "summary": "沪深交易所2026年修订版交易规则正式施行，主板风险警示股票（ST、*ST）每日价格涨跌幅限制比例由5%统一调整为10%，提升风险警示股票定价效率。",
+    "symbols": "",
+    "sourceName": "上海证券交易所 / 深圳证券交易所",
+    "sourceUrl": "https://www.sse.com.cn/",
+    "sourceNote": "日期取新规正式施行日。"
   },
   {
     "eventDate": "2026-08-01",
