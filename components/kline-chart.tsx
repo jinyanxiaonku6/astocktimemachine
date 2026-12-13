@@ -4,8 +4,10 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   ColorType,
   CrosshairMode,
+  LineStyle,
   createChart,
   type IChartApi,
+  type IPriceLine,
   type ISeriesApi,
   type LineData,
   type LogicalRange,
@@ -23,9 +25,11 @@ import {
   formatWeekday,
   toneClass,
 } from "@/lib/format";
-import { indicatorsForVisible } from "@/lib/indicators";
+import { indicatorsForVisible, kdjForVisible, type HlcTuple } from "@/lib/indicators";
 import type { Bar } from "@/lib/types";
 import { cn } from "@/lib/utils";
+
+export type SubIndicator = "macd" | "kdj";
 
 type HoverState = {
   bar: Bar;
@@ -38,6 +42,9 @@ type HoverState = {
   dif: number | null;
   dea: number | null;
   macd: number | null;
+  kdjK: number | null;
+  kdjD: number | null;
+  kdjJ: number | null;
 };
 
 type BarLookup = Map<
@@ -51,6 +58,9 @@ type BarLookup = Map<
     dif: number | null;
     dea: number | null;
     macd: number | null;
+    kdjK: number | null;
+    kdjD: number | null;
+    kdjJ: number | null;
   }
 >;
 
@@ -61,6 +71,9 @@ const MA10_COLOR = "#c47d2c";
 const MA20_COLOR = "#2c4c7c";
 const DIF_COLOR = "#8b5a2b";
 const DEA_COLOR = "#2c4c7c";
+const KDJ_K_COLOR = "#8b5a2b";
+const KDJ_D_COLOR = "#2c4c7c";
+const KDJ_J_COLOR = "#8f3d7a";
 
 export type KlineMarker = {
   tradeDate: string;
@@ -119,9 +132,10 @@ function linePoints(bars: Bar[], values: (number | null)[]): LineData[] {
   return points;
 }
 
-function buildLookup(bars: Bar[], warmupCloses: number[]): BarLookup {
+function buildLookup(bars: Bar[], warmupCloses: number[], warmupHlc: HlcTuple[]): BarLookup {
   const closes = bars.map((bar) => bar.close);
   const ind = indicatorsForVisible(warmupCloses, closes);
+  const kdj = kdjForVisible(warmupHlc, bars);
   const byKey: BarLookup = new Map();
   for (let index = 0; index < bars.length; index += 1) {
     const bar = bars[index];
@@ -134,6 +148,9 @@ function buildLookup(bars: Bar[], warmupCloses: number[]): BarLookup {
       dif: ind.dif[index],
       dea: ind.dea[index],
       macd: ind.macd[index],
+      kdjK: kdj.k[index],
+      kdjD: kdj.d[index],
+      kdjJ: kdj.j[index],
     });
   }
   return byKey;
@@ -148,6 +165,8 @@ export function KlineChart({
   markers,
   initialVisibleBars,
   warmupCloses = [],
+  warmupHlc = [],
+  subIndicator = "macd",
   heightClassName,
 }: {
   bars: Bar[];
@@ -160,6 +179,10 @@ export function KlineChart({
   initialVisibleBars?: number;
   /** 可见窗口之前的收盘价，只用来算均线/MACD，不画进图。 */
   warmupCloses?: number[];
+  /** 可见窗口之前的 [high, low, close]，只用来算 KDJ，不画进图。 */
+  warmupHlc?: HlcTuple[];
+  /** 底部副图指标：MACD 或 KDJ(9,3,3) */
+  subIndicator?: SubIndicator;
   /** 可选自定义容器高度类（默认手机 460px / 桌面 540px） */
   heightClassName?: string;
 }) {
@@ -171,6 +194,8 @@ export function KlineChart({
   formatDateRef.current = formatDate;
   const formatTickRef = useRef(formatTick);
   formatTickRef.current = formatTick;
+  const subIndicatorRef = useRef<SubIndicator>(subIndicator);
+  subIndicatorRef.current = subIndicator;
   const [hover, setHover] = useState<HoverState | null>(null);
 
   const chartRef = useRef<IChartApi | null>(null);
@@ -182,6 +207,10 @@ export function KlineChart({
   const macdHistRef = useRef<ISeriesApi<"Histogram"> | null>(null);
   const difRef = useRef<ISeriesApi<"Line"> | null>(null);
   const deaRef = useRef<ISeriesApi<"Line"> | null>(null);
+  const kdjKRef = useRef<ISeriesApi<"Line"> | null>(null);
+  const kdjDRef = useRef<ISeriesApi<"Line"> | null>(null);
+  const kdjJRef = useRef<ISeriesApi<"Line"> | null>(null);
+  const kdjLinesRef = useRef<IPriceLine[]>([]);
   const byDateRef = useRef<BarLookup>(new Map());
   const prevBarCountRef = useRef(0);
   const hasFittedRef = useRef(false);
@@ -272,14 +301,18 @@ export function KlineChart({
       volume.priceScale().applyOptions({ scaleMargins: { top: 0.62, bottom: 0.22 } });
     }
 
+    const showMacd = subIndicatorRef.current === "macd";
+    const subScaleMargins = { top: volumeKnown ? 0.82 : 0.76, bottom: 0 };
+
     const macdHist = chart.addHistogramSeries({
       priceScaleId: "macd",
       priceLineVisible: false,
       lastValueVisible: false,
+      visible: showMacd,
       priceFormat: { type: "price", precision: 3, minMove: 0.001 },
     });
     macdHist.priceScale().applyOptions({
-      scaleMargins: { top: volumeKnown ? 0.82 : 0.76, bottom: 0 },
+      scaleMargins: subScaleMargins,
       borderVisible: false,
     });
     const dif = chart.addLineSeries({
@@ -289,6 +322,7 @@ export function KlineChart({
       priceLineVisible: false,
       lastValueVisible: false,
       crosshairMarkerVisible: false,
+      visible: showMacd,
     });
     const dea = chart.addLineSeries({
       color: DEA_COLOR,
@@ -297,6 +331,42 @@ export function KlineChart({
       priceLineVisible: false,
       lastValueVisible: false,
       crosshairMarkerVisible: false,
+      visible: showMacd,
+    });
+
+    const kdjK = chart.addLineSeries({
+      color: KDJ_K_COLOR,
+      lineWidth: 1,
+      priceScaleId: "kdj",
+      priceLineVisible: false,
+      lastValueVisible: false,
+      crosshairMarkerVisible: false,
+      visible: !showMacd,
+      priceFormat: { type: "price", precision: 1, minMove: 0.1 },
+    });
+    kdjK.priceScale().applyOptions({
+      scaleMargins: subScaleMargins,
+      borderVisible: false,
+    });
+    const kdjD = chart.addLineSeries({
+      color: KDJ_D_COLOR,
+      lineWidth: 1,
+      priceScaleId: "kdj",
+      priceLineVisible: false,
+      lastValueVisible: false,
+      crosshairMarkerVisible: false,
+      visible: !showMacd,
+      priceFormat: { type: "price", precision: 1, minMove: 0.1 },
+    });
+    const kdjJ = chart.addLineSeries({
+      color: KDJ_J_COLOR,
+      lineWidth: 1,
+      priceScaleId: "kdj",
+      priceLineVisible: false,
+      lastValueVisible: false,
+      crosshairMarkerVisible: false,
+      visible: !showMacd,
+      priceFormat: { type: "price", precision: 1, minMove: 0.1 },
     });
 
     const resolve = (param: MouseEventParams): HoverState | null => {
@@ -326,6 +396,10 @@ export function KlineChart({
     macdHistRef.current = macdHist;
     difRef.current = dif;
     deaRef.current = dea;
+    kdjKRef.current = kdjK;
+    kdjDRef.current = kdjD;
+    kdjJRef.current = kdjJ;
+    kdjLinesRef.current = [];
     prevBarCountRef.current = 0;
     hasFittedRef.current = false;
 
@@ -342,6 +416,10 @@ export function KlineChart({
       macdHistRef.current = null;
       difRef.current = null;
       deaRef.current = null;
+      kdjKRef.current = null;
+      kdjDRef.current = null;
+      kdjJRef.current = null;
+      kdjLinesRef.current = [];
       prevBarCountRef.current = 0;
       hasFittedRef.current = false;
       setHover(null);
@@ -349,6 +427,38 @@ export function KlineChart({
     // bars are applied in the update effect; this effect only (re)creates the chart shell.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [volumeKnown, synthetic]);
+
+  useEffect(() => {
+    const macdHist = macdHistRef.current;
+    const dif = difRef.current;
+    const dea = deaRef.current;
+    const kdjK = kdjKRef.current;
+    const kdjD = kdjDRef.current;
+    const kdjJ = kdjJRef.current;
+    if (!macdHist || !dif || !dea || !kdjK || !kdjD || !kdjJ) return;
+    const showMacd = subIndicator === "macd";
+    macdHist.applyOptions({ visible: showMacd });
+    dif.applyOptions({ visible: showMacd });
+    dea.applyOptions({ visible: showMacd });
+    kdjK.applyOptions({ visible: !showMacd });
+    kdjD.applyOptions({ visible: !showMacd });
+    kdjJ.applyOptions({ visible: !showMacd });
+    for (const line of kdjLinesRef.current) {
+      kdjK.removePriceLine(line);
+    }
+    kdjLinesRef.current = showMacd
+      ? []
+      : [20, 80].map((level) =>
+          kdjK.createPriceLine({
+            price: level,
+            color: "rgba(111, 103, 92, 0.35)",
+            lineWidth: 1,
+            lineStyle: LineStyle.Dashed,
+            axisLabelVisible: false,
+            title: "",
+          }),
+        );
+  }, [subIndicator, volumeKnown, synthetic]);
 
   useEffect(() => {
     const chart = chartRef.current;
@@ -359,18 +469,23 @@ export function KlineChart({
     const macdHist = macdHistRef.current;
     const dif = difRef.current;
     const dea = deaRef.current;
-    if (!chart || !candles || !ma5 || !ma10 || !ma20 || !macdHist || !dif || !dea || bars.length === 0) return;
+    const kdjK = kdjKRef.current;
+    const kdjD = kdjDRef.current;
+    const kdjJ = kdjJRef.current;
+    if (!chart || !candles || !ma5 || !ma10 || !ma20 || !macdHist || !dif || !dea || !kdjK || !kdjD || !kdjJ || bars.length === 0) return;
 
     const timeScale = chart.timeScale();
     const previousCount = prevBarCountRef.current;
     const visible = previousCount > 0 && hasFittedRef.current ? timeScale.getVisibleLogicalRange() : null;
 
     const warmup = warmupCloses ?? [];
-    byDateRef.current = buildLookup(bars, warmup);
+    const hlcWarmup = warmupHlc ?? [];
+    byDateRef.current = buildLookup(bars, warmup, hlcWarmup);
     const ind = indicatorsForVisible(
       warmup,
       bars.map((bar) => bar.close),
     );
+    const kdj = kdjForVisible(hlcWarmup, bars);
 
     candles.setData(
       bars.map((bar, index) => ({
@@ -408,6 +523,9 @@ export function KlineChart({
     );
     dif.setData(linePoints(bars, ind.dif));
     dea.setData(linePoints(bars, ind.dea));
+    kdjK.setData(linePoints(bars, kdj.k));
+    kdjD.setData(linePoints(bars, kdj.d));
+    kdjJ.setData(linePoints(bars, kdj.j));
 
     const list: SeriesMarker<Time>[] = [];
     for (const marker of markers ?? []) {
@@ -427,7 +545,7 @@ export function KlineChart({
     restoreVisibleRange(timeScale, visible, previousCount, bars.length, initialVisibleRef.current);
     prevBarCountRef.current = bars.length;
     hasFittedRef.current = true;
-  }, [bars, markers, warmupCloses]);
+  }, [bars, markers, warmupCloses, warmupHlc]);
 
   useLayoutEffect(() => {
     const tooltip = tooltipRef.current;
@@ -460,12 +578,16 @@ export function KlineChart({
             prevClose={hover.prevClose}
             volumeKnown={volumeKnown}
             dateLabel={(formatDate ?? defaultDateLabel)(hover.bar)}
+            subIndicator={subIndicator}
             ma5={hover.ma5}
             ma10={hover.ma10}
             ma20={hover.ma20}
             dif={hover.dif}
             dea={hover.dea}
             macd={hover.macd}
+            kdjK={hover.kdjK}
+            kdjD={hover.kdjD}
+            kdjJ={hover.kdjJ}
           />
         </div>
       )}
@@ -524,23 +646,31 @@ function TooltipBody({
   prevClose,
   volumeKnown,
   dateLabel,
+  subIndicator,
   ma5,
   ma10,
   ma20,
   dif,
   dea,
   macd,
+  kdjK,
+  kdjD,
+  kdjJ,
 }: {
   bar: Bar;
   prevClose: number | null;
   volumeKnown: boolean;
   dateLabel: string;
+  subIndicator: SubIndicator;
   ma5: number | null;
   ma10: number | null;
   ma20: number | null;
   dif: number | null;
   dea: number | null;
   macd: number | null;
+  kdjK: number | null;
+  kdjD: number | null;
+  kdjJ: number | null;
 }) {
   const change = prevClose != null ? bar.close - prevClose : null;
   const pct = prevClose != null && prevClose !== 0 ? (bar.close - prevClose) / prevClose : null;
@@ -566,10 +696,20 @@ function TooltipBody({
     { label: "MA5", value: ma5 == null ? "—" : formatNumber(ma5) },
     { label: "MA10", value: ma10 == null ? "—" : formatNumber(ma10) },
     { label: "MA20", value: ma20 == null ? "—" : formatNumber(ma20) },
-    { label: "DIF", value: dif == null ? "—" : formatNumber(dif, 3) },
-    { label: "DEA", value: dea == null ? "—" : formatNumber(dea, 3) },
-    { label: "MACD", value: macd == null ? "—" : formatNumber(macd, 3), tone: macd },
   );
+  if (subIndicator === "kdj") {
+    rows.push(
+      { label: "K", value: kdjK == null ? "—" : formatNumber(kdjK, 2) },
+      { label: "D", value: kdjD == null ? "—" : formatNumber(kdjD, 2) },
+      { label: "J", value: kdjJ == null ? "—" : formatNumber(kdjJ, 2) },
+    );
+  } else {
+    rows.push(
+      { label: "DIF", value: dif == null ? "—" : formatNumber(dif, 3) },
+      { label: "DEA", value: dea == null ? "—" : formatNumber(dea, 3) },
+      { label: "MACD", value: macd == null ? "—" : formatNumber(macd, 3), tone: macd },
+    );
+  }
 
   return (
     <>

@@ -1,7 +1,10 @@
 /**
- * 均线与 MACD（A 股常见算法）。
- * DIF = EMA12 − EMA26，DEA = DIF 的 EMA9，柱 = 2×(DIF−DEA)。
- * EMA 以对应周期的 SMA 作种子；不足种子长度的位置为 null。
+ * 均线、MACD 与 KDJ（A 股常见算法）。
+ * - MACD(12,26,9)：DIF = EMA12 − EMA26，DEA = DIF 的 EMA9，柱 = 2×(DIF−DEA)。
+ *   EMA 以对应周期的 SMA 作种子；不足种子长度的位置为 null。
+ * - KDJ(9,3,3)：9 日 RSV = (C − L9) / (H9 − L9) × 100（H9 = L9 时按 50），
+ *   K/D 初始为 50，按 K = 2/3×前K + 1/3×RSV，D = 2/3×前D + 1/3×K，J = 3K − 2D 递推；
+ *   前 8 根不足 9 日窗口时为 null。
  */
 
 /** 让可见窗口第一根就有完整 MACD(12,26,9) 的建议预热根数（只用来算，不画进窗口）。 */
@@ -132,4 +135,75 @@ export function warmupClosesFrom(closes: number[], visibleStart: number, limit =
   if (visibleStart <= 0) return [];
   const from = Math.max(0, visibleStart - limit);
   return closes.slice(from, visibleStart);
+}
+
+/** 仅含 [high, low, close] 的无日期预热元组，用于 KDJ 等需要高低价的指标预热。 */
+export type HlcTuple = [number, number, number];
+
+export type KdjPoint = {
+  k: number | null;
+  d: number | null;
+  j: number | null;
+};
+
+export type VisibleKdj = {
+  k: (number | null)[];
+  d: (number | null)[];
+  j: (number | null)[];
+};
+
+/** KDJ(9,3,3) 序列：前 n−1 根为 null，之后以 K0=50、D0=50 递推。 */
+export function kdjSeries(hlc: HlcTuple[], n = 9, m1 = 3, m2 = 3): KdjPoint[] {
+  const out: KdjPoint[] = Array.from({ length: hlc.length }, () => ({ k: null, d: null, j: null }));
+  if (n <= 0 || m1 <= 0 || m2 <= 0 || hlc.length < n) return out;
+  let prevK = 50;
+  let prevD = 50;
+  for (let i = n - 1; i < hlc.length; i += 1) {
+    let highN = -Infinity;
+    let lowN = Infinity;
+    for (let j = i - n + 1; j <= i; j += 1) {
+      const [h, l] = hlc[j];
+      if (h > highN) highN = h;
+      if (l < lowN) lowN = l;
+    }
+    const close = hlc[i][2];
+    const span = highN - lowN;
+    const rsv = Number.isFinite(span) && Number.isFinite(close) && span > 0 ? ((close - lowN) / span) * 100 : 50;
+    const k = ((m1 - 1) * prevK + rsv) / m1;
+    const d = ((m2 - 1) * prevD + k) / m2;
+    const j = 3 * k - 2 * d;
+    prevK = k;
+    prevD = d;
+    out[i] = { k, d, j };
+  }
+  return out;
+}
+
+/** 用「预热 HLC + 可见 K 线」算 KDJ，只返回与可见窗口等长的序列。 */
+export function kdjForVisible(
+  warmupHlc: HlcTuple[],
+  visibleBars: Array<{ high: number; low: number; close: number }>,
+  n = 9,
+  m1 = 3,
+  m2 = 3,
+): VisibleKdj {
+  const combined: HlcTuple[] = warmupHlc.concat(visibleBars.map((bar) => [bar.high, bar.low, bar.close]));
+  const start = warmupHlc.length;
+  const series = kdjSeries(combined, n, m1, m2).slice(start);
+  return {
+    k: series.map((p) => p.k),
+    d: series.map((p) => p.d),
+    j: series.map((p) => p.j),
+  };
+}
+
+/** 从完整 K 线序列里切出可见窗口左侧最多 limit 根 [high, low, close] 作预热（不含 visibleStart 本身，也不带日期）。 */
+export function warmupHlcFrom(
+  bars: Array<{ high: number; low: number; close: number }>,
+  visibleStart: number,
+  limit = INDICATOR_WARMUP_BARS,
+): HlcTuple[] {
+  if (visibleStart <= 0) return [];
+  const from = Math.max(0, visibleStart - limit);
+  return bars.slice(from, visibleStart).map((bar) => [bar.high, bar.low, bar.close]);
 }

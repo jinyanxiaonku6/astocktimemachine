@@ -236,6 +236,15 @@ export async function sessionFromRequest(request: Request): Promise<Account | nu
   return verifySession(readCookie(request.headers.get("cookie"), SESSION_COOKIE));
 }
 
+/** 让该账号所有已登录设备的会话与未使用的扫码链接立刻失效（不改登录码）。 */
+export async function revokeAllSessions(playerId: string, now = new Date()): Promise<boolean> {
+  const result = await getScoresDb().execute({
+    sql: "UPDATE player_account SET session_epoch = session_epoch + 1, updated_at = ? WHERE player_id = ?",
+    args: [now.toISOString(), playerId],
+  });
+  return result.rowsAffected === 1;
+}
+
 export function sessionCookieHeader(value: string, secure: boolean): string {
   return `${SESSION_COOKIE}=${encodeURIComponent(value)}; Path=/; Max-Age=${SESSION_DAYS * 86400}; HttpOnly; SameSite=Lax${secure ? "; Secure" : ""}`;
 }
@@ -256,8 +265,18 @@ function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
 
-/** 已登录设备生成一次性登录链接令牌，5 分钟有效。 */
+/** 清理已过期的一次性登录链接（严格排除 ranking-opt: 披露标记行）。 */
+export async function cleanupExpiredLinks(now = new Date()): Promise<number> {
+  const result = await getScoresDb().execute({
+    sql: "DELETE FROM player_login_link WHERE expires_at < ? AND token_hash NOT LIKE 'ranking-opt:%'",
+    args: [now.toISOString()],
+  });
+  return result.rowsAffected ?? 0;
+}
+
+/** 已登录设备生成一次性登录链接令牌，5 分钟有效。顺手清理已过期行（若令牌无删表权限则静默跳过）。 */
 export async function createLoginLink(account: Account, now = new Date()): Promise<{ token: string; expiresAt: string }> {
+  await cleanupExpiredLinks(now).catch(() => {});
   const token = randomBytes(24).toString("base64url");
   const expiresAt = new Date(now.getTime() + LINK_TTL_MS).toISOString();
   await getScoresDb().execute({

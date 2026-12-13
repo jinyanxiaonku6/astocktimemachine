@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { KlineChart, type KlineMarker } from "@/components/kline-chart";
+import { KlineChart, type KlineMarker, type SubIndicator } from "@/components/kline-chart";
 import { normalizeGameId, randomGameId } from "@/lib/challenge/id";
 import {
   adoptAccount,
@@ -25,7 +25,7 @@ import {
   type MergePlan,
   type Player,
 } from "@/lib/challenge/client";
-import { AuthDialog, DeviceLinkDialog, LoginCodeDialog, MergeDialog } from "@/components/challenge-account";
+import { AuthDialog, DeviceLinkDialog, LoginCodeDialog, LogoutDialog, MergeDialog } from "@/components/challenge-account";
 import { ChallengeCurveDialog } from "@/components/challenge-analytics";
 import { MarginTradePanel } from "@/components/margin-trade-panel";
 import { ConfirmStartDialog, ShareGameButton, payloadFromView } from "@/components/challenge-share";
@@ -165,10 +165,13 @@ export function ChallengeApp() {
   const [replayId, setReplayId] = useState<string | null>(null);
   const [pendingStart, setPendingStart] = useState<{ id: string; currentId: string; mode: ScoreMode } | null>(null);
   const [startMode, setStartMode] = useState<ScoreMode>("normal");
+  const [subIndicator, setSubIndicator] = useState<SubIndicator>("macd");
   const [rulesOpen, setRulesOpen] = useState(false);
   const [session, setSession] = useState<AccountInfo | null>(null);
   const [authOpen, setAuthOpen] = useState(false);
   const [linkOpen, setLinkOpen] = useState(false);
+  const [logoutOpen, setLogoutOpen] = useState(false);
+  const [logoutBusy, setLogoutBusy] = useState(false);
   const [newCode, setNewCode] = useState<{ name: string; code: string } | null>(null);
   const [merge, setMerge] = useState<{ fromPlayerId: string; plan: MergePlan } | null>(null);
   const [mergeBusy, setMergeBusy] = useState(false);
@@ -312,9 +315,10 @@ export function ChallengeApp() {
     if (boardState === "failed") retryBoard();
   };
 
-  const logout = async () => {
+  const logout = async (all = false) => {
+    setLogoutBusy(true);
     try {
-      await logoutAccount();
+      await logoutAccount(all ? { all: true } : undefined);
     } catch {
       /* 清不掉也照样换成匿名玩家 */
     }
@@ -404,6 +408,7 @@ export function ChallengeApp() {
   }, [view]);
 
   const chartWarmupCloses = view?.warmupCloses ?? [];
+  const chartWarmupHlc = view?.warmupHlc ?? [];
 
   const chartMarkers = useMemo<KlineMarker[]>(() => {
     if (!view) return [];
@@ -570,7 +575,7 @@ export function ChallengeApp() {
                 <Button size="xs" className="sm:h-8 sm:px-3 sm:text-sm" variant="outline" onClick={() => setLinkOpen(true)}>
                   登录新设备
                 </Button>
-                <Button size="xs" className="sm:h-8 sm:px-3 sm:text-sm" variant="outline" onClick={() => void logout()}>
+                <Button size="xs" className="sm:h-8 sm:px-3 sm:text-sm" variant="outline" onClick={() => setLogoutOpen(true)}>
                   退出
                 </Button>
               </>
@@ -735,16 +740,35 @@ export function ChallengeApp() {
 
           <div className="mt-3 grid items-start gap-3 sm:mt-6 sm:gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
             <section className="min-w-0 border border-border bg-card p-2.5 sm:p-3 lg:col-start-1 lg:row-start-1">
-              <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 px-1 sm:mb-2">
+              <div className="mb-1.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-1 sm:mb-2">
                 <p className="text-base sm:text-lg" style={{ fontFamily: KAI }}>
                   {finished ? "复盘" : today.t === 0 ? "开局日" : `持有期第 ${today.t} 天`}
                   <span className="ml-2 text-xs text-muted-foreground sm:text-sm">
                     {today.t} / {holdDays}
                   </span>
                 </p>
-                <p className="text-[11px] text-muted-foreground sm:text-xs">
-                  <span className="hidden sm:inline">不复权日 K · 红涨绿跌 · </span>灰 MA5 · 橙 MA10 · 蓝 MA20 · MACD
-                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="text-[11px] text-muted-foreground sm:text-xs">
+                    <span className="hidden sm:inline">不复权日 K · 红涨绿跌 · </span>
+                    {subIndicator === "macd"
+                      ? "灰 MA5 · 橙 MA10 · 蓝 MA20 · MACD"
+                      : "灰 MA5 · 橙 MA10 · 蓝 MA20 · 棕 K · 蓝 D · 紫 J"}
+                  </p>
+                  <div className="flex items-center gap-1" role="radiogroup" aria-label="副图指标">
+                    {(["macd", "kdj"] as const).map((item) => (
+                      <Button
+                        key={item}
+                        size="xs"
+                        role="radio"
+                        aria-checked={subIndicator === item}
+                        variant={subIndicator === item ? "default" : "outline"}
+                        onClick={() => setSubIndicator(item)}
+                      >
+                        {item.toUpperCase()}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
               </div>
               <KlineChart
                 bars={chartBars}
@@ -752,6 +776,8 @@ export function ChallengeApp() {
                 markers={chartMarkers}
                 initialVisibleBars={INITIAL_VISIBLE_BARS}
                 warmupCloses={chartWarmupCloses}
+                warmupHlc={chartWarmupHlc}
+                subIndicator={subIndicator}
                 heightClassName="h-[310px] sm:h-[460px] lg:h-[540px]"
               />
             </section>
@@ -936,6 +962,15 @@ export function ChallengeApp() {
       {authOpen && player && <AuthDialog player={player} onRegistered={registered} onClose={() => setAuthOpen(false)} />}
       {newCode && <LoginCodeDialog name={newCode.name} code={newCode.code} onDone={() => setNewCode(null)} />}
       {linkOpen && <DeviceLinkDialog onClose={() => setLinkOpen(false)} />}
+      {logoutOpen && session && (
+        <LogoutDialog
+          name={session.name}
+          busy={logoutBusy}
+          onLogoutLocal={() => void logout(false)}
+          onLogoutAll={() => void logout(true)}
+          onClose={() => setLogoutOpen(false)}
+        />
+      )}
       {merge && session && (
         <MergeDialog
           name={session.name}

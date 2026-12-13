@@ -116,6 +116,8 @@ export type Kline = {
   bars: Bar[];
   /** 可见 K 线之前的收盘价，只给均线/MACD 预热，不画进图。 */
   warmupCloses?: number[];
+  /** 可见 K 线之前的 [high, low, close]，只给 KDJ 预热，不带日期也不画进图。 */
+  warmupHlc?: [number, number, number][];
   quote: {
     tradeDate: string | null;
     open: number | null;

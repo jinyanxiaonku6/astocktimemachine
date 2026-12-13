@@ -15,7 +15,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { KlineChart } from "@/components/kline-chart";
+import { KlineChart, type SubIndicator } from "@/components/kline-chart";
 import { DateConfirmInput, DateJumpControls } from "@/components/date-jump-controls";
 import { PaperTradingPanel } from "@/components/paper-trading-panel";
 import { cn } from "@/lib/utils";
@@ -64,6 +64,7 @@ export function MarketApp({ urlDate }: { urlDate: string | null }) {
   const [loading, setLoading] = useState(true);
   const [selection, setSelection] = useState<Selection>({ kind: "index", code: "sh000001" });
   const [range, setRange] = useState<(typeof RANGES)[number]["id"]>("250");
+  const [subIndicator, setSubIndicator] = useState<SubIndicator>("macd");
   const [kline, setKline] = useState<Kline | null>(null);
   const [klineMessage, setKlineMessage] = useState<string | null>(null);
   const [klineLoading, setKlineLoading] = useState(false);
@@ -918,14 +919,31 @@ export function MarketApp({ urlDate }: { urlDate: string | null }) {
                   <h2 className="text-sm">{klineLoading ? "正在取 K 线…" : "K 线"}</h2>
                 )}
               </div>
-              <div className="flex gap-1 px-3 py-2">
+              <div className="flex flex-wrap items-center gap-1 px-3 py-2">
                 {RANGES.map((item) => (
                   <Button key={item.id} size="sm" variant={range === item.id ? "default" : "outline"} onClick={() => setRange(item.id)}>
                     {item.label}
                   </Button>
                 ))}
+                <div className="ml-1 flex items-center gap-1 border-l border-border pl-2" role="radiogroup" aria-label="副图指标">
+                  {(["macd", "kdj"] as const).map((item) => (
+                    <Button
+                      key={item}
+                      size="sm"
+                      role="radio"
+                      aria-checked={subIndicator === item}
+                      variant={subIndicator === item ? "default" : "outline"}
+                      onClick={() => setSubIndicator(item)}
+                    >
+                      {item.toUpperCase()}
+                    </Button>
+                  ))}
+                </div>
                 <span className="ml-auto self-center text-[11px] text-muted-foreground">
-                  灰 MA5 · 橙 MA10 · 蓝 MA20 · 下方 MACD{klineLoading ? " · 正在更新" : ""}
+                  {subIndicator === "macd"
+                    ? "灰 MA5 · 橙 MA10 · 蓝 MA20 · 下方 MACD"
+                    : "灰 MA5 · 橙 MA10 · 蓝 MA20 · 棕 K · 蓝 D · 紫 J"}
+                  {klineLoading ? " · 正在更新" : ""}
                 </span>
               </div>
               {klineMessage && <p className="px-3 pb-3 text-sm text-muted-foreground">{klineMessage}</p>}
@@ -935,6 +953,8 @@ export function MarketApp({ urlDate }: { urlDate: string | null }) {
                   bars={kline.bars}
                   volumeKnown={kline.volumeKnown}
                   warmupCloses={kline.warmupCloses ?? []}
+                  warmupHlc={kline.warmupHlc ?? []}
+                  subIndicator={subIndicator}
                   onRequestJump={(date) => {
                     if (canNavigateTo(readAccount(), asOfRef.current, date)) setPendingJump(date);
                   }}

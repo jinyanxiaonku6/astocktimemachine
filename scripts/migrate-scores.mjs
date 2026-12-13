@@ -9,6 +9,7 @@
 //   002 加 mode 列并重建表（一个事务；表里已有 mode 列时跳过，所以整个脚本可以重复执行）
 //   003 新增账号表 player_account / player_login_link（IF NOT EXISTS，只新增表，不改任何已有表，可重复执行）
 //   004 新增总榜披露表 player_ranking_opt_in（IF NOT EXISTS，只新增表，可重复执行）
+//   005 新增复盘云同步表 review_state（IF NOT EXISTS，只新增表，可重复执行）
 import { createClient } from "@libsql/client";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -59,7 +60,11 @@ console.log("003 已执行：账号表就绪（只新增表）");
 await client.batch(statementsOf("004_ranking_opt_in.sql"), "write");
 console.log("004 已执行：总榜披露表就绪（只新增表）");
 
-const rows = (await client.execute("SELECT name FROM sqlite_master WHERE name LIKE '%challenge_score%' OR name LIKE 'player_%' ORDER BY name")).rows;
+// 005
+await client.batch(statementsOf("005_review_state.sql"), "write");
+console.log("005 已执行：复盘云同步表就绪（只新增表）");
+
+const rows = (await client.execute("SELECT name FROM sqlite_master WHERE name LIKE '%challenge_score%' OR name LIKE 'player_%' OR name = 'review_state' ORDER BY name")).rows;
 console.log(`迁移完成：${target}`);
 console.log(rows.map((row) => `  ${row.name}`).join("\n"));
 client.close();

@@ -1,5 +1,5 @@
 import { MarketError } from "@/lib/db";
-import { errorResponse } from "@/lib/http";
+import { errorResponse, logServerError } from "@/lib/http";
 import { ChallengeError } from "@/lib/challenge/game";
 import { parseMode, type ChallengeMode } from "@/lib/challenge/margin";
 import { scoresEnabled } from "@/lib/challenge/scores-db";
@@ -17,12 +17,21 @@ export async function readJson(request: Request): Promise<Record<string, unknown
 
 export function failure(error: unknown): Response {
   if (error instanceof AccountError) {
+    if (error.status >= 500) {
+      logServerError(error, { scope: "account", status: error.status, code: error.code });
+    }
     return Response.json({ error: error.code, message: error.message, ...(error.extra ?? {}) }, { status: error.status });
   }
   if (error instanceof ChallengeError) {
+    if (error.status >= 500) {
+      logServerError(error, { scope: "challenge", status: error.status, code: "CHALLENGE" });
+    }
     return Response.json({ error: "CHALLENGE", message: error.message }, { status: error.status });
   }
   if (error instanceof MarketError) {
+    if (error.status >= 500) {
+      logServerError(error, { scope: "challenge", status: error.status, code: error.code });
+    }
     return Response.json({ error: error.code, message: error.message }, { status: error.status });
   }
   return errorResponse(error);

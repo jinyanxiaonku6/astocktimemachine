@@ -131,7 +131,8 @@ export const loginAccount = (p: { name: string; code: string }) => post<AccountI
 export const renameAccountOnServer = (p: { name: string }) => post<AccountInfo>("/api/account/rename", p);
 export const createDeviceLink = () => post<{ token: string; expiresAt: string }>("/api/account/device-link", {});
 export const deviceLogin = (p: { token: string }) => post<AccountInfo>("/api/account/device-login", p);
-export const logoutAccount = () => post<{ ok: true }>("/api/account/logout", {});
+export const logoutAccount = (options?: { all?: boolean }) =>
+  post<{ ok: true; revokedAll?: boolean }>("/api/account/logout", options?.all ? { all: true } : {});
 export const mergeAccount = (p: { fromPlayerId: string; dryRun?: boolean }) =>
   post<{ plan: MergePlan; merged: boolean }>("/api/account/merge", p);
 export async function fetchMe(): Promise<AccountInfo | null> {

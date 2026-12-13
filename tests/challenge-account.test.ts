@@ -14,13 +14,21 @@ delete process.env.TURSO_DATABASE_URL;
 delete process.env.TURSO_WRITE_AUTH_TOKEN;
 
 import { HOLD_DAYS, type ChallengeBar, type ChallengeOrder, type GameData } from "../lib/challenge/game";
-import { resetRateLimits } from "../lib/challenge/ratelimit";
+import {
+  checkLoginBackoff,
+  clearLoginFailures,
+  recordLoginFailure,
+  resetRateLimits,
+} from "../lib/challenge/ratelimit";
+import { sanitizeLogMessage } from "../lib/http";
+import { mergeReviewStates } from "../lib/review-cloud";
 import { boardFor, buildScoreRecord, insertScore, myRecord } from "../lib/challenge/scores";
 import {
   AccountError,
   SESSION_COOKIE,
   accountByPlayer,
   checkAnonymousRename,
+  cleanupExpiredLinks,
   consumeLoginLink,
   createLoginLink,
   issueSession,
@@ -32,6 +40,7 @@ import {
   registerAccount,
   renameAccount,
   resolveScoreName,
+  revokeAllSessions,
   verifySession,
 } from "../lib/challenge/account";
 import {
@@ -42,11 +51,13 @@ import {
   verifyLoginCode,
 } from "../lib/challenge/login-code.mjs";
 import { POST as loginRoute } from "../app/api/account/login/route";
+import { POST as logoutRoute } from "../app/api/account/logout/route";
 import { POST as registerRoute } from "../app/api/account/register/route";
 import { POST as deviceLinkRoute } from "../app/api/account/device-link/route";
 import { POST as deviceLoginRoute } from "../app/api/account/device-login/route";
 import { GET as meRoute } from "../app/api/account/me/route";
 import { POST as nicknameRoute } from "../app/api/challenge/nickname/route";
+import { GET as reviewStateGet, PUT as reviewStatePut } from "../app/api/review/state/route";
 
 beforeEach(() => resetRateLimits());
 
@@ -270,13 +281,42 @@ test("login by ID + code: case-insensitive ID, wrong code and unknown ID look th
   assert.match(https.headers.get("set-cookie") ?? "", /Secure/);
 });
 
-test("login rate limit: per ID and per IP", async () => {
-  await registerAccount(pid("rl"), "RateMe");
-  // 同一个 ID：第 11 次起被限
-  for (let i = 0; i < 10; i += 1) assert.equal((await post(loginRoute, { name: "RateMe", code: "K7M2-QX9P-H4TR" }, { "x-forwarded-for": `1.1.1.${i}` })).status, 401);
-  const limited = await post(loginRoute, { name: "rateme", code: "K7M2-QX9P-H4TR" }, { "x-forwarded-for": "1.1.1.99" });
+test("login rate limit: progressive per-ID backoff with reset on success, and per-IP window", async () => {
+  const { loginCode } = await registerAccount(pid("rl"), "RateMe");
+  // 同一个 ID：前 4 次输错不锁，成功登录会清零失败计数
+  for (let i = 0; i < 4; i += 1) {
+    assert.equal((await post(loginRoute, { name: "RateMe", code: "K7M2-QX9P-H4TR" }, { "x-forwarded-for": `1.1.1.${i}` })).status, 401);
+  }
+  assert.equal((await post(loginRoute, { name: "rateme", code: loginCode }, { "x-forwarded-for": "1.1.1.10" })).status, 200);
+  // 清零后重新连续输错 5 次，第 5 次输错触发 30 秒冷却，第 6 次立即被限 429
+  for (let i = 0; i < 5; i += 1) {
+    assert.equal((await post(loginRoute, { name: "RateMe", code: "K7M2-QX9P-H4TR" }, { "x-forwarded-for": `1.1.2.${i}` })).status, 401);
+  }
+  const limited = await post(loginRoute, { name: "rateme", code: "K7M2-QX9P-H4TR" }, { "x-forwarded-for": "1.1.2.99" });
   assert.equal(limited.status, 429);
-  assert.ok(Number(limited.headers.get("retry-after")) > 0);
+  const retryAfter = Number(limited.headers.get("retry-after"));
+  assert.ok(retryAfter > 0 && retryAfter <= 30);
+
+  // 纯函数验证渐进阶梯：30s → 60s → 120s → 300s 封顶，成功后清零
+  let t = 1_000_000;
+  for (let i = 0; i < 4; i += 1) {
+    assert.equal(recordLoginFailure("k-step", t).lockSec, 0);
+    assert.equal(checkLoginBackoff("k-step", t).ok, true);
+  }
+  assert.equal(recordLoginFailure("k-step", t).lockSec, 30);
+  assert.equal(checkLoginBackoff("k-step", t + 10_000).ok, false);
+  t += 31_000;
+  assert.equal(checkLoginBackoff("k-step", t).ok, true);
+  assert.equal(recordLoginFailure("k-step", t).lockSec, 60);
+  t += 61_000;
+  assert.equal(recordLoginFailure("k-step", t).lockSec, 120);
+  t += 121_000;
+  assert.equal(recordLoginFailure("k-step", t).lockSec, 300);
+  t += 301_000;
+  assert.equal(recordLoginFailure("k-step", t).lockSec, 300, "封顶 5 分钟");
+  clearLoginFailures("k-step");
+  assert.equal(checkLoginBackoff("k-step", t).ok, true);
+
   // 换 ID 但同一个 IP：第 21 次起被限
   resetRateLimits();
   for (let i = 0; i < 20; i += 1) assert.equal((await post(loginRoute, { name: `Guess${i}`, code: "K7M2-QX9P-H4TR" }, { "x-forwarded-for": "2.2.2.2" })).status, 401);
@@ -491,4 +531,158 @@ test("register route: sets the session cookie, shows the code once, same device 
   assert.equal(taken.status, 409);
   assert.equal(((await taken.json()) as { error: string }).error, "NAME_TAKEN");
   assert.equal((await post(registerRoute, { playerId: "bad", name: "X" })).status, 400);
+});
+
+// ---------- 退出全部设备、过期链接清理、日志脱敏、复盘云同步 ----------
+
+test("logout all devices bumps session_epoch without changing login code; local logout leaves other devices alive", async () => {
+  const { account, loginCode } = await registerAccount(pid("loall"), "LogoutAllMe");
+  const sessionA = issueSession(account);
+  const sessionB = issueSession(account);
+  const link = await createLoginLink(account);
+  const cookieA = `${SESSION_COOKIE}=${encodeURIComponent(sessionA)}`;
+
+  // 仅退出本机：清 cookie，但 sessionB 依然有效
+  const localOut = await post(logoutRoute, {}, { cookie: cookieA });
+  assert.equal(localOut.status, 200);
+  assert.match(localOut.headers.get("set-cookie") ?? "", /Max-Age=0/);
+  assert.ok(await verifySession(sessionB), "其他设备仍然在线");
+
+  // 退出全部设备：sessionA、sessionB 与未用扫码链接全部失效，但登录码仍可用
+  const allOut = await post(logoutRoute, { all: true }, { cookie: cookieA });
+  assert.equal(allOut.status, 200);
+  const body = (await allOut.json()) as { ok: boolean; revokedAll: boolean };
+  assert.equal(body.revokedAll, true);
+  assert.equal(await verifySession(sessionA), null);
+  assert.equal(await verifySession(sessionB), null);
+  assert.equal(await consumeLoginLink(link.token), null);
+  const relogin = await loginWithCode("LogoutAllMe", loginCode);
+  assert.equal(relogin?.epoch, 2, "登录码不变，重新登录后 epoch 递增");
+  assert.equal(await revokeAllSessions(pid("nobody")), false);
+});
+
+test("expired login link cleanup deletes expired links while strictly preserving active links and ranking-opt rows", async () => {
+  const { account } = await registerAccount(pid("cln"), "CleanLinkMe");
+  const past = new Date("2025-01-01T00:00:00Z");
+  const future = new Date("2028-01-01T00:00:00Z");
+  // 先生成未过期链接，再插入一条已过期链接与一条 ranking-opt 标记行
+  const active = await createLoginLink(account, future);
+  const db = createClient({ url: `file:${scoresFile}` });
+  await db.execute({
+    sql: `INSERT OR REPLACE INTO player_login_link (token_hash, player_id, session_epoch, created_at, expires_at)
+          VALUES (?, ?, 1, '2025-01-01T00:00:00.000Z', '2025-01-01T00:05:00.000Z')`,
+    args: ["a".repeat(64), account.playerId],
+  });
+  await db.execute({
+    sql: `INSERT OR REPLACE INTO player_login_link (token_hash, player_id, session_epoch, created_at, expires_at)
+          VALUES (?, ?, 1, '2025-01-01T00:00:00.000Z', '2025-01-01T00:00:00.000Z')`,
+    args: [`ranking-opt:${account.playerId}`, account.playerId],
+  });
+  db.close();
+
+  // 脚本 dry-run 能识别待清理过期行
+  const dry = runScript("scripts/cleanup-expired-links.mjs", ["--dry-run"], scoresFile);
+  assert.equal(dry.status, 0, dry.stderr);
+  assert.match(dry.stdout, /待清理过期链接：[1-9]/);
+  // cleanupExpiredLinks 清掉过期链接并保留 ranking-opt 行和未过期链接
+  const deleted = await cleanupExpiredLinks(new Date("2026-12-13T00:00:00Z"));
+  assert.ok(deleted >= 1);
+
+  // createLoginLink 也会顺手清理更早的过期链接
+  await createLoginLink(account, past);
+  await createLoginLink(account, future);
+  const afterAuto = await cleanupExpiredLinks(future);
+  assert.equal(afterAuto, 0, "createLoginLink 已自动清掉过期的旧链接");
+
+  const checkDb = createClient({ url: `file:${scoresFile}` });
+  const optRows = (
+    await checkDb.execute({
+      sql: "SELECT token_hash FROM player_login_link WHERE token_hash = ?",
+      args: [`ranking-opt:${account.playerId}`],
+    })
+  ).rows;
+  checkDb.close();
+  assert.equal(optRows.length, 1, "ranking-opt 标记行绝不能被误删");
+  assert.equal((await consumeLoginLink(active.token, future))?.playerId, account.playerId, "未过期链接仍可用");
+});
+
+test("sanitizeLogMessage flattens lines and redacts tokens, JWTs, hashes and URL creds", () => {
+  const dirty =
+    "fail\nBearer abc.123_xyz\neyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.sig123\nscrypt$16384$8$1$aa$bb\ntoken=supersecret\nlibsql://user:pass@host/db";
+  const clean = sanitizeLogMessage(dirty);
+  assert.ok(!clean.includes("\n"));
+  assert.ok(!clean.includes("abc.123_xyz"));
+  assert.ok(!clean.includes("eyJhbGci"));
+  assert.ok(!clean.includes("scrypt$"));
+  assert.ok(!clean.includes("supersecret"));
+  assert.ok(!clean.includes("user:pass"));
+});
+
+test("review cloud state API: requires session, round-trips state, validates payload, and merges first sync", async () => {
+  // 未登录返回 401
+  const unauth = await reviewStateGet(new Request("http://localhost/api/review/state"));
+  assert.equal(unauth.status, 401);
+
+  const { account } = await registerAccount(pid("rv"), "ReviewUser");
+  const cookie = `${SESSION_COOKIE}=${encodeURIComponent(issueSession(account))}`;
+
+  // 初次读取返回 state: null
+  const empty = await reviewStateGet(new Request("http://localhost/api/review/state", { headers: { cookie } }));
+  assert.equal(empty.status, 200);
+  const emptyBody = (await empty.json()) as { state: unknown; updatedAt: string | null };
+  assert.equal(emptyBody.state, null);
+  assert.equal(emptyBody.updatedAt, null);
+
+  // 保存合法复盘状态
+  const payload = {
+    title: "2024 科技复盘",
+    annotations: [{ id: "ev-1", type: "eventLine", tradeDate: "2024-09-24", text: "政策转向" }],
+    portfolios: [{ id: "pf-1", name: "核心持仓", stocks: [{ code: "600519", name: "贵州茅台" }] }],
+  };
+  const saved = await reviewStatePut(
+    new Request("http://localhost/api/review/state", {
+      method: "PUT",
+      headers: { "content-type": "application/json", cookie },
+      body: JSON.stringify(payload),
+    }),
+  );
+  assert.equal(saved.status, 200);
+  assert.ok(((await saved.json()) as { updatedAt: string }).updatedAt);
+
+  // 读回完全一致
+  const loaded = await reviewStateGet(new Request("http://localhost/api/review/state", { headers: { cookie } }));
+  assert.equal(loaded.status, 200);
+  const loadedBody = (await loaded.json()) as { state: typeof payload };
+  assert.deepEqual(loadedBody.state, payload);
+
+  // 非法结构返回 400
+  const bad = await reviewStatePut(
+    new Request("http://localhost/api/review/state", {
+      method: "PUT",
+      headers: { "content-type": "application/json", cookie },
+      body: JSON.stringify({ title: "坏", annotations: [{ id: "x", type: "evil" }], portfolios: [] }),
+    }),
+  );
+  assert.equal(bad.status, 400);
+
+  // mergeReviewStates 去重合并
+  const merged = mergeReviewStates(
+    {
+      title: "云端标题",
+      annotations: [{ id: "a1", type: "eventLine", text: "cloud" }],
+      portfolios: [{ id: "p1", name: "云组合", stocks: [{ code: "600519", name: "茅台" }] }],
+    },
+    {
+      title: "本地标题",
+      annotations: [
+        { id: "a1", type: "eventLine", text: "local-dup" },
+        { id: "a2", type: "arrow", text: "local-new" },
+      ],
+      portfolios: [{ id: "p2", name: "本地组合", stocks: [{ code: "000001", name: "平安银行" }] }],
+    },
+  );
+  assert.equal(merged.title, "云端标题");
+  assert.equal(merged.annotations.length, 2);
+  assert.equal(merged.annotations[0].text, "cloud");
+  assert.equal(merged.portfolios.length, 2);
 });

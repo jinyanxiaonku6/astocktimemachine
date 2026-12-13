@@ -18,7 +18,7 @@ import {
   type OrderSide,
 } from "@/lib/paper-trading";
 import { limitStatus, type Board, type LimitBar, type LimitStatus, exReferencePrice } from "@/lib/challenge/rules";
-import { INDICATOR_WARMUP_BARS, warmupClosesFrom } from "@/lib/indicators";
+import { INDICATOR_WARMUP_BARS, warmupClosesFrom, warmupHlcFrom, type HlcTuple } from "@/lib/indicators";
 
 export const HOLD_DAYS = 20;
 export const HISTORY_BARS = 120;
@@ -214,6 +214,8 @@ export type ChallengeView = {
   bars: Array<{ t: number; open: number; high: number; low: number; close: number; volume: number | null; amount: number | null; totalMv: number | null }>;
   /** 可见窗口之前的收盘价，只给图表算均线/MACD，不带日期 */
   warmupCloses: number[];
+  /** 可见窗口之前的 [high, low, close]，只给图表算 KDJ，不带日期 */
+  warmupHlc: HlcTuple[];
   today: TodayView;
   account: AccountSummary;
   ledger: LedgerItem[];
@@ -539,6 +541,7 @@ export function playGame(game: GameData, stepInput: unknown, ordersInput: unknow
     shownFrom,
     INDICATOR_WARMUP_BARS,
   );
+  const warmupHlc = warmupHlcFrom(game.bars, shownFrom, INDICATOR_WARMUP_BARS);
 
   const view: ChallengeView = {
     id: game.id,
@@ -547,6 +550,7 @@ export function playGame(game: GameData, stepInput: unknown, ordersInput: unknow
     initialCash: INITIAL_CASH,
     bars,
     warmupCloses,
+    warmupHlc,
     today,
     account: summary,
     ledger,

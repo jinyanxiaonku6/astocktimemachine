@@ -176,8 +176,10 @@ export function LoginCodeDialog({ name, code, onDone }: { name: string; code: st
   );
 }
 
+const LINK_TTL_SECONDS = 5 * 60;
+
 function formatLeft(ms: number): string {
-  const total = Math.max(0, Math.ceil(ms / 1000));
+  const total = Math.min(LINK_TTL_SECONDS, Math.max(0, Math.ceil(ms / 1000)));
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
 }
 
@@ -196,6 +198,7 @@ export function DeviceLinkDialog({ onClose }: { onClose: () => void }) {
       const result = await createDeviceLink();
       const url = `${window.location.origin}/challenge/login?t=${result.token}`;
       const qr = await QRCode.toDataURL(url, { width: 240, margin: 1, errorCorrectionLevel: "M" });
+      setNow(Date.now());
       setLink({ url, qr, expiresAt: Date.parse(result.expiresAt) });
     } catch (err) {
       setMessage(errorMessage(err));
@@ -313,6 +316,41 @@ export function MergeDialog({
         </Button>
         <Button size="sm" onClick={onMerge} disabled={busy}>
           合并
+        </Button>
+      </div>
+    </Modal>
+  );
+}
+
+/** 退出账号：可选择仅退出本机，或让所有已登录设备立即下线（登录码不变）。 */
+export function LogoutDialog({
+  name,
+  busy,
+  onLogoutLocal,
+  onLogoutAll,
+  onClose,
+}: {
+  name: string;
+  busy: boolean;
+  onLogoutLocal: () => void;
+  onLogoutAll: () => void;
+  onClose: () => void;
+}) {
+  return (
+    <Modal label="退出账号" title="退出账号">
+      <p className="mt-2 text-sm leading-6 text-muted-foreground">
+        当前已登录账号「<span className="text-foreground">{name}</span>」。
+        「仅退出本机」只清除这台设备的登录状态；「退出全部设备」会立刻让所有已登录设备和未使用的扫码链接失效（登录码不变）。
+      </p>
+      <div className="mt-4 flex flex-wrap justify-end gap-2">
+        <Button size="sm" variant="ghost" onClick={onClose} disabled={busy}>
+          取消
+        </Button>
+        <Button size="sm" variant="outline" onClick={onLogoutAll} disabled={busy}>
+          退出全部设备
+        </Button>
+        <Button size="sm" onClick={onLogoutLocal} disabled={busy}>
+          仅退出本机
         </Button>
       </div>
     </Modal>

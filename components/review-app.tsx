@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toPng } from "html-to-image";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { AuthDialog, LoginCodeDialog } from "@/components/challenge-account";
 import {
   ReviewChart,
   autoExtremaForSeries,
@@ -16,6 +17,7 @@ import {
   type StageAnno,
   type ReviewPanelKey,
 } from "@/components/review-chart";
+import { fetchMe, loadPlayer, savePlayer, type AccountInfo, type Player } from "@/lib/challenge/client";
 import type { ReviewCatalogItem, ReviewKind, ReviewSeries } from "@/lib/review";
 
 type Catalog = {
@@ -47,6 +49,25 @@ type EventCandidate = {
 const LS_ANNO = "hqtm-review-annotations-v1";
 const LS_PORT = "hqtm-review-portfolios-v1";
 const LS_TITLE = "hqtm-review-title-v1";
+const LS_SYNC_OWNER = "hqtm-review-sync-owner-v1";
+
+type SyncStatus = "local" | "loading" | "synced" | "saving" | "unavailable" | "error";
+
+type CloudReviewPayload = {
+  title: string;
+  annotations: ReviewAnnotation[];
+  portfolios: Portfolio[];
+};
+
+function mergeFirstSync(cloud: CloudReviewPayload, local: CloudReviewPayload): CloudReviewPayload {
+  const seenAnno = new Set(cloud.annotations.map((a) => a.id));
+  const seenPort = new Set(cloud.portfolios.map((p) => p.id));
+  return {
+    title: cloud.title && cloud.title !== "复盘图" ? cloud.title : local.title || "复盘图",
+    annotations: [...cloud.annotations, ...local.annotations.filter((a) => !seenAnno.has(a.id))].slice(0, 500),
+    portfolios: [...cloud.portfolios, ...local.portfolios.filter((p) => !seenPort.has(p.id))].slice(0, 100),
+  };
+}
 
 function uid(prefix: string) {
   return prefix + "-" + Math.random().toString(36).slice(2, 10);
@@ -90,8 +111,46 @@ export function ReviewApp() {
   const [stageText, setStageText] = useState("");
   const [exporting, setExporting] = useState(false);
   const [viewMode, setViewMode] = useState<"panels" | "overlay">("panels");
+  const [account, setAccount] = useState<AccountInfo | null>(null);
+  const [player, setPlayer] = useState<Player | null>(null);
+  const [authOpen, setAuthOpen] = useState(false);
+  const [newCode, setNewCode] = useState<{ name: string; code: string } | null>(null);
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>("local");
   const exportRef = useRef<HTMLDivElement>(null);
   const readyRef = useRef(false);
+  const urlTitlePinnedRef = useRef(false);
+  const cloudReadyRef = useRef(false);
+  const skipNextSaveRef = useRef(false);
+  const latestPayloadRef = useRef<CloudReviewPayload>({ title: "复盘图", annotations: [], portfolios: [] });
+  latestPayloadRef.current = { title, annotations, portfolios };
+
+  const pushCloudState = useCallback(async (payload: CloudReviewPayload) => {
+    setSyncStatus("saving");
+    try {
+      const res = await fetch("/api/review/state", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (res.status === 503) {
+        setSyncStatus("unavailable");
+        return;
+      }
+      if (res.status === 401) {
+        setAccount(null);
+        cloudReadyRef.current = false;
+        setSyncStatus("local");
+        return;
+      }
+      if (!res.ok) {
+        setSyncStatus("error");
+        return;
+      }
+      setSyncStatus("synced");
+    } catch {
+      setSyncStatus("error");
+    }
+  }, []);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -105,7 +164,10 @@ export function ReviewApp() {
       endPinnedRef.current = true;
       setEnd(endParam);
     }
-    if (titleParam) setTitle(titleParam);
+    if (titleParam) {
+      urlTitlePinnedRef.current = true;
+      setTitle(titleParam);
+    }
     if (viewParam === "overlay" || viewParam === "panels") setViewMode(viewParam);
     if (itemsParam) {
       const next: Selected[] = [];
@@ -119,8 +181,116 @@ export function ReviewApp() {
     setAnnotations(loadJson(LS_ANNO, [] as ReviewAnnotation[]));
     setPortfolios(loadJson(LS_PORT, [] as Portfolio[]));
     if (!titleParam) setTitle(loadJson(LS_TITLE, "复盘图"));
+    setPlayer(loadPlayer());
     readyRef.current = true;
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const info = await fetchMe().catch(() => null);
+      if (cancelled) return;
+      if (!info) {
+        setAccount(null);
+        setSyncStatus("local");
+        return;
+      }
+      setAccount(info);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!account) {
+      cloudReadyRef.current = false;
+      return;
+    }
+    let cancelled = false;
+    cloudReadyRef.current = false;
+    setSyncStatus("loading");
+    void (async () => {
+      try {
+        const res = await fetch("/api/review/state", { cache: "no-store" });
+        if (cancelled) return;
+        if (res.status === 503) {
+          setSyncStatus("unavailable");
+          return;
+        }
+        if (res.status === 401) {
+          setAccount(null);
+          setSyncStatus("local");
+          return;
+        }
+        if (!res.ok) {
+          setSyncStatus("error");
+          return;
+        }
+        const data = (await res.json()) as { state: CloudReviewPayload | null };
+        if (cancelled) return;
+        const localState: CloudReviewPayload = {
+          title: loadJson(LS_TITLE, "复盘图"),
+          annotations: loadJson(LS_ANNO, [] as ReviewAnnotation[]),
+          portfolios: loadJson(LS_PORT, [] as Portfolio[]),
+        };
+        const hasLocal =
+          localState.annotations.length > 0 ||
+          localState.portfolios.length > 0 ||
+          (localState.title !== "复盘图" && localState.title.trim().length > 0);
+        let prevOwner: string | null = null;
+        try {
+          prevOwner = localStorage.getItem(LS_SYNC_OWNER);
+        } catch {
+          /* ignore */
+        }
+
+        const markOwner = () => {
+          try {
+            localStorage.setItem(LS_SYNC_OWNER, account.playerId);
+          } catch {
+            /* ignore */
+          }
+        };
+
+        if (!data.state) {
+          markOwner();
+          cloudReadyRef.current = true;
+          if (hasLocal) {
+            await pushCloudState(localState);
+          } else {
+            setSyncStatus("synced");
+          }
+          return;
+        }
+
+        if (prevOwner !== account.playerId && hasLocal) {
+          const merged = mergeFirstSync(data.state, localState);
+          skipNextSaveRef.current = true;
+          setAnnotations(merged.annotations);
+          setPortfolios(merged.portfolios);
+          if (!urlTitlePinnedRef.current) setTitle(merged.title);
+          markOwner();
+          cloudReadyRef.current = true;
+          await pushCloudState(merged);
+          return;
+        }
+
+        skipNextSaveRef.current = true;
+        setAnnotations(data.state.annotations);
+        setPortfolios(data.state.portfolios);
+        if (!urlTitlePinnedRef.current) setTitle(data.state.title);
+        markOwner();
+        cloudReadyRef.current = true;
+        setSyncStatus("synced");
+      } catch {
+        if (!cancelled) setSyncStatus("error");
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [account, pushCloudState]);
 
   useEffect(() => {
     if (!readyRef.current) return;
@@ -136,6 +306,18 @@ export function ReviewApp() {
     if (!readyRef.current) return;
     localStorage.setItem(LS_TITLE, JSON.stringify(title));
   }, [title]);
+
+  useEffect(() => {
+    if (!readyRef.current || !account || !cloudReadyRef.current) return;
+    if (skipNextSaveRef.current) {
+      skipNextSaveRef.current = false;
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      void pushCloudState({ title, annotations, portfolios });
+    }, 800);
+    return () => window.clearTimeout(timer);
+  }, [title, annotations, portfolios, account, pushCloudState]);
 
   useEffect(() => {
     let cancelled = false;
@@ -464,7 +646,32 @@ export function ReviewApp() {
             股票时光机
           </Link>
           <h1 className="text-base font-semibold">复盘</h1>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            {account ? (
+              <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                {syncStatus === "synced" && `已云同步 · ${account.name}`}
+                {(syncStatus === "loading" || syncStatus === "saving") && `云同步中… · ${account.name}`}
+                {syncStatus === "unavailable" && `本机保存（云同步待启用） · ${account.name}`}
+                {syncStatus === "error" && (
+                  <>
+                    <span className="text-up">云同步失败</span>
+                    <Button
+                      size="xs"
+                      variant="outline"
+                      onClick={() => void pushCloudState(latestPayloadRef.current)}
+                    >
+                      重试
+                    </Button>
+                  </>
+                )}
+              </span>
+            ) : (
+              player && (
+                <Button size="sm" variant="outline" onClick={() => setAuthOpen(true)}>
+                  登录云同步
+                </Button>
+              )
+            )}
             <Button nativeButton={false} variant="outline" size="sm" render={<a href="/challenge" />}>
               时光盲盒
             </Button>
@@ -734,6 +941,21 @@ export function ReviewApp() {
           </div>
         </aside>
       </main>
+      {authOpen && player && (
+        <AuthDialog
+          player={player}
+          onRegistered={(info) => {
+            const next = { playerId: info.playerId, nickname: info.name };
+            savePlayer(next);
+            setPlayer(next);
+            setAccount({ playerId: info.playerId, name: info.name });
+            setAuthOpen(false);
+            setNewCode({ name: info.name, code: info.loginCode });
+          }}
+          onClose={() => setAuthOpen(false)}
+        />
+      )}
+      {newCode && <LoginCodeDialog name={newCode.name} code={newCode.code} onDone={() => setNewCode(null)} />}
     </div>
   );
 }

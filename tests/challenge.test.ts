@@ -350,10 +350,13 @@ test("history shown is at most HISTORY_BARS including the open day, and shorter 
   assert.ok(open.warmupCloses.length <= INDICATOR_WARMUP_BARS);
   assert.equal(open.warmupCloses.length, 11);
   assert.ok(open.warmupCloses.every((value) => typeof value === "number"));
+  assert.equal(open.warmupHlc.length, 11);
+  assert.ok(open.warmupHlc.every((row) => row.length === 3 && row.every((value) => typeof value === "number")));
   const mid = playGame(fixed, 5, []);
   assert.equal(mid.bars.length, HISTORY_BARS + 5);
   assert.equal(mid.bars.at(-1)?.t, 5);
   assert.equal(mid.warmupCloses.length, open.warmupCloses.length);
+  assert.equal(mid.warmupHlc.length, open.warmupHlc.length);
   assert.ok(JSON.stringify(mid).match(/\d{4}-\d{2}-\d{2}/) == null);
 
   // 历史只有 40 根（含开局日）时有多少显示多少，不补齐到 120
@@ -369,6 +372,7 @@ test("history shown is at most HISTORY_BARS including the open day, and shorter 
   assert.equal(shortView.bars.length, 40);
   assert.equal(shortView.bars[0].t, -39);
   assert.deepEqual(shortView.warmupCloses, []);
+  assert.deepEqual(shortView.warmupHlc, []);
 });
 
 test("longer history does not change settlement or buy-and-hold returns", () => {
