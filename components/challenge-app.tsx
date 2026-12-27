@@ -29,7 +29,7 @@ import { AuthDialog, DeviceLinkDialog, LoginCodeDialog, LogoutDialog, MergeDialo
 import { ChallengeCurveDialog } from "@/components/challenge-analytics";
 import { MarginTradePanel } from "@/components/margin-trade-panel";
 import { ConfirmStartDialog, ShareGameButton, payloadFromView } from "@/components/challenge-share";
-import { decideBoot, parseModeParam } from "@/lib/challenge/share";
+import { decideBoot, parseModeParam, shareGameUrl } from "@/lib/challenge/share";
 import { validateNickname } from "@/lib/challenge/nickname";
 import { NICKNAME_MAX, type BoardView, type ScoreMode } from "@/lib/challenge/score-types";
 import type { ChallengeOrder, ChallengeSide, ChallengeView, LedgerItem, MarginView } from "@/lib/challenge/game";
@@ -155,6 +155,7 @@ export function ChallengeApp() {
   const [lots, setLots] = useState("1");
   const [codeInput, setCodeInput] = useState("");
   const [copied, setCopied] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
   const [player, setPlayer] = useState<Player | null>(null);
   const [nicknameOpen, setNicknameOpen] = useState(false);
   const [board, setBoard] = useState<BoardView | null>(null);
@@ -436,6 +437,18 @@ export function ChallengeApp() {
     }
   };
 
+  const copyChallengeLink = async () => {
+    if (!saved) return;
+    const url = shareGameUrl(saved.id, saved.mode);
+    try {
+      await navigator.clipboard.writeText(url);
+      setLinkCopied(true);
+      setTimeout(() => setLinkCopied(false), 1800);
+    } catch {
+      /* ignore */
+    }
+  };
+
   const enterCode = () => {
     const id = normalizeGameId(codeInput);
     if (!id) {
@@ -643,7 +656,10 @@ export function ChallengeApp() {
               局号
               <span className="font-mono text-sm tracking-widest sm:text-base">{saved.id}</span>
               <Button size="xs" variant="outline" onClick={copyId}>
-                {copied ? "已复制" : "复制"}
+                {copied ? "已复制" : "复制局号"}
+              </Button>
+              <Button size="xs" variant="outline" onClick={copyChallengeLink} title="复制带局号与模式的链接发给好友同题 PK">
+                {linkCopied ? "已复制链接" : "复制挑战链接"}
               </Button>
             </span>
           )}
@@ -718,6 +734,9 @@ export function ChallengeApp() {
                   payload={payloadFromView(view, board?.me.rank ?? null, board?.me.total ?? null)}
                   disabled={busy}
                 />
+                <Button type="button" variant="outline" size="sm" onClick={copyChallengeLink} disabled={busy}>
+                  {linkCopied ? "已复制链接" : "复制同局挑战链接"}
+                </Button>
               </div>
               <ChallengeCurveDialog
                 open={curveOpen}

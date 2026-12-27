@@ -3,8 +3,10 @@ import test from "node:test";
 import type { ReviewBar, ReviewCorporateAction } from "../lib/review";
 import {
   applyForwardAdjust,
+  buildReviewHref,
   computeRangeStats,
   formatActionBrief,
+  HISTORICAL_MOMENTS,
   layoutEventLabels,
 } from "../lib/review-utils";
 
@@ -84,4 +86,29 @@ test("layoutEventLabels respects manual drag offsets clamped within plot bounds"
   // Centered left = 320, +80 = 400; topBase 4 + 24 = 28
   assert.equal(res.ev1.left, 400);
   assert.equal(res.ev1.top, 28);
+});
+
+test("buildReviewHref constructs clean deep-link URL to /review with kind, code, range, and title", () => {
+  const href = buildReviewHref({
+    kind: "stock",
+    code: "600519",
+    name: "贵州茅台",
+    startDate: "2025-12-26",
+    endDate: "2026-12-25",
+  });
+  const url = new URL(href, "https://example.com");
+  assert.equal(url.pathname, "/review");
+  assert.equal(url.searchParams.get("items"), "stock:600519");
+  assert.equal(url.searchParams.get("start"), "2025-12-26");
+  assert.equal(url.searchParams.get("end"), "2026-12-25");
+  assert.equal(url.searchParams.get("title"), "贵州茅台复盘");
+  assert.equal(url.searchParams.get("view"), "panels");
+});
+
+test("HISTORICAL_MOMENTS are valid chronologically ordered ISO dates", () => {
+  assert.ok(HISTORICAL_MOMENTS.length >= 6);
+  for (let i = 0; i < HISTORICAL_MOMENTS.length; i += 1) {
+    assert.match(HISTORICAL_MOMENTS[i].date, /^\d{4}-\d{2}-\d{2}$/);
+    if (i > 0) assert.ok(HISTORICAL_MOMENTS[i].date > HISTORICAL_MOMENTS[i - 1].date);
+  }
 });

@@ -432,7 +432,24 @@ export function ReviewApp() {
       );
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || "读取日线失败");
-      setSeriesList(data.series || []);
+      const loaded: ReviewSeries[] = data.series || [];
+      setSeriesList(loaded);
+      // URL 直接带入个股（如主页「去复盘」）时，用接口返回的真实名称补全左侧已选标签
+      if (loaded.length) {
+        setSelected((prev) => {
+          let changed = false;
+          const next = prev.map((s) => {
+            if (s.name !== s.code) return s;
+            const hit = loaded.find((x) => x.kind === s.kind && x.code === s.code);
+            if (hit && hit.name && hit.name !== s.name) {
+              changed = true;
+              return { ...s, name: hit.name };
+            }
+            return s;
+          });
+          return changed ? next : prev;
+        });
+      }
     } catch (e) {
       setBarsError(e instanceof Error ? e.message : "读取日线失败");
     } finally {

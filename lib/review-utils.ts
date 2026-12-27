@@ -222,3 +222,43 @@ export function layoutEventLabels(
 
   return out;
 }
+
+export type HistoricalMoment = {
+  date: string;
+  label: string;
+  note: string;
+};
+
+/** 主页「历史时刻」快捷穿梭清单（按时间升序，均为真实交易日）。 */
+export const HISTORICAL_MOMENTS: readonly HistoricalMoment[] = [
+  { date: "2007-10-16", label: "6124 历史高点", note: "上证盘中触及 6124.04" },
+  { date: "2008-10-28", label: "1664 危机见底", note: "金融危机熊市低点" },
+  { date: "2015-06-12", label: "5178 杠杆见顶", note: "杠杆牛市冲顶拐点" },
+  { date: "2016-01-04", label: "指数熔断首日", note: "两度触发熔断提前收市" },
+  { date: "2020-02-03", label: "疫情节后开盘", note: "千股跌停后的黄金坑" },
+  { date: "2021-02-18", label: "核心资产见顶", note: "白马抱团高点回落" },
+  { date: "2024-09-24", label: "924 政策大涨", note: "金融组合拳放量启动" },
+  { date: "2026-06-30", label: "2026 科技见顶", note: "科创50 阶段高点 2208" },
+];
+
+/** 构造主页 K 线「一键带入复盘页 /review」的链接。 */
+export function buildReviewHref(input: {
+  kind: "index" | "industry" | "stock";
+  code: string;
+  name: string;
+  startDate?: string | null;
+  endDate: string;
+}): string {
+  const params = new URLSearchParams();
+  params.set("items", `${input.kind}:${input.code}`);
+  if (input.startDate && /^\d{4}-\d{2}-\d{2}$/.test(input.startDate)) {
+    params.set("start", input.startDate);
+  }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(input.endDate)) {
+    params.set("end", input.endDate);
+  }
+  params.set("title", `${input.name}复盘`);
+  params.set("view", "panels");
+  return `/review?${params.toString()}`;
+}
+

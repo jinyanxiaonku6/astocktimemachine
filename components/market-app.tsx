@@ -30,6 +30,7 @@ import {
   formatWeekday,
   toneClass,
 } from "@/lib/format";
+import { buildReviewHref, HISTORICAL_MOMENTS } from "@/lib/review-utils";
 import type { Category, EventItem, Kline, Selection, Session, StockPage, StockQuote, StockSort } from "@/lib/types";
 import {
   DEFAULT_ASOF,
@@ -80,6 +81,8 @@ export function MarketApp({ urlDate }: { urlDate: string | null }) {
   const [eventLoading, setEventLoading] = useState(false);
   const [eventError, setEventError] = useState<string | null>(null);
   const [pendingJump, setPendingJump] = useState<string | null>(null);
+  const [momentsOpen, setMomentsOpen] = useState(false);
+  const momentsRef = useRef<HTMLDivElement>(null);
   const [paperAccount, setPaperAccount] = useState<Account | null>(null);
   const [holdingQuotes, setHoldingQuotes] = useState<Record<string, MarkPrice>>({});
   const sessionCacheRef = useRef(new Map<string, Session>());
@@ -108,6 +111,24 @@ export function MarketApp({ urlDate }: { urlDate: string | null }) {
     if (cached) setSession(cached);
     setAsOf(next);
   }, []);
+
+  useEffect(() => {
+    if (!momentsOpen) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (momentsRef.current && !momentsRef.current.contains(e.target as Node)) {
+        setMomentsOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMomentsOpen(false);
+    };
+    window.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [momentsOpen]);
 
   const controlSession = session?.asOf === asOf ? session : null;
 
@@ -583,6 +604,55 @@ export function MarketApp({ urlDate }: { urlDate: string | null }) {
                 最近
               </Button>
             )}
+            <div ref={momentsRef} className="relative">
+              <Button
+                size="sm"
+                variant="outline"
+                aria-haspopup="menu"
+                aria-expanded={momentsOpen}
+                onClick={() => setMomentsOpen((v) => !v)}
+              >
+                历史时刻 ▾
+              </Button>
+              {momentsOpen && (
+                <div
+                  role="menu"
+                  aria-label="历史名场面直达"
+                  className="absolute left-0 top-full z-40 mt-1 w-64 border border-border bg-card p-1 shadow-md"
+                >
+                  {HISTORICAL_MOMENTS.filter(
+                    (m) => !session?.coverage.priceMax || m.date <= session.coverage.priceMax,
+                  ).map((m) => {
+                    const allowed = canNavigateTo(paperAccount, asOf, m.date);
+                    const active = asOf === m.date;
+                    return (
+                      <button
+                        key={m.date}
+                        type="button"
+                        role="menuitem"
+                        disabled={!allowed}
+                        title={!allowed ? "持仓期间只能往后穿梭，重置账户后可回到更早日期" : m.note}
+                        onClick={() => {
+                          setMomentsOpen(false);
+                          goToDate(m.date);
+                        }}
+                        className={cn(
+                          "flex w-full items-baseline justify-between gap-2 px-2 py-1.5 text-left text-xs transition-colors",
+                          active ? "bg-muted font-medium text-foreground" : "hover:bg-muted/70",
+                          !allowed && "cursor-not-allowed opacity-45 hover:bg-transparent",
+                        )}
+                      >
+                        <span className="min-w-0">
+                          <span className="block text-foreground">{m.label}</span>
+                          <span className="block text-[11px] text-muted-foreground">{m.note}</span>
+                        </span>
+                        <span className="shrink-0 tabular-nums text-[11px] text-muted-foreground">{m.date}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </div>
           <div className="flex items-center gap-3 lg:ml-auto">
             <Button nativeButton={false} variant="outline" size="sm" render={<a href="/review" />}>
@@ -902,9 +972,29 @@ export function MarketApp({ urlDate }: { urlDate: string | null }) {
               <div className="border-b border-border px-3 py-3">
                 {kline ? (
                   <>
-                    <div className="flex items-baseline justify-between gap-3">
+                    <div className="flex items-center justify-between gap-3">
                       <h2 className="font-serif text-2xl">{kline.name}</h2>
-                      <span className="text-xs text-muted-foreground">{kline.code}</span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs tabular-nums text-muted-foreground">{kline.code}</span>
+                        <Button
+                          nativeButton={false}
+                          size="xs"
+                          variant="outline"
+                          render={
+                            <a
+                              href={buildReviewHref({
+                                kind: kline.kind,
+                                code: kline.code,
+                                name: kline.name,
+                                startDate: kline.bars[0]?.tradeDate ?? null,
+                                endDate: kline.priceDate,
+                              })}
+                            />
+                          }
+                        >
+                          去复盘 →
+                        </Button>
+                      </div>
                     </div>
                     <p className="mt-1 text-xs text-muted-foreground">
                       {kline.industryName ? `${kline.industryName} · ` : ""}
