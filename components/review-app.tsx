@@ -111,6 +111,9 @@ export function ReviewApp() {
   const [stageText, setStageText] = useState("");
   const [exporting, setExporting] = useState(false);
   const [viewMode, setViewMode] = useState<"panels" | "overlay">("panels");
+  const [priceAdjust, setPriceAdjust] = useState<"none" | "qfq">("none");
+  const [compactExport, setCompactExport] = useState(false);
+  const [undoStack, setUndoStack] = useState<ReviewAnnotation[][]>([]);
   const [account, setAccount] = useState<AccountInfo | null>(null);
   const [player, setPlayer] = useState<Player | null>(null);
   const [authOpen, setAuthOpen] = useState(false);
@@ -449,6 +452,37 @@ export function ReviewApp() {
     );
   };
 
+  const commitAnnotations = useCallback((updater: (prev: ReviewAnnotation[]) => ReviewAnnotation[]) => {
+    setAnnotations((prev) => {
+      const next = updater(prev);
+      if (next !== prev) {
+        setUndoStack((stack) => [...stack.slice(-29), prev]);
+      }
+      return next;
+    });
+  }, []);
+
+  const undoAnnotations = useCallback(() => {
+    setUndoStack((stack) => {
+      if (!stack.length) return stack;
+      const last = stack[stack.length - 1];
+      setAnnotations(last);
+      return stack.slice(0, -1);
+    });
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "z" || e.shiftKey) return;
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA") return;
+      e.preventDefault();
+      undoAnnotations();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [undoAnnotations]);
+
   const onAddArrow = useCallback((panelKey: ReviewPanelKey, tradeDate: string) => {
     const anno: ArrowAnno = {
       id: uid("arrow"),
@@ -458,10 +492,10 @@ export function ReviewApp() {
       text: tradeDate,
       anchor: "high",
       boxX: 0.55,
-      boxY: 0.12,
+      boxY: 0.16,
     };
-    setAnnotations((prev) => [...prev, anno]);
-  }, []);
+    commitAnnotations((prev) => [...prev, anno]);
+  }, [commitAnnotations]);
 
   const onAddEventLine = useCallback((tradeDate: string) => {
     const anno: EventLineAnno = {
@@ -470,8 +504,8 @@ export function ReviewApp() {
       tradeDate,
       text: tradeDate,
     };
-    setAnnotations((prev) => [...prev, anno]);
-  }, []);
+    commitAnnotations((prev) => [...prev, anno]);
+  }, [commitAnnotations]);
 
   const onAddExtremum = useCallback((panelKey: ReviewPanelKey, tradeDate: string, close: number) => {
     const anno: ExtremumAnno = {
@@ -481,20 +515,25 @@ export function ReviewApp() {
       tradeDate,
       text: tradeDate + String.fromCharCode(10) + close.toFixed(2),
     };
-    setAnnotations((prev) => [...prev, anno]);
-  }, []);
+    commitAnnotations((prev) => [...prev, anno]);
+  }, [commitAnnotations]);
 
   const onUpdateAnnotation = useCallback((id: string, patch: Partial<ReviewAnnotation>) => {
     setAnnotations((prev) => prev.map((a) => (a.id === id ? ({ ...a, ...patch } as ReviewAnnotation) : a)));
   }, []);
 
   const onDeleteAnnotation = useCallback((id: string) => {
-    setAnnotations((prev) => prev.filter((a) => a.id !== id));
-  }, []);
+    commitAnnotations((prev) => prev.filter((a) => a.id !== id));
+  }, [commitAnnotations]);
+
+  function clearAllAnnotations() {
+    if (!annotations.length) return;
+    commitAnnotations(() => []);
+  }
 
   function addAutoExtrema() {
-    const next = seriesList.flatMap((s) => autoExtremaForSeries(s));
-    setAnnotations((prev) => {
+    const next = seriesList.flatMap((s) => autoExtremaForSeries(s, priceAdjust));
+    commitAnnotations((prev) => {
       const withoutAuto = prev.filter((a) => !(a.type === "extremum" && a.id.startsWith("auto-")));
       return [...withoutAuto, ...next];
     });
@@ -509,7 +548,7 @@ export function ReviewApp() {
       endDate: stageEnd,
       text: stageText.trim(),
     };
-    setAnnotations((prev) => [...prev, anno]);
+    commitAnnotations((prev) => [...prev, anno]);
     setStageText("");
   }
 
@@ -520,7 +559,35 @@ export function ReviewApp() {
       tradeDate: ev.eventDate,
       text: ev.eventDate + String.fromCharCode(10) + ev.title,
     };
-    setAnnotations((prev) => [...prev, anno]);
+    commitAnnotations((prev) => [...prev, anno]);
+  }
+
+  function applyDatePreset(preset: "1y" | "2015" | "2023" | "2026" | "5y" | "all") {
+    const latest = catalog?.tradeMax || end || "2026-12-25";
+    const shiftYears = (iso: string, years: number) => {
+      const y = Number(iso.slice(0, 4)) - years;
+      return `${y}${iso.slice(4)}`;
+    };
+    endPinnedRef.current = true;
+    if (preset === "1y") {
+      setStart(shiftYears(latest, 1));
+      setEnd(latest);
+    } else if (preset === "5y") {
+      setStart(shiftYears(latest, 5));
+      setEnd(latest);
+    } else if (preset === "2015") {
+      setStart("2015-01-05");
+      setEnd("2015-12-31");
+    } else if (preset === "2023") {
+      setStart("2023-01-03");
+      setEnd("2023-12-29");
+    } else if (preset === "2026") {
+      setStart("2026-01-05");
+      setEnd(latest);
+    } else {
+      setStart("2005-01-04");
+      setEnd(latest);
+    }
   }
 
   function savePortfolio() {
@@ -587,7 +654,7 @@ export function ReviewApp() {
       try {
         const data = JSON.parse(String(reader.result));
         if (typeof data.title === "string") setTitle(data.title);
-        if (Array.isArray(data.annotations)) setAnnotations(data.annotations);
+        if (Array.isArray(data.annotations)) commitAnnotations(() => data.annotations);
       } catch {
         alert("标注 JSON 无法解析");
       }
@@ -792,44 +859,86 @@ export function ReviewApp() {
         </aside>
 
         <section className="min-w-0 space-y-3">
-          <div className="flex flex-wrap items-end gap-2 rounded-md border border-[#e6ddd0] bg-white p-3">
-            <label className="text-xs">
-              起始日
-              <Input type="date" value={start} onChange={(e) => setStart(e.target.value)} className="mt-1 w-[150px]" />
-            </label>
-            <label className="text-xs">
-              结束日
-              <Input
-                type="date"
-                value={end}
-                onChange={(e) => {
-                  endPinnedRef.current = true;
-                  setEnd(e.target.value);
-                }}
-                className="mt-1 w-[150px]"
-              />
-            </label>
-            <label className="min-w-[220px] flex-1 text-xs">
-              图标题
-              <Input value={title} onChange={(e) => setTitle(e.target.value)} className="mt-1" />
-            </label>
-            <div className="flex items-center gap-1 text-xs">
-              <Button size="sm" variant={viewMode === "panels" ? "default" : "outline"} onClick={() => setViewMode("panels")}>
-                分栏
+          <div className="space-y-2 rounded-md border border-[#e6ddd0] bg-white p-3">
+            <div className="flex flex-wrap items-end gap-2">
+              <label className="text-xs">
+                起始日
+                <Input type="date" value={start} onChange={(e) => setStart(e.target.value)} className="mt-1 w-[144px]" />
+              </label>
+              <label className="text-xs">
+                结束日
+                <Input
+                  type="date"
+                  value={end}
+                  onChange={(e) => {
+                    endPinnedRef.current = true;
+                    setEnd(e.target.value);
+                  }}
+                  className="mt-1 w-[144px]"
+                />
+              </label>
+              <label className="min-w-[200px] flex-1 text-xs">
+                图标题
+                <Input value={title} onChange={(e) => setTitle(e.target.value)} className="mt-1" />
+              </label>
+              <div className="flex items-center gap-1 text-xs">
+                <Button size="sm" variant={viewMode === "panels" ? "default" : "outline"} onClick={() => setViewMode("panels")}>
+                  分栏
+                </Button>
+                <Button size="sm" variant={viewMode === "overlay" ? "default" : "outline"} onClick={() => setViewMode("overlay")}>
+                  同图
+                </Button>
+              </div>
+              {selected.some((s) => s.kind === "stock") && (
+                <div className="flex items-center gap-1 text-xs" title="仅影响复盘页个股显示与区间统计，主页保持不复权">
+                  <Button size="sm" variant={priceAdjust === "none" ? "default" : "outline"} onClick={() => setPriceAdjust("none")}>
+                    不复权
+                  </Button>
+                  <Button size="sm" variant={priceAdjust === "qfq" ? "default" : "outline"} onClick={() => setPriceAdjust("qfq")}>
+                    前复权
+                  </Button>
+                </div>
+              )}
+              <Button size="sm" onClick={() => void loadBars()} disabled={loadingBars}>
+                {loadingBars ? "读取中…" : "刷新日线"}
               </Button>
-              <Button size="sm" variant={viewMode === "overlay" ? "default" : "outline"} onClick={() => setViewMode("overlay")}>
-                同图
+              <Button
+                size="sm"
+                variant={compactExport ? "default" : "outline"}
+                onClick={() => setCompactExport((v) => !v)}
+                title="收紧多栏高度，导出更适合 PPT/微信 的横屏宽图"
+              >
+                {compactExport ? "宽屏PPT ✓" : "宽屏PPT"}
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => void exportPng()} disabled={exporting || !seriesList.length}>
+                {exporting ? "导出中…" : "导出 PNG"}
               </Button>
             </div>
-            <Button size="sm" onClick={() => void loadBars()} disabled={loadingBars}>
-              {loadingBars ? "读取中…" : "刷新日线"}
-            </Button>
-            <Button size="sm" variant="outline" onClick={() => void exportPng()} disabled={exporting || !seriesList.length}>
-              {exporting ? "导出中…" : "导出 PNG"}
-            </Button>
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+              <span>快捷区间：</span>
+              {(
+                [
+                  ["1y", "近1年"],
+                  ["2015", "2015牛熊"],
+                  ["2023", "2023 AI"],
+                  ["2026", "2026全年"],
+                  ["5y", "近5年"],
+                  ["all", "全部"],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => applyDatePreset(id)}
+                  className="rounded border border-[#e6ddd0] bg-[#faf7f1] px-2 py-0.5 text-[#1c1916] hover:bg-[#efe8dc]"
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
           </div>
 
-          <div className="flex flex-wrap gap-2 rounded-md border border-[#e6ddd0] bg-white p-2 text-xs">
+          <div className="flex flex-wrap items-center gap-2 rounded-md border border-[#e6ddd0] bg-white p-2 text-xs">
             {(
               [
                 ["select", "选择"],
@@ -850,6 +959,12 @@ export function ReviewApp() {
             ))}
             <Button size="sm" variant="outline" onClick={addAutoExtrema} disabled={!seriesList.length}>
               自动标高低点
+            </Button>
+            <Button size="sm" variant="outline" onClick={undoAnnotations} disabled={!undoStack.length} title="快捷键 Ctrl+Z">
+              撤销{undoStack.length ? ` (${undoStack.length})` : ""}
+            </Button>
+            <Button size="sm" variant="outline" onClick={clearAllAnnotations} disabled={!annotations.length}>
+              清空标注
             </Button>
             <Button size="sm" variant="outline" onClick={exportAnnoJson}>
               导出标注 JSON
@@ -899,6 +1014,8 @@ export function ReviewApp() {
             annotations={annotations}
             title={title}
             viewMode={viewMode}
+            priceAdjust={priceAdjust}
+            compactExport={compactExport}
             annotationMode={annotationMode}
             activePanelKey={activePanelKey}
             onActivePanelKey={setActivePanelKey}

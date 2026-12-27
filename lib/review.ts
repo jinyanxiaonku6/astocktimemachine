@@ -22,6 +22,15 @@ export type ReviewBar = {
   amount: number | null;
 };
 
+export type ReviewCorporateAction = {
+  exDate: string;
+  cashPer10: number;
+  bonusPer10: number;
+  transferPer10: number;
+  rightsPer10: number;
+  rightsPrice: number | null;
+};
+
 export type ReviewSeries = {
   kind: ReviewKind;
   code: string;
@@ -30,6 +39,7 @@ export type ReviewSeries = {
   startDate: string;
   endDate: string | null;
   bars: ReviewBar[];
+  actions?: ReviewCorporateAction[];
 };
 
 export type ReviewEventCandidate = {
@@ -318,6 +328,32 @@ async function seriesMeta(ref: ReviewItemRef): Promise<{
   };
 }
 
+async function loadCorporateActions(
+  code: string,
+  start: string,
+  end: string,
+): Promise<ReviewCorporateAction[]> {
+  if (!(await tableExists("corporate_action"))) return [];
+  const rows = await many(
+    `SELECT ex_date AS exDate, cash_per_10 AS cashPer10, bonus_per_10 AS bonusPer10,
+            transfer_per_10 AS transferPer10, rights_per_10 AS rightsPer10, rights_price AS rightsPrice
+     FROM corporate_action
+     WHERE code = ? AND ex_date >= ? AND ex_date <= ?
+     ORDER BY ex_date ASC`,
+    code,
+    start,
+    end,
+  );
+  return rows.map((row) => ({
+    exDate: text(row, "exDate") ?? "",
+    cashPer10: num(row, "cashPer10") ?? 0,
+    bonusPer10: num(row, "bonusPer10") ?? 0,
+    transferPer10: num(row, "transferPer10") ?? 0,
+    rightsPer10: num(row, "rightsPer10") ?? 0,
+    rightsPrice: num(row, "rightsPrice"),
+  }));
+}
+
 export async function getReviewBars(input: {
   items: string | null;
   start: string | null;
@@ -336,7 +372,10 @@ export async function getReviewBars(input: {
       if (ref.kind === "sw2" || ref.kind === "sw3") continue;
       throw new MarketError(404, "NOT_FOUND", `没有找到 ${ref.kind}:${ref.code}。`);
     }
-    const bars = await loadBars(meta.table, ref.code, start, end);
+    const [bars, actions] = await Promise.all([
+      loadBars(meta.table, ref.code, start, end),
+      ref.kind === "stock" ? loadCorporateActions(ref.code, start, end) : Promise.resolve(undefined),
+    ]);
     series.push({
       kind: ref.kind,
       code: ref.code,
@@ -345,6 +384,7 @@ export async function getReviewBars(input: {
       startDate: meta.startDate,
       endDate: meta.endDate,
       bars,
+      ...(actions !== undefined ? { actions } : {}),
     });
   }
   return { start, end, series };

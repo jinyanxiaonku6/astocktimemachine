@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   ColorType,
   CrosshairMode,
@@ -13,6 +13,13 @@ import {
   type Time,
 } from "lightweight-charts";
 import type { ReviewBar, ReviewKind, ReviewSeries } from "@/lib/review";
+import {
+  applyForwardAdjust,
+  computeRangeStats,
+  formatActionBrief,
+  layoutEventLabels,
+  type EventLayoutResult,
+} from "@/lib/review-utils";
 
 export type ReviewPanelKey = string;
 
@@ -32,6 +39,8 @@ export type EventLineAnno = {
   type: "eventLine";
   tradeDate: string;
   text: string;
+  offsetX?: number;
+  offsetY?: number;
 };
 
 export type ExtremumAnno = {
@@ -89,9 +98,11 @@ function levelLabel(series: ReviewSeries): string {
   return "";
 }
 
-export function axisTitle(series: ReviewSeries): string {
+export function axisTitle(series: ReviewSeries, priceAdjust: "none" | "qfq" = "none"): string {
   if (series.kind === "index") return series.name + "点位";
-  if (series.kind === "stock") return series.name + "（" + series.code + "）不复权收盘价";
+  if (series.kind === "stock") {
+    return series.name + "（" + series.code + "）" + (priceAdjust === "qfq" ? "前复权" : "不复权收盘价");
+  }
   const lv = levelLabel(series);
   return "申万" + series.name + "（" + lv + "）指数点位";
 }
@@ -109,6 +120,8 @@ type Props = {
   annotations: ReviewAnnotation[];
   title: string;
   viewMode: "panels" | "overlay";
+  priceAdjust?: "none" | "qfq";
+  compactExport?: boolean;
   annotationMode: "select" | "arrow" | "eventLine" | "extremum" | "stage";
   activePanelKey: ReviewPanelKey | null;
   onActivePanelKey: (key: ReviewPanelKey | null) => void;
@@ -278,45 +291,22 @@ function pointInRect(x: number, y: number, r: LabelRect, pad: number): boolean {
   return x > r.left - pad && x < r.left + r.width + pad && y > r.top - pad && y < r.top + r.height + pad;
 }
 
-/**
- * 事件标签水平位置：默认居中于竖虚线；标签覆盖箭头数据点时，取最小的水平平移，
- * 使数据点位于标签之外，同时不与其他事件标签重叠、不越出绘图区。
- */
-function placeEventLabels(
-  infos: Array<{ id: string; base: LabelRect }>,
-  targets: Array<{ x: number; y: number }>,
-  plot: { left: number; right: number },
-): Record<string, number> {
-  const pad = 6;
-  const out: Record<string, number> = {};
-  const placed: LabelRect[] = [];
-  for (const info of [...infos].sort((a, b) => a.base.left - b.base.left)) {
-    const bad = (rect: LabelRect) =>
-      targets.some((t) => pointInRect(t.x, t.y, rect, pad)) || placed.some((p) => rectsOverlap(rect, p, 4));
-    let chosen = 0;
-    if (bad(info.base)) {
-      const cands: number[] = [];
-      for (const t of targets) {
-        cands.push(t.x + pad - info.base.left);
-        cands.push(t.x - pad - (info.base.left + info.base.width));
-      }
-      for (const p of placed) {
-        cands.push(p.left + p.width + 4 - info.base.left);
-        cands.push(p.left - 4 - (info.base.left + info.base.width));
-      }
-      cands.sort((a, b) => Math.abs(a) - Math.abs(b));
-      for (const dx of cands) {
-        const moved = { ...info.base, left: info.base.left + dx };
-        if (moved.left < plot.left || moved.left + moved.width > plot.right) continue;
-        if (bad(moved)) continue;
-        chosen = dx;
-        break;
-      }
-    }
-    out[info.id] = chosen;
-    placed.push({ ...info.base, left: info.base.left + chosen });
+function formatStatPct(v: number | null): string {
+  if (v == null || !Number.isFinite(v)) return "—";
+  const p = v * 100;
+  return (p > 0 ? "+" : "") + p.toFixed(1) + "%";
+}
+
+function formatStatPrice(v: number): string {
+  if (!Number.isFinite(v)) return "—";
+  return v >= 1000 ? v.toFixed(0) : v.toFixed(2);
+}
+
+function displayBarsOf(series: ReviewSeries, priceAdjust: "none" | "qfq"): ReviewBar[] {
+  if (series.kind === "stock" && priceAdjust === "qfq") {
+    return applyForwardAdjust(series.bars, series.actions);
   }
-  return out;
+  return series.bars;
 }
 
 function resolveArrowRects(
@@ -430,6 +420,8 @@ function PanelsChart({
   seriesList,
   annotations,
   title,
+  priceAdjust = "none",
+  compactExport = false,
   annotationMode,
   activePanelKey,
   onActivePanelKey,
@@ -445,12 +437,14 @@ function PanelsChart({
   const slotsRef = useRef<ChartSlot[]>([]);
   const syncingRef = useRef(false);
   const [geoms, setGeoms] = useState<Record<string, PlotGeom>>({});
+  const panelHeight = compactExport ? (seriesList.length >= 2 ? 205 : 320) : 280;
 
   useLayoutEffect(() => {
     const slots: ChartSlot[] = [];
     const cleanups: Array<() => void> = [];
 
-    for (const series of seriesList) {
+    for (let sIdx = 0; sIdx < seriesList.length; sIdx += 1) {
+      const series = seriesList[sIdx];
       const key = panelKeyOf(series.kind, series.code);
       const el = panelRefs.current[key];
       if (!el) continue;
@@ -471,7 +465,7 @@ function PanelsChart({
         },
         rightPriceScale: {
           borderVisible: false,
-          scaleMargins: { top: 0.12, bottom: 0.08 },
+          scaleMargins: { top: sIdx === 0 ? 0.25 : 0.21, bottom: 0.08 },
         },
         leftPriceScale: { visible: false },
         timeScale: {
@@ -485,7 +479,7 @@ function PanelsChart({
         crosshair: { mode: CrosshairMode.Normal },
         handleScroll: { vertTouchDrag: false },
         width: el.clientWidth || 800,
-        height: el.clientHeight || 280,
+        height: el.clientHeight || panelHeight,
       });
       tickHolder.chart = chart;
 
@@ -500,9 +494,10 @@ function PanelsChart({
         lastValueVisible: false,
       });
 
-      const barsByDate = new Map(series.bars.map((b) => [b.tradeDate, b]));
+      const bars = displayBarsOf(series, priceAdjust);
+      const barsByDate = new Map(bars.map((b) => [b.tradeDate, b]));
       candles.setData(
-        series.bars.map((b) => ({
+        bars.map((b) => ({
           time: b.tradeDate as Time,
           open: b.open,
           high: b.high,
@@ -510,6 +505,18 @@ function PanelsChart({
           close: b.close,
         })),
       );
+      if (series.kind === "stock" && series.actions?.length) {
+        const markers = series.actions
+          .filter((a) => barsByDate.has(a.exDate))
+          .map((a) => ({
+            time: a.exDate as Time,
+            position: "belowBar" as const,
+            color: "#c47d2c",
+            shape: "circle" as const,
+            text: "权",
+          }));
+        if (markers.length) candles.setMarkers(markers);
+      }
       chart.timeScale().fitContent();
 
       const slot: ChartSlot = { key, chart, candles, container: el, barsByDate };
@@ -574,7 +581,7 @@ function PanelsChart({
       for (const slot of slots) slot.chart.remove();
       slotsRef.current = [];
     };
-  }, [seriesList, annotationMode, onActivePanelKey, onAddArrow, onAddEventLine, onAddExtremum]);
+  }, [seriesList, priceAdjust, panelHeight, annotationMode, onActivePanelKey, onAddArrow, onAddEventLine, onAddExtremum]);
 
   const priceY = (panelKey: string, tradeDate: string, anchor: "high" | "low" | "close"): number | null => {
     const slot = slotsRef.current.find((s) => s.key === panelKey);
@@ -637,6 +644,15 @@ function PanelsChart({
               extremaItems.push({ id: ex.id, x, y, text: ex.text });
             }
           }
+          const displayBars = displayBarsOf(series, priceAdjust);
+          const stats = computeRangeStats(displayBars);
+          const actionsInBars =
+            series.kind === "stock" && series.actions?.length
+              ? series.actions.filter((a) => displayBars.some((b) => b.tradeDate === a.exDate))
+              : [];
+          const actionsTooltip = actionsInBars
+            .map((a) => `${a.exDate} ${formatActionBrief(a)}`)
+            .join("\n");
           return (
             <div
               key={key}
@@ -646,15 +662,52 @@ function PanelsChart({
               }
             >
               <StageBandRow geom={geom} stages={stages} onUpdate={onUpdateAnnotation} onDelete={onDeleteAnnotation} />
-              <div className="relative">
-                <div className="pointer-events-none absolute left-2 top-1 z-10 max-w-[40%] text-[11px] leading-4 text-[#404040]">
-                  {axisTitle(series)}
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 px-2 pb-0.5 pt-1 text-[11px] leading-4 text-[#404040]">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="font-medium text-[#1c1916]">{axisTitle(series, priceAdjust)}</span>
+                  {actionsInBars.length > 0 && (
+                    <span
+                      className="rounded border border-[#d8b47c] bg-[#fdf6ea] px-1 py-0 text-[10px] text-[#8c5210]"
+                      title={actionsTooltip}
+                    >
+                      含 {actionsInBars.length} 次除权
+                    </span>
+                  )}
                 </div>
+                {stats && (
+                  <div className="flex flex-wrap items-center gap-x-2.5 tabular-nums text-[11px] text-[#5c574f]">
+                    <span>
+                      区间{" "}
+                      <strong
+                        className={
+                          stats.pct == null
+                            ? "font-medium"
+                            : stats.pct >= 0
+                              ? "font-semibold text-[#b4332a]"
+                              : "font-semibold text-[#1d6b45]"
+                        }
+                      >
+                        {formatStatPct(stats.pct)}
+                      </strong>
+                    </span>
+                    <span>高 {formatStatPrice(stats.high)}</span>
+                    <span>低 {formatStatPrice(stats.low)}</span>
+                    <span>
+                      最大回撤{" "}
+                      <strong className="font-medium text-[#1d6b45]">
+                        {formatStatPct(stats.maxDrawdown)}
+                      </strong>
+                    </span>
+                  </div>
+                )}
+              </div>
+              <div className="relative pt-1">
                 <div
                   ref={(el: HTMLDivElement | null) => {
                     panelRefs.current[key] = el;
                   }}
-                  className="h-[280px] w-full"
+                  style={{ height: panelHeight }}
+                  className="w-full"
                 />
                 {geom && (
                   <ChartAnnotationOverlay
@@ -684,6 +737,8 @@ function OverlayChart({
   seriesList,
   annotations,
   title,
+  priceAdjust = "none",
+  compactExport = false,
   annotationMode,
   onAddEventLine,
   onUpdateAnnotation,
@@ -695,6 +750,7 @@ function OverlayChart({
   const chartRef = useRef<IChartApi | null>(null);
   const lineSeriesRef = useRef<Map<string, ISeriesApi<"Line">>>(new Map());
   const [geom, setGeom] = useState<PlotGeom | null>(null);
+  const overlayHeight = compactExport ? 330 : 420;
   const scales = assignScales(seriesList);
   const left = scales.left;
   const right = scales.right;
@@ -722,12 +778,12 @@ function OverlayChart({
       rightPriceScale: {
         visible: right.length > 0,
         borderVisible: false,
-        scaleMargins: { top: 0.1, bottom: 0.08 },
+        scaleMargins: { top: 0.22, bottom: 0.08 },
       },
       leftPriceScale: {
         visible: true,
         borderVisible: false,
-        scaleMargins: { top: 0.1, bottom: 0.08 },
+        scaleMargins: { top: 0.22, bottom: 0.08 },
       },
       timeScale: {
         borderVisible: false,
@@ -739,7 +795,7 @@ function OverlayChart({
       },
       crosshair: { mode: CrosshairMode.Normal },
       width: el.clientWidth || 800,
-      height: el.clientHeight || 420,
+      height: el.clientHeight || overlayHeight,
     });
     tickHolder.chart = chart;
 
@@ -753,7 +809,7 @@ function OverlayChart({
         priceLineVisible: false,
         lastValueVisible: false,
       });
-      line.setData(series.bars.map((b) => ({ time: b.tradeDate as Time, value: b.close })));
+      line.setData(displayBarsOf(series, priceAdjust).map((b) => ({ time: b.tradeDate as Time, value: b.close })));
       lineSeries.set(key, line);
     }
     for (const series of right) {
@@ -765,7 +821,7 @@ function OverlayChart({
         priceLineVisible: false,
         lastValueVisible: false,
       });
-      line.setData(series.bars.map((b) => ({ time: b.tradeDate as Time, value: b.close })));
+      line.setData(displayBarsOf(series, priceAdjust).map((b) => ({ time: b.tradeDate as Time, value: b.close })));
       lineSeries.set(key, line);
     }
     lineSeriesRef.current = lineSeries;
@@ -805,7 +861,7 @@ function OverlayChart({
       lineSeriesRef.current = new Map();
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [seriesList, annotationMode, onAddEventLine]);
+  }, [seriesList, priceAdjust, overlayHeight, annotationMode, onAddEventLine]);
 
   const eventLines = annotations.filter((a): a is EventLineAnno => a.type === "eventLine");
   const stages = annotations.filter((a): a is StageAnno => a.type === "stage");
@@ -866,11 +922,18 @@ function OverlayChart({
         {seriesList.map((s, i) => {
           const key = panelKeyOf(s.kind, s.code);
           const onRight = right.some((r) => panelKeyOf(r.kind, r.code) === key);
+          const stats = computeRangeStats(displayBarsOf(s, priceAdjust));
           return (
             <span key={key} className="inline-flex items-center gap-1">
               <span className="inline-block h-0.5 w-4" style={{ background: LINE_COLORS[i % LINE_COLORS.length] }} />
               {shortLabel(s)}
+              {s.kind === "stock" && priceAdjust === "qfq" ? "·前复权" : ""}
               {onRight ? "（右轴）" : ""}
+              {stats?.pct != null && (
+                <span className={stats.pct >= 0 ? "text-[#b4332a]" : "text-[#1d6b45]"}>
+                  {formatStatPct(stats.pct)}
+                </span>
+              )}
             </span>
           );
         })}
@@ -881,8 +944,8 @@ function OverlayChart({
         </p>
       )}
       <StageBandRow geom={geom} stages={stages} onUpdate={onUpdateAnnotation} onDelete={onDeleteAnnotation} />
-      <div className="relative">
-        <div ref={hostRef} className="h-[420px] w-full" />
+      <div className="relative pt-1">
+        <div ref={hostRef} style={{ height: overlayHeight }} className="w-full" />
         {geom && (
           <ChartAnnotationOverlay
             geom={geom}
@@ -1060,40 +1123,74 @@ function ChartAnnotationOverlay({
   const [resolved, setResolved] = useState<Record<string, LabelRect>>({});
   const [sizes, setSizes] = useState<Record<string, { w: number; h: number }>>({});
   const [draggingId, setDraggingId] = useState<string | null>(null);
-  const [eventShift, setEventShift] = useState<Record<string, number>>({});
-  const eventShiftRef = useRef<Record<string, number>>({});
+  const [eventPos, setEventPos] = useState<Record<string, EventLayoutResult>>({});
+
+  const firstDate = geom.dates[0] ?? "";
+  const lastDate = geom.dates[geom.dates.length - 1] ?? "";
+  const visibleEventLines = useMemo(
+    () =>
+      firstDate && lastDate
+        ? eventLines.filter((ev) => ev.tradeDate >= firstDate && ev.tradeDate <= lastDate)
+        : eventLines,
+    [eventLines, firstDate, lastDate],
+  );
 
   useLayoutEffect(() => {
     const root = rootRef.current;
     if (!root) return;
-    const rootRect = root.getBoundingClientRect();
-    // 事件标签默认以竖虚线为中心；若箭头所指的数据点落在标签内，标签沿水平方向平移，
-    // 让箭头端点露在标签外。applied 为上一轮已施加的平移，用于还原未平移的位置。
-    const targets = arrows.map((ar) => ({ x: ar.targetX, y: ar.targetY }));
-    const evInfos: Array<{ id: string; base: LabelRect }> = [];
+    const evInputs: Array<{
+      id: string;
+      anchorX: number;
+      width: number;
+      height: number;
+      manualDx?: number;
+      manualDy?: number;
+    }> = [];
+    const evById = new Map(visibleEventLines.map((e) => [e.id, e]));
     for (const el of root.querySelectorAll<HTMLElement>("[data-review-event-label]")) {
-      const r = el.getBoundingClientRect();
-      if (r.width <= 0 || r.height <= 0) continue;
       const id = el.dataset.reviewEventLabel || "";
-      const applied = eventShiftRef.current[id] || 0;
-      evInfos.push({
+      const ev = evById.get(id);
+      if (!ev) continue;
+      const anchorX = xForDate(geom, ev.tradeDate);
+      if (anchorX == null) continue;
+      const w = el.offsetWidth || 100;
+      const h = el.offsetHeight || 36;
+      evInputs.push({
         id,
-        base: { left: r.left - rootRect.left - applied, top: r.top - rootRect.top, width: r.width, height: r.height },
+        anchorX,
+        width: w,
+        height: h,
+        manualDx: ev.offsetX,
+        manualDy: ev.offsetY,
       });
     }
-    const shifts = placeEventLabels(
-      evInfos,
-      targets,
-      { left: geom.left + 2, right: geom.right - 2 },
-    );
-    eventShiftRef.current = shifts;
-    setEventShift((prev) => {
-      const keys = Object.keys(shifts);
-      const same =
-        keys.length === Object.keys(prev).length && keys.every((k) => Math.abs((prev[k] || 0) - shifts[k]) < 0.5);
-      return same ? prev : shifts;
+    const nextEvPos = layoutEventLabels(evInputs, {
+      left: geom.left + 4,
+      right: geom.right - 4,
+      topBase: 4,
+      maxHeight: Math.max(88, Math.floor(geom.height * 0.48)),
     });
-    const fixed: LabelRect[] = evInfos.map((info) => ({ ...info.base, left: info.base.left + (shifts[info.id] || 0) }));
+    setEventPos((prev) => {
+      const keys = Object.keys(nextEvPos);
+      const same =
+        keys.length === Object.keys(prev).length &&
+        keys.every(
+          (k) =>
+            prev[k] &&
+            Math.abs(prev[k].left - nextEvPos[k].left) < 0.5 &&
+            Math.abs(prev[k].top - nextEvPos[k].top) < 0.5,
+        );
+      return same ? prev : nextEvPos;
+    });
+
+    const fixed: LabelRect[] = evInputs
+      .filter((info) => nextEvPos[info.id])
+      .map((info) => ({
+        left: nextEvPos[info.id].left,
+        top: nextEvPos[info.id].top,
+        width: info.width,
+        height: info.height,
+      }));
 
     const nextSizes: Record<string, { w: number; h: number }> = {};
     const items: Array<{ id: string; rect: LabelRect; targetX: number; targetY: number }> = [];
@@ -1125,7 +1222,7 @@ function ChartAnnotationOverlay({
         keys.every((k) => prev[k] && Math.abs(prev[k].w - nextSizes[k].w) < 0.5 && Math.abs(prev[k].h - nextSizes[k].h) < 0.5);
       return same ? prev : nextSizes;
     });
-  });
+  }, [arrows, visibleEventLines, geom, draggingId]);
 
   const markerId = "review-arrow-head-" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
 
@@ -1138,25 +1235,27 @@ function ChartAnnotationOverlay({
           style={{ left: x }}
         />
       ))}
-      {eventLines.map((ev) => {
+      {visibleEventLines.map((ev) => {
         const x = xForDate(geom, ev.tradeDate);
         if (x == null) return null;
+        const pos = eventPos[ev.id];
+        const left = pos ? pos.left : Math.max(geom.left + 4, x - 60);
+        const top = pos ? pos.top : 4;
         return (
           <div key={ev.id}>
             <div className="absolute inset-y-0 border-l border-dashed border-[#5F82AA]" style={{ left: x }} />
             {showEventLabels && (
-              <div
-                data-review-event-label={ev.id}
-                className="pointer-events-auto absolute top-1 -translate-x-1/2"
-                style={{ left: x + (eventShift[ev.id] || 0), width: "max-content", maxWidth: 240 }}
-              >
-                <EditableChip
-                  text={ev.text}
-                  onChange={(text) => onUpdate(ev.id, { text })}
-                  onDelete={() => onDelete(ev.id)}
-                  tone="blue"
-                />
-              </div>
+              <DraggableEventLabel
+                id={ev.id}
+                left={left}
+                top={top}
+                anchorX={x}
+                bounds={{ left: geom.left + 4, right: geom.right - 4, height: geom.height }}
+                text={ev.text}
+                onMove={(dx, dy) => onUpdate(ev.id, { offsetX: dx, offsetY: dy } as Partial<ReviewAnnotation>)}
+                onChangeText={(text) => onUpdate(ev.id, { text })}
+                onDelete={() => onDelete(ev.id)}
+              />
             )}
           </div>
         );
@@ -1352,11 +1451,78 @@ function EditableChip({
   );
 }
 
-export function autoExtremaForSeries(series: ReviewSeries): ExtremumAnno[] {
-  if (!series.bars.length) return [];
-  let hi = series.bars[0];
-  let lo = series.bars[0];
-  for (const b of series.bars) {
+function DraggableEventLabel({
+  id,
+  left,
+  top,
+  anchorX,
+  bounds,
+  text,
+  onMove,
+  onChangeText,
+  onDelete,
+}: {
+  id: string;
+  left: number;
+  top: number;
+  anchorX: number;
+  bounds: { left: number; right: number; height: number };
+  text: string;
+  onMove: (dx: number, dy: number) => void;
+  onChangeText: (text: string) => void;
+  onDelete: () => void;
+}) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  return (
+    <div
+      ref={boxRef}
+      data-review-event-label={id}
+      className="pointer-events-auto absolute cursor-move"
+      style={{ left, top, width: "max-content", maxWidth: 240 }}
+      onPointerDown={(e) => {
+        if (e.button !== 0) return;
+        const target = e.target as HTMLElement;
+        if (target.closest("textarea")) return;
+        const el = boxRef.current;
+        const width = el?.offsetWidth || 100;
+        const height = el?.offsetHeight || 36;
+        const startX = e.clientX;
+        const startY = e.clientY;
+        const originL = left;
+        const originT = top;
+        const centeredLeft = Math.min(
+          Math.max(bounds.left, bounds.right - width),
+          Math.max(bounds.left, anchorX - width / 2),
+        );
+        let moved = false;
+        const move = (ev: PointerEvent) => {
+          const dpx = ev.clientX - startX;
+          const dpy = ev.clientY - startY;
+          if (!moved && Math.abs(dpx) + Math.abs(dpy) < 3) return;
+          moved = true;
+          const nl = Math.min(Math.max(bounds.left, bounds.right - width), Math.max(bounds.left, originL + dpx));
+          const nt = Math.min(Math.max(4, bounds.height - height - 24), Math.max(2, originT + dpy));
+          onMove(Math.round(nl - centeredLeft), Math.round(nt - 4));
+        };
+        const up = () => {
+          window.removeEventListener("pointermove", move);
+          window.removeEventListener("pointerup", up);
+        };
+        window.addEventListener("pointermove", move);
+        window.addEventListener("pointerup", up);
+      }}
+    >
+      <EditableChip text={text} onChange={onChangeText} onDelete={onDelete} tone="blue" />
+    </div>
+  );
+}
+
+export function autoExtremaForSeries(series: ReviewSeries, priceAdjust: "none" | "qfq" = "none"): ExtremumAnno[] {
+  const bars = displayBarsOf(series, priceAdjust);
+  if (!bars.length) return [];
+  let hi = bars[0];
+  let lo = bars[0];
+  for (const b of bars) {
     if (b.close >= hi.close) hi = b;
     if (b.close <= lo.close) lo = b;
   }
